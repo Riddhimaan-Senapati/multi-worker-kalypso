@@ -1,3 +1,7 @@
+# multi-worker-kalypso
+Private repo for multi-worker Kalypso project for CS 692S
+
+# old Kalypso README
 
 <p align="center">
   <img src="icon.png" alt="Kalypso logo" width="300">
@@ -120,3 +124,4 @@ If you use Kalypso, please cite our [paper](https://arxiv.org/abs/2607.23815):
 - Huy Gia Cao <hcao@umass.edu>
 - Hui Guan <huiguan@cs.umass.edu>
 - Marco Serafini <marco@cs.umass.edu>
+

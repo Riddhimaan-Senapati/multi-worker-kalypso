@@ -30,21 +30,6 @@ Clang and a circular import between the API server and Kalypso's executor.
 
 ## Start and develop
 
-```bash
-./tools/run_macos.sh
-```
-
-The server listens on `http://127.0.0.1:8000`. Stop it with Ctrl-C.
-The launcher uses FP16, a 2048-token context, two concurrent sequences, four CPU
-threads, prefix caching, and a 1 GiB KV cache. GPU memory utilization is replaced
-by the CPU-specific `VLLM_CPU_KVCACHE_SPACE` setting (integer GiB).
-Model weights download on first use and are cached under the usual Hugging Face
-cache directory. The Qwen2.5-0.5B weights have already been downloaded locally.
-
-The install is editable: after Python changes, restart the server without
-reinstalling. Only rebuild after changing the C++ extension or its build inputs.
-Activate the environment for other commands with `source .venv/bin/activate`.
-
 To customize the port or model:
 
 ```bash
@@ -92,12 +77,3 @@ curl --fail-with-body http://127.0.0.1:8000/v1/semantic/query \
     }'
 ```
 
-Validation in this checkout used `PORT=8001 ./tools/run_macos.sh` to create a new
-environment, build the CPU extension, and start the server. `pip check` passed,
-both health endpoints returned HTTP 200, chat returned `4`, and the semantic map
-returned `Paris` and `London`, with an empty pin registry afterward.
-The installed package versions are recorded locally in `.venv/installed-macos.txt`.
-
-ICP retrieval and cascade filtering require separate services and were not part
-of this setup. The optional FAISS service additionally needs `faiss-cpu` and
-`sentence-transformers`; ColBERT needs its external code and prepared index.

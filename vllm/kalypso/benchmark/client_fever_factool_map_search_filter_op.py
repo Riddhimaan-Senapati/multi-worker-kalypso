@@ -3,12 +3,11 @@ import os
 import threading
 import time
 from contextlib import contextmanager
-from pathlib import Path
 
 import requests
 
 import scenarios
-from cli_utils import parse_query_args
+from cli_utils import dataset_path, parse_query_args
 
 
 DEFAULT_ICP_ADDRESS = "127.0.0.1"
@@ -20,8 +19,10 @@ DEFAULT_CASCADE_API_BASE = "http://localhost:8004/v1"
 DEFAULT_CASCADE_LOW_THRESHOLD = 0.7
 DEFAULT_CASCADE_HIGH_THRESHOLD = 0.9
 
-DATA_ROOT = Path(__file__).resolve().parent / "sample_data"
-DEFAULT_FEVER_CLAIMS_CSV = DATA_ROOT / "fever_claims_sample_1000_data.csv"
+DEFAULT_FEVER_CLAIMS_CSV = dataset_path(
+    "fever_claims_sample_1000_data.csv",
+    "fever/fever_claims_sample_1000_data.csv",
+)
 TIMER_INTERVAL_SECONDS = int(os.environ.get("QLLM_TIMER_INTERVAL_SECONDS", "60"))
 
 

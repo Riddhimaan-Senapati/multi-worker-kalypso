@@ -90,8 +90,25 @@ The example clients live in the benchmark directory[`vllm/kalypso/benchmark`](./
 
 For detailed information on the experiment setup, please refer to the paper.
 
-Full benchmark datasets are available as zip files on
+The bundled `sample_data/` files hold 10 records per dataset. The full
+datasets are vendored as zips in [`data/full`](./data/full) and are also
+available on
 [Google Drive](https://drive.google.com/drive/u/0/folders/1N2UvdBGyHPgq5FjdA_FDtCegItCdC8pd).
+
+To run against the full data, set `FINAL_BENCHMARK=1`. The needed archive is
+extracted into `data/full/` on first use. Extracted files stay untracked;
+only the zips are committed.
+
+```bash
+FINAL_BENCHMARK=1 python client_medec_filter_map_map.py \
+    --model-name Qwen/Qwen2.5-0.5B-Instruct --port 8000
+```
+
+Each dataset's path can still be overridden directly with `MEDEC_CSV`,
+`CONTRACT_NLI_CONTRACT_DIR`, `CONTRACT_NLI_HYPOTHESIS_DIR`,
+`BIODEX_ARTICLE_DIR`, `BIODEX_REACTION_DIR`, and `FEVER_CLAIMS_CSV`.
+The full datasets are sized for GPU servers; on a CPU-only machine expect
+minutes per 10 records (see `docs/getting_started/kalypso_macos.md`).
 
 
 ## Citation

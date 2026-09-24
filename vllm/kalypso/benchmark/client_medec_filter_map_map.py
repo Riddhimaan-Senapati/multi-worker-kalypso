@@ -3,18 +3,16 @@ import os
 import threading
 import time
 from contextlib import contextmanager
-from pathlib import Path
 
 import requests
 
 import scenarios
-from cli_utils import parse_query_args
+from cli_utils import dataset_path, parse_query_args
 
 
-DEFAULT_MEDEC_CSV = (
-    Path(__file__).resolve().parent
-    / "sample_data"
-    / "MEDEC-TrainingSet-1000.csv"
+DEFAULT_MEDEC_CSV = dataset_path(
+    "MEDEC-TrainingSet-1000.csv",
+    "medec/MEDEC-TrainingSet-1000.csv",
 )
 DEFAULT_CASCADE_MODEL = "meta-llama/Llama-3.1-8B-Instruct"
 DEFAULT_CASCADE_API_BASE = "http://localhost:8006/v1"

@@ -3,17 +3,21 @@ import os
 import threading
 import time
 from contextlib import contextmanager
-from pathlib import Path
 
 import requests
 
 import scenarios
-from cli_utils import parse_query_args
+from cli_utils import dataset_path, parse_query_args
 
 
-DATA_ROOT = Path(__file__).resolve().parent / "sample_data"
-DEFAULT_CONTRACT_DIR = DATA_ROOT / "contract-nli" / "contracts"
-DEFAULT_HYPOTHESIS_DIR = DATA_ROOT / "contract-nli" / "hypotheses"
+DEFAULT_CONTRACT_DIR = dataset_path(
+    "contract-nli/contracts",
+    "contract-nli/contracts",
+)
+DEFAULT_HYPOTHESIS_DIR = dataset_path(
+    "contract-nli/hypotheses",
+    "contract-nli/hypotheses",
+)
 TIMER_INTERVAL_SECONDS = int(os.environ.get("QLLM_TIMER_INTERVAL_SECONDS", "60"))
 
 

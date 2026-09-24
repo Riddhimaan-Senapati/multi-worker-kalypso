@@ -42,6 +42,15 @@ PORT=8000 bash tools/serve_macos.sh
 MODEL=Qwen/Qwen3-0.6B bash tools/serve_macos.sh
 ```
 
+The benchmark clients in `vllm/kalypso/benchmark` send documents longer than
+the default 2048-token context; the contract-nli sample needs 2743. To run
+them, add `--max-model-len 8192`. Extra flags pass through to `vllm serve`,
+and the last value of a repeated flag wins.
+
+```bash
+PORT=8000 bash tools/serve_macos.sh --max-model-len 8192
+```
+
 ## Smoke checks
 
 ```bash

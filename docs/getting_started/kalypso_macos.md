@@ -7,7 +7,8 @@ it does not reproduce NVIDIA GPU performance or exercise CUDA kernels.
 
 ## One-time setup
 
-One tim setup:
+The commands below need `python3.12` on PATH. To install it with
+[uv](https://docs.astral.sh/uv/), run `uv python install 3.12`.
 
 ```bash
 python3.12 -m venv .venv
@@ -18,6 +19,9 @@ python -m pip install -r requirements/cpu-build.txt -r requirements/cpu.txt \
 VLLM_TARGET_DEVICE=cpu MAX_JOBS=2 python -m pip install -e . --no-build-isolation
 python -m pip check
 ```
+
+Keep the virtualenv activated for the build. `setup.py` invokes
+`cmake`, which pip installs into `.venv/bin`.
 
 Use `cpu-build.txt`, which matches the CPU runtime's PyTorch 2.9.1 requirement.
 PyTorch and other dependencies use native Mac wheels. The small vLLM CPU

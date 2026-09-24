@@ -1,0 +1,16 @@
+{
+  "records": [
+    "I purchased a laptop yesterday.",
+    "She purchased a camera online.",
+    "He purchased a keyboard today.",
+    "We purchased a printer for work."
+  ],
+  "ops": [
+    {
+      "op": "sem_map",
+      "args": {
+        "prompt": "Extract the purchased item. Reply with only its name."
+      }
+    }
+  ]
+}

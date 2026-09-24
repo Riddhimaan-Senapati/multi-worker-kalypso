@@ -1,0 +1,16 @@
+{
+  "records": [
+    "The bicycle is red.",
+    "The backpack is blue.",
+    "The umbrella is green.",
+    "The chair is yellow."
+  ],
+  "ops": [
+    {
+      "op": "sem_map",
+      "args": {
+        "prompt": "Extract the color. Reply with only one color word."
+      }
+    }
+  ]
+}

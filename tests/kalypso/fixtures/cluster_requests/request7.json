@@ -1,0 +1,16 @@
+{
+  "records": [
+    "The meeting is on Monday.",
+    "The class is on Tuesday.",
+    "The concert is on Friday.",
+    "The picnic is on Sunday."
+  ],
+  "ops": [
+    {
+      "op": "sem_map",
+      "args": {
+        "prompt": "Extract the weekday. Reply with only the weekday name."
+      }
+    }
+  ]
+}

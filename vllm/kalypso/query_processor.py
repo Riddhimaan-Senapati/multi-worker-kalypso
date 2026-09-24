@@ -19,6 +19,9 @@ class QueryProcessor:
         self.virtual_pinning = virtual_pinning
         KVMemoryManager.init(model_name, budget)
         self.executor = VLLMExecutor(model=model_name)
+        # Memory budgets and operator statistics are process-global today.
+        # Admit one prepared shard at a time per node in this baseline.
+        self._execution_lock = asyncio.Lock()
         self._stuck_monitor_task = None
         self._last_unpin_at = 0.0
         self._consecutive_stuck_checks = 0
@@ -45,12 +48,36 @@ class QueryProcessor:
 
  
     async def execute(self, raw_request, query: Query):
+        from vllm.kalypso.distributed.dispatcher import execute_distributed
+
         plan = SemanticPlan(self.executor, virtual_pinning=self.virtual_pinning)
-        owner_key = str(id(raw_request))
+        ctxs, prepared = plan.prepare(raw_request, query)
+        return await execute_distributed(self, raw_request, ctxs, prepared)
+
+    async def execute_prepared(self, raw_request, body):
+        from fastapi import HTTPException
+        from vllm.kalypso.distributed.plan_wire import decode_plan, decode_row
+
         try:
-            return await plan.execute(raw_request, query)
-        finally:
-            await self._cleanup_query_pins(raw_request, owner_key)
+            plan = decode_plan(body.plan, raw_request, self.executor)
+            ctxs = [decode_row(row, raw_request, self.executor) for row in body.rows]
+        except (ValueError, TypeError, KeyError) as exc:
+            raise HTTPException(422, f"Invalid prepared plan: {exc}") from exc
+        # No parse_ops/build/dispatch: use the stage boundaries chosen by leader.
+        return await self.run_local_plan(raw_request, ctxs, plan)
+
+    async def run_local_plan(self, raw_request, ctxs, prepared):
+        async with self._execution_lock:
+            plan = SemanticPlan(self.executor, virtual_pinning=self.virtual_pinning)
+            out = []
+            try:
+                out = await plan.run_prepared(ctxs, prepared)
+                return out
+            finally:
+                await self._cleanup_query_pins(raw_request, str(id(raw_request)))
+                # Pin ownership never crosses a node or a global operator barrier.
+                for ctx in ctxs + out:
+                    ctx.state.pin_req_id = None
 
     def start_stuck_monitor(self, engine_client):
         if self._stuck_monitor_task is None or self._stuck_monitor_task.done():

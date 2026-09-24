@@ -5,7 +5,7 @@ import time
 from vllm.kalypso.budget import KVMemoryManager
 from vllm.kalypso.context import RetryTaskResult
 # from vllm.kalypso.controller.map_estimator import MapRatioEstimator
-from vllm.kalypso.controller.stage import Task
+from vllm.kalypso.controller.stage import Task, configure_stage_budgets
 from vllm.kalypso.sem_ops import OpBehavior, ops
 
 
@@ -32,6 +32,7 @@ class PlanExecutor:
 
             # STAGES
             else:
+                configure_stage_budgets(ctxs, item)
                 ctxs, stage_stat = await self.pipeline_executor.execute_tasks(
                     ctxs,
                     item,
@@ -113,13 +114,19 @@ class AsyncPipelineExecutor:
         self.manager = KVMemoryManager.get_instance()
 
     async def execute_tasks(self, ctxs, stages):
-        """
-        ctxs: initial contexts
-        stages: [stage1, stage2, ...]
-        """
+        active = {}
+        try:
+            return await self._execute_tasks(ctxs, stages, active)
+        finally:
+            for future in active:
+                future.cancel()
+            await asyncio.gather(*active, return_exceptions=True)
+            for stage in stages:
+                stage.clear_tasks()
+
+    async def _execute_tasks(self, ctxs, stages, active):
         stage_stat = {}
         out = []
-        active = {}
         last_scheduler_log_at = 0.0
         deferred_parent_counts = {
             stage.stage_id: 0

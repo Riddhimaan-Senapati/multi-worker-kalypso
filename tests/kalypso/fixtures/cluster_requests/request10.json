@@ -1,0 +1,16 @@
+{
+  "records": [
+    "Alice plays tennis.",
+    "Bob plays football.",
+    "Carol plays basketball.",
+    "Dan plays volleyball."
+  ],
+  "ops": [
+    {
+      "op": "sem_map",
+      "args": {
+        "prompt": "Extract the sport. Reply with only the sport name."
+      }
+    }
+  ]
+}

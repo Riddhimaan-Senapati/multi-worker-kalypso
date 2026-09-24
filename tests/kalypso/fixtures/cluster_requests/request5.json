@@ -1,0 +1,16 @@
+{
+  "records": [
+    "Mia speaks French.",
+    "Noah studies Spanish.",
+    "Emma teaches Japanese.",
+    "Liam reads Arabic."
+  ],
+  "ops": [
+    {
+      "op": "sem_map",
+      "args": {
+        "prompt": "Extract the language. Reply with only the language name."
+      }
+    }
+  ]
+}

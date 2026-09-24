@@ -1,0 +1,16 @@
+{
+  "records": [
+    "Alice lives in Paris.",
+    "Bob lives in London.",
+    "Carol lives in Rome.",
+    "Dan lives in Lima."
+  ],
+  "ops": [
+    {
+      "op": "sem_map",
+      "args": {
+        "prompt": "Extract the city name. Reply with only the city name."
+      }
+    }
+  ]
+}

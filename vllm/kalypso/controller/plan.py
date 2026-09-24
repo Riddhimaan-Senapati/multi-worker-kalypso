@@ -1,12 +1,10 @@
-import random
-
 from vllm.kalypso.sem_ops import OpBehavior, OpName, ops
 from vllm.kalypso.query import Query
 from vllm.kalypso.data import data
 from vllm.kalypso.budget import KVMemoryManager
 from vllm.kalypso.execution.pipeline_execution import PlanExecutor
 from vllm.kalypso.controller.map_estimator import MapRatioEstimator
-from .stage import Stage, Task, stage_builder
+from .stage import stage_builder
 
 class SemanticPlan:
     ESTIMATED_CTX_SAMPLE_SIZE = 100
@@ -49,101 +47,6 @@ class SemanticPlan:
 
             if not current_segment:
                 return
-
-            # collect stage_ids in this segment
-            stage_ids = [
-                item.stage_id
-                for item in current_segment
-                if hasattr(item, "stage_id")
-            ]
-
-            kv = KVMemoryManager.get_instance()
-            num_stages = len(stage_ids)
-            stage_min_caps = {}
-            estimated_ctxs = list(ctxs)
-
-            def estimate_fanout_ctxs(fanout_op, input_ctxs):
-                if isinstance(fanout_op, ops.IndexedCartesianProduct):
-                    cp_limit = fanout_op.top_k if fanout_op.top_k is not None else len(fanout_op.right_table)
-                    approx_cp = ops.CartesianProduct(
-                        right_table=fanout_op.right_table[:cp_limit],
-                        position=fanout_op.position,
-                    )
-                    next_ctxs = []
-                    for ctx in input_ctxs:
-                        next_ctxs.extend(approx_cp(ctx) or [])
-                    return next_ctxs
-
-                next_ctxs = []
-                for ctx in input_ctxs:
-                    next_ctxs.extend(fanout_op(ctx) or [])
-                return next_ctxs
-
-            for stage in current_segment:
-                sampled_ctxs = estimated_ctxs
-                if len(estimated_ctxs) > self.ESTIMATED_CTX_SAMPLE_SIZE:
-                    sampled_ctxs = random.sample(
-                        estimated_ctxs,
-                        self.ESTIMATED_CTX_SAMPLE_SIZE,
-                    )
-                budgets = [
-                    stage.estimate_budget(Task(ctx=ctx, stage_index=0))
-                    for ctx in sampled_ctxs
-                ]
-                if budgets:
-                    stage_min_caps[stage.stage_id] = max(budgets)
-
-                if stage.fanout_op is not None:
-                    estimated_ctxs = estimate_fanout_ctxs(
-                        stage.fanout_op,
-                        estimated_ctxs,
-                    )
-
-            if num_stages == 1:
-                kv.register_stage(
-                    stage_ids[0],
-                    1.0,
-                    min_fraction=1.0,
-                    max_fraction=1.0,
-                )
-            # Start early stages at their minimum admission budget and give the
-            # last stage the remaining capacity, since it is usually the
-            # bottleneck after fanout.
-            # elif num_stages == 2:
-            #     fixed_fractions = (0.9, 0.1)
-            #     for sid, fraction in zip(stage_ids, fixed_fractions):
-            #         kv.register_stage(
-            #             sid,
-            #             fraction,
-            #             min_fraction=fraction,
-            #             max_fraction=fraction,
-            #         )
-            elif num_stages > 1:
-                total_capacity = kv.capacity()
-                assigned_caps = {
-                    sid: stage_min_caps.get(sid, 0)
-                    for sid in stage_ids[:-1]
-                }
-                assigned_caps[stage_ids[-1]] = total_capacity - sum(
-                    assigned_caps.values()
-                )
-                
-
-                for idx, sid in enumerate(stage_ids):
-                    assigned_cap = max(kv.bytes_per_token, assigned_caps[sid])
-                    protected_min_cap = stage_min_caps.get(sid, 0)
-                    initial_fraction = min(1.0, assigned_cap / total_capacity)
-                    if idx == num_stages - 1:
-                        max_fraction = 1.0
-                    else:
-                        max_fraction = min(1.0, initial_fraction + 0.5)
-                    kv.register_stage(
-                        sid,
-                        initial_fraction,
-                        min_fraction=0.0,
-                        max_fraction=max_fraction,
-                        min_capacity_bytes=protected_min_cap,
-                    )
 
             plan.append(current_segment)
             current_segment = []
@@ -491,23 +394,31 @@ class SemanticPlan:
 
         
 
-    async def execute(self, raw_request, query: Query):
-        
+    def prepare(self, raw_request, query: Query):
+        """Build physical operators/stages without registering local budgets."""
         ctxs = list(data._data_source(raw_request, query.data_path, self.executor))
-        MapRatioEstimator.instance()
         physical_ops = self.parse_ops(query.ops)
         plan = self.build(ctxs, physical_ops)
         self.print_plan(plan)
+        return ctxs, plan
 
+    async def run_prepared(self, ctxs, plan):
+        MapRatioEstimator.instance().reset()
         ops.ICPFilter.reset_stats()
         ops.CascadeOperator.reset_stats()
-        out, _ = await self.plan_executor.execute(ctxs, plan)
-        MapRatioEstimator.instance().reset()
-        icp_stats = ops.ICPFilter.get_stats()
-        if icp_stats["called"] > 0:
-            print(f"[query] ICPFilter stats={icp_stats}")
-        cascade_stats = ops.CascadeOperator.get_stats()
-        if cascade_stats["called"] > 0:
-            print(f"[query] CascadeOperator stats={cascade_stats}")
-        print(f'len(out){len(out)}')
-        return out 
+        try:
+            out, _ = await self.plan_executor.execute(ctxs, plan)
+            icp_stats = ops.ICPFilter.get_stats()
+            if icp_stats["called"] > 0:
+                print(f"[query] ICPFilter stats={icp_stats}")
+            cascade_stats = ops.CascadeOperator.get_stats()
+            if cascade_stats["called"] > 0:
+                print(f"[query] CascadeOperator stats={cascade_stats}")
+            print(f"len(out){len(out)}")
+            return out
+        finally:
+            MapRatioEstimator.instance().reset()
+
+    async def execute(self, raw_request, query: Query):
+        ctxs, plan = self.prepare(raw_request, query)
+        return await self.run_prepared(ctxs, plan)

@@ -91,6 +91,9 @@ from vllm.entrypoints.utils import (
     process_lora_modules,
     with_cancellation,
 )
+from vllm.kalypso.workers import router as workers_router
+from vllm.kalypso.workers import worker_lifespan
+from vllm.kalypso.distributed.api import router as distributed_router
 from vllm.logger import init_logger
 from vllm.reasoning import ReasoningParserManager
 from vllm.tasks import POOLING_TASKS
@@ -133,7 +136,8 @@ async def lifespan(app: FastAPI):
         # Reduces pause times of oldest generation collections.
         freeze_gc_heap()
         try:
-            yield
+            async with worker_lifespan(app):
+                yield
         finally:
             if task is not None:
                 task.cancel()
@@ -1221,6 +1225,8 @@ def build_app(args: Namespace) -> FastAPI:
 
     register_sagemaker_routes(router)
     app.include_router(router)
+    app.include_router(workers_router)
+    app.include_router(distributed_router)
 
     app.root_path = args.root_path
 

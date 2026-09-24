@@ -195,3 +195,92 @@ def stage_builder(operators, stage_id, priority_offset: int = 0):
         operators=operators,
         priority_offset=priority_offset,
     )
+
+
+def configure_stage_budgets(ctxs, stages):
+    """Register budgets on the executing node, after shard placement."""
+    import random
+
+    # collect stage_ids in this segment
+    stage_ids = [
+        item.stage_id
+        for item in stages
+        if hasattr(item, "stage_id")
+    ]
+
+    kv = KVMemoryManager.get_instance()
+    kv.clear_stages()
+    num_stages = len(stage_ids)
+    stage_min_caps = {}
+    estimated_ctxs = list(ctxs)
+
+    def estimate_fanout_ctxs(fanout_op, input_ctxs):
+        if isinstance(fanout_op, ops.IndexedCartesianProduct):
+            cp_limit = fanout_op.top_k if fanout_op.top_k is not None else len(fanout_op.right_table)
+            approx_cp = ops.CartesianProduct(
+                right_table=fanout_op.right_table[:cp_limit],
+                position=fanout_op.position,
+            )
+            next_ctxs = []
+            for ctx in input_ctxs:
+                next_ctxs.extend(approx_cp(ctx) or [])
+            return next_ctxs
+
+        next_ctxs = []
+        for ctx in input_ctxs:
+            next_ctxs.extend(fanout_op(ctx) or [])
+        return next_ctxs
+
+    for stage in stages:
+        sampled_ctxs = estimated_ctxs
+        if len(estimated_ctxs) > 100:
+            sampled_ctxs = random.sample(
+                estimated_ctxs,
+                100,
+            )
+        budgets = [
+            stage.estimate_budget(Task(ctx=ctx, stage_index=0))
+            for ctx in sampled_ctxs
+        ]
+        if budgets:
+            stage_min_caps[stage.stage_id] = max(budgets)
+
+        if stage.fanout_op is not None:
+            estimated_ctxs = estimate_fanout_ctxs(
+                stage.fanout_op,
+                estimated_ctxs,
+            )
+
+    if num_stages == 1:
+        kv.register_stage(
+            stage_ids[0],
+            1.0,
+            min_fraction=1.0,
+            max_fraction=1.0,
+        )
+    elif num_stages > 1:
+        total_capacity = kv.capacity()
+        assigned_caps = {
+            sid: stage_min_caps.get(sid, 0)
+            for sid in stage_ids[:-1]
+        }
+        assigned_caps[stage_ids[-1]] = total_capacity - sum(
+            assigned_caps.values()
+        )
+
+
+        for idx, sid in enumerate(stage_ids):
+            assigned_cap = max(kv.bytes_per_token, assigned_caps[sid])
+            protected_min_cap = stage_min_caps.get(sid, 0)
+            initial_fraction = min(1.0, assigned_cap / total_capacity)
+            if idx == num_stages - 1:
+                max_fraction = 1.0
+            else:
+                max_fraction = min(1.0, initial_fraction + 0.5)
+            kv.register_stage(
+                sid,
+                initial_fraction,
+                min_fraction=0.0,
+                max_fraction=max_fraction,
+                min_capacity_bytes=protected_min_cap,
+            )

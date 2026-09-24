@@ -1,0 +1,16 @@
+{
+  "records": [
+    "The package comes from Brazil.",
+    "The letter comes from Canada.",
+    "The book comes from Japan.",
+    "The gift comes from Italy."
+  ],
+  "ops": [
+    {
+      "op": "sem_map",
+      "args": {
+        "prompt": "Extract the country. Reply with only the country name."
+      }
+    }
+  ]
+}

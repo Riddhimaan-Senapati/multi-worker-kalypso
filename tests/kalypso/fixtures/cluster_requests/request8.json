@@ -1,0 +1,16 @@
+{
+  "records": [
+    "Alice works as a teacher.",
+    "Bob works as a doctor.",
+    "Carol works as a chef.",
+    "Dan works as a pilot."
+  ],
+  "ops": [
+    {
+      "op": "sem_map",
+      "args": {
+        "prompt": "Extract the profession. Reply with only the profession name."
+      }
+    }
+  ]
+}

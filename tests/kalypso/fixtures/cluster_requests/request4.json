@@ -1,0 +1,16 @@
+{
+  "records": [
+    "I bought an apple.",
+    "She peeled a banana.",
+    "He sliced a mango.",
+    "We shared an orange."
+  ],
+  "ops": [
+    {
+      "op": "sem_map",
+      "args": {
+        "prompt": "Extract the fruit. Reply with only the fruit name."
+      }
+    }
+  ]
+}

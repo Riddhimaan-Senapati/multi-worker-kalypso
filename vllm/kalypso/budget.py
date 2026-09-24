@@ -74,6 +74,14 @@ class KVMemoryManager:
         self._cond = asyncio.Condition()
 
     # Stage API (Pipeline)
+    def clear_stages(self):
+        """Called between serialized local pipeline executions."""
+        self._stage_capacity.clear()
+        self._stage_min_capacity.clear()
+        self._stage_max_capacity.clear()
+        self._stage_used.clear()
+        self._stage_inflight.clear()
+
     def register_stage(
         self,
         stage_id: int,

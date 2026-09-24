@@ -1,0 +1,16 @@
+{
+  "records": [
+    "A cat sleeps on the sofa.",
+    "A dog waits by the door.",
+    "A horse runs in the field.",
+    "A rabbit eats a carrot."
+  ],
+  "ops": [
+    {
+      "op": "sem_map",
+      "args": {
+        "prompt": "Extract the animal. Reply with only the animal name."
+      }
+    }
+  ]
+}

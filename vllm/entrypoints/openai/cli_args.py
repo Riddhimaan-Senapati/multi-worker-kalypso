@@ -77,6 +77,12 @@ class FrontendArgs:
     """Host name."""
     port: int = 8000
     """Port number."""
+    leader_url: str | None = None
+    """Kalypso leader base URL. Registration is required before startup."""
+    worker_url: str | None = None
+    """Reachable base URL advertised to the Kalypso leader. Defaults to the
+    listening host and port, or the source IP seen by the leader for wildcard
+    listeners. Set explicitly behind a proxy or NAT."""
     uds: str | None = None
     """Unix domain socket path. If set, host and port arguments are ignored."""
     uvicorn_log_level: Literal[
@@ -284,6 +290,18 @@ def validate_parsed_serve_args(args: argparse.Namespace):
     """Quick checks for model serve args that raise prior to loading."""
     if hasattr(args, "subparser") and args.subparser != "serve":
         return
+
+    if getattr(args, "worker_url", None) and not getattr(args, "leader_url", None):
+        raise ValueError("--worker-url requires --leader-url")
+    if getattr(args, "leader_url", None):
+        from vllm.kalypso.workers import WorkerRegistration
+
+        WorkerRegistration(worker_url=args.leader_url)
+        WorkerRegistration(worker_url=getattr(args, "worker_url", None), port=args.port)
+        if args.headless or args.api_server_count != 1 or args.uds:
+            raise ValueError(
+                "--leader-url requires one HTTP API server process (no --headless/--uds)"
+            )
 
     # Ensure that the chat template is valid; raises if it likely isn't
     validate_chat_template(args.chat_template)

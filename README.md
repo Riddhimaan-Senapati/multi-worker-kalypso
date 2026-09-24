@@ -1,6 +1,8 @@
 # multi-worker-kalypso
 Private repo for multi-worker Kalypso project for CS 692S
 
+This is a fork of https://github.com/goodluck-hojae/kalypso
+
 # old Kalypso README
 
 <p align="center">

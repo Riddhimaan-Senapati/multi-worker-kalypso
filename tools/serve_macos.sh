@@ -11,6 +11,10 @@ export VLLM_CPU_KVCACHE_SPACE="${VLLM_CPU_KVCACHE_SPACE:-1}"
 export VLLM_CPU_OMP_THREADS_BIND=nobind
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}"
 
+# 2048 keeps memory low on 8 GiB machines. The benchmark clients send
+# longer documents; contract-nli tokenizes to 2743, so pass
+# --max-model-len 8192 to run them. Passthrough flags override this one
+# because argparse keeps the last value of a repeated flag.
 exec vllm serve "${MODEL:-Qwen/Qwen2.5-0.5B-Instruct}" \
     --dtype float16 \
     --max-model-len 2048 \

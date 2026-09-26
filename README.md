@@ -1,5 +1,17 @@
-# multi-worker-kalypso
-Private repo for multi-worker Kalypso project for CS 692S
+# Multi-worker Kalypso
+
+Private repository for the CS 692S group project on extending Kalypso with multi-worker support.
+
+Read the [project proposal](./CS%20692S%20Project%20proposal.pdf).
+
+## Project team
+
+| Name | Email | Group | Project |
+| --- | --- | --- | --- |
+| Vinicius Clemente de Sousa Reis | vclementedes@umass.edu | 1 | Multi-worker |
+| Skye Iley | siley@umass.edu | 1 | Multi-worker |
+| Diego Chiang | yuchungchian@umass.edu | 1 | Multi-worker |
+| Riddhimaan Senapati | rsenapati@umass.edu | 1 | Multi-worker |
 
 # old Kalypso README
 
@@ -141,4 +153,3 @@ If you use Kalypso, please cite our [paper](https://arxiv.org/abs/2607.23815):
 - Huy Gia Cao <hcao@umass.edu>
 - Hui Guan <huiguan@cs.umass.edu>
 - Marco Serafini <marco@cs.umass.edu>
-

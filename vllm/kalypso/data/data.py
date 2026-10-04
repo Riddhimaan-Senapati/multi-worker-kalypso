@@ -6,22 +6,22 @@ from vllm.kalypso.budget import KVMemoryManager
 from vllm.kalypso.sem_ops.prompt_utils import get_data_prompt
 
 
-def _data_source(raw_request, data_path, executor):
+def _data_source(raw_request, data_path, coordinator):
     path = Path(data_path)
 
     if path.is_dir():
         for txt_path in sorted(path.glob("*.txt"), key=lambda p: int(p.stem)):
-            yield from _message_reader(raw_request, txt_path, executor)
+            yield from _message_reader(raw_request, txt_path, coordinator)
 
     elif path.suffix.lower() == ".json":
-        yield from _message_reader(raw_request, path, executor)
+        yield from _message_reader(raw_request, path, coordinator)
 
     elif path.suffix.lower() == ".csv":
-        for ctx in _csv_reader(raw_request, path, executor):
+        for ctx in _csv_reader(raw_request, path, coordinator):
             yield ctx
 
 
-def _message_reader(raw_request, path: Path, executor):
+def _message_reader(raw_request, path: Path, coordinator):
     with path.open("r", encoding="utf-8") as f:
         text = f.read().strip()
 
@@ -33,13 +33,13 @@ def _message_reader(raw_request, path: Path, executor):
         state=ExecutionState(
             raw_request=raw_request,
             pin_req_id=None,
-            executor=executor,
+            coordinator=coordinator,
             idx=int(path.stem),
         ),
     )
 
 
-def _csv_reader(raw_request, path: Path, executor):
+def _csv_reader(raw_request, path: Path, coordinator):
     with path.open("r", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         rows = list(reader)
@@ -64,7 +64,7 @@ def _csv_reader(raw_request, path: Path, executor):
                 state=ExecutionState(
                     raw_request=raw_request,
                     pin_req_id=None,
-                    executor=executor,
+                    coordinator=coordinator,
                     idx=idx,
                 )
             )
@@ -84,7 +84,7 @@ def research_category_data():
             state=ExecutionState(
                 raw_request=None,
                 pin_req_id=None,
-                executor=None,
+                coordinator=None,
                 idx=-1,
             )
         )
@@ -92,7 +92,7 @@ def research_category_data():
     return out
                 
 
-# def _message_reader(raw_request, path: Path, executor):
+# def _message_reader(raw_request, path: Path, coordinator):
 #     with path.open("r", encoding="utf-8") as f:
 #         messages = json.load(f)
 
@@ -110,7 +110,7 @@ def research_category_data():
 #         state=ExecutionState(
 #             raw_request=raw_request,
 #             pin_req_id=None,
-#             executor=executor,
+#             coordinator=coordinator,
 #             idx=int(path.name.split('.')[0])
 #         ),
 #     )

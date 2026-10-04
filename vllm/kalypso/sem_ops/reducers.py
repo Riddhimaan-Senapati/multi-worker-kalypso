@@ -132,12 +132,12 @@ class SemAgg(BaseOp):
 
 
     async def _reduce_chunk(self, chunk: List[SemContext]) -> SemContext:
-        executor = chunk[0].state.executor
+        coordinator = chunk[0].state.coordinator
         raw_request = chunk[0].state.raw_request
 
         prompt = self._build_prompt(chunk)
 
-        result = await executor.execute(
+        result = await coordinator.execute(
             raw_request=raw_request,
             prompt=prompt,
             max_tokens=self.max_tokens,
@@ -152,7 +152,7 @@ class SemAgg(BaseOp):
             state=ExecutionState(
                 raw_request=raw_request,
                 pin_req_id=None,
-                executor=executor
+                coordinator=coordinator
             ),
         )
         return ctx
@@ -213,7 +213,7 @@ class SemTopK(BaseOp):
 
 
     async def _partition(self, pivot: SemContext, others: List[SemContext]):
-        executor = pivot.state.executor
+        coordinator = pivot.state.coordinator
         parent = self
 
         def build_task(other: SemContext):
@@ -228,7 +228,7 @@ class SemTopK(BaseOp):
 
 
                 async def __call__(self):
-                    result = await executor.execute(
+                    result = await coordinator.execute(
                         raw_request=raw_request,
                         prompt=self.prompt,
                         max_tokens=max_tokens,
@@ -307,11 +307,11 @@ class SemTopK(BaseOp):
         return merged
 
     async def _compare(self, a: SemContext, b: SemContext) -> bool:
-        executor = a.state.executor 
+        coordinator = a.state.coordinator
         raw_request = a.state.raw_request
         prompt = self._build_compare_prompt(a, b)
 
-        result = await executor.execute(
+        result = await coordinator.execute(
             raw_request=raw_request,
             prompt=prompt,
             max_tokens=self.max_tokens,

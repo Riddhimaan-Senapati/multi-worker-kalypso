@@ -60,7 +60,7 @@ class BaseOp:
                     f"passed={passed} "
                     f"self_unpin={getattr(self, 'unpin', False)}"
                 )
-            await ctx.state.executor.unpin(ctx.state.raw_request, ctx.state.pin_req_id)
+            await ctx.state.coordinator.unpin(ctx.state.raw_request, ctx.state.pin_req_id)
             ctx.state.pin_req_id = None
 
         return passed if self.predicate else ctx

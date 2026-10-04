@@ -5,8 +5,11 @@ from time import monotonic
 from vllm.kalypso.budget import KVMemoryManager
 from vllm.kalypso.query import Query
 from vllm.kalypso.controller import SemanticPlan
+from vllm.kalypso.coordinator import SingleWorkerCoordinator
+from vllm.kalypso.coordinator.round_robin_coordinator import RoundRobinCoordinator
 from vllm.kalypso.execution.vllm_executor import VLLMExecutor
 from vllm.kalypso.pin_registry import PinnedRequestRegistry
+from vllm.kalypso.worker import Worker
 
 
 class QueryProcessor:
@@ -14,11 +17,20 @@ class QueryProcessor:
     STUCK_CONFIRMATION_COUNT = 2
     UNPIN_COOLDOWN_SEC = 10.0
 
-    def __init__(self, model_name, budget, virtual_pinning: bool = True):
+    def __init__(
+        self, model_name, budget, virtual_pinning: bool = True,
+        workers: list[Worker] | None = None,
+    ):
+        if workers is not None and not virtual_pinning:
+            raise ValueError("Round-robin workers require virtual pinning")
         self.model_name = model_name
         self.virtual_pinning = virtual_pinning
         KVMemoryManager.init(model_name, budget)
-        self.executor = VLLMExecutor(model=model_name)
+        self.coordinator = (
+            RoundRobinCoordinator(workers)
+            if workers is not None
+            else SingleWorkerCoordinator(Worker(VLLMExecutor(model=model_name)))
+        )
         self._stuck_monitor_task = None
         self._last_unpin_at = 0.0
         self._consecutive_stuck_checks = 0
@@ -45,7 +57,7 @@ class QueryProcessor:
 
  
     async def execute(self, raw_request, query: Query):
-        plan = SemanticPlan(self.executor, virtual_pinning=self.virtual_pinning)
+        plan = SemanticPlan(self.coordinator, virtual_pinning=self.virtual_pinning)
         owner_key = str(id(raw_request))
         try:
             return await plan.execute(raw_request, query)

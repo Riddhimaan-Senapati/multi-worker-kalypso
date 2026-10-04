@@ -63,7 +63,7 @@ class SemClassify(BaseOp):
  
         data_part, prompt = self._build_prompts(ctx)
 
-        data_result = await ctx.state.executor.execute(
+        data_result = await ctx.state.coordinator.execute(
                 raw_request=ctx.state.raw_request,
                 prompt=data_part,
                 max_tokens=1,
@@ -71,7 +71,7 @@ class SemClassify(BaseOp):
                 priority=priority,
         )
 
-        output = await ctx.state.executor.execute(
+        output = await ctx.state.coordinator.execute(
                 raw_request=ctx.state.raw_request,
                 prompt=prompt,
                 max_tokens=self.max_tokens,
@@ -99,7 +99,7 @@ class SemClassify(BaseOp):
                     "[sem-op] "
                     f"SemClassify unpin pin_req_id={ctx.state.pin_req_id}"
                 )
-            await ctx.state.executor.unpin(ctx.state.raw_request, ctx.state.pin_req_id)
+            await ctx.state.coordinator.unpin(ctx.state.raw_request, ctx.state.pin_req_id)
             ctx.state.pin_req_id = None
 
         return await self.handle_output(ctx, group_output)

@@ -23,16 +23,23 @@ Datasets: medec, contract-nli, biodex, fever
 --full runs the whole vendored dataset instead of the 10-record sample.
 
 Environment:
-  PORT    Host port mapped to the server (default 8000)
-  MODEL   Model name passed to the benchmark clients
-          (default Qwen/Qwen2.5-0.5B-Instruct)
+  PORT      Host port mapped to the server (default 8000)
+  MODEL     Model name passed to the benchmark clients
+            (default Qwen/Qwen2.5-0.5B-Instruct)
+  MAX_JOBS  Parallel compile jobs for the base build (default 4).
+            Lower this to 2 if the build dies with "cannot allocate
+            memory" on a machine with 8 GiB of RAM.
 EOF
 }
 
 build() {
-    echo "Building the base CPU vLLM image as ${BASE_IMAGE}."
-    echo "The first build compiles the CPU wheel and can take 15 to 30 minutes."
-    docker build -f docker/Dockerfile.cpu --target vllm-openai -t "${BASE_IMAGE}" .
+    local jobs="${MAX_JOBS:-4}"
+    echo "Building the base CPU vLLM image as ${BASE_IMAGE} with max_jobs=${jobs}."
+    echo "The first build compiles the CPU wheel and can take 30 to 60 minutes."
+    # Upstream defaults to 32 parallel jobs, which exhausts an 8 GiB Docker
+    # Desktop VM and gets compilers OOM-killed mid build.
+    docker build -f docker/Dockerfile.cpu --target vllm-openai \
+        --build-arg max_jobs="${jobs}" -t "${BASE_IMAGE}" .
     echo "Building the benchmark image ${IMAGE} on top of ${BASE_IMAGE}."
     docker build -f docker/Dockerfile.kalypso-bench -t "${IMAGE}" .
     echo "Built ${IMAGE}."

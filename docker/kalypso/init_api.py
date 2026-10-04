@@ -1,5 +1,7 @@
 async def init_kalypso(engine_client, state, args):
+    from vllm.kalypso.coordinator import SingleWorkerCoordinator
     from vllm.kalypso.execution.vllm_executor import VLLMExecutor
+    from vllm.kalypso.worker import Worker
 
     config = engine_client.vllm_config
     if config.parallel_config.data_parallel_size != 1:
@@ -24,5 +26,7 @@ async def init_kalypso(engine_client, state, args):
     # Tokenization uses the model path; API requests use its public alias.
     aliases = config.model_config.served_model_name
     model = aliases[0] if isinstance(aliases, list) else aliases
-    state.query_processor.executor = VLLMExecutor(model or config.model_config.model)
+    state.query_processor.coordinator = SingleWorkerCoordinator(
+        Worker(VLLMExecutor(model or config.model_config.model))
+    )
     state.query_processor.start_stuck_monitor(engine_client)

@@ -1323,6 +1323,9 @@ async def init_app_state(
     state: State,
     args: Namespace,
 ) -> None:
+    from vllm.kalypso.startup import parse_worker_urls
+
+    worker_urls = parse_worker_urls(getattr(args, "workers", None))
     vllm_config = engine_client.vllm_config
 
     if args.served_model_name is not None:
@@ -1575,7 +1578,18 @@ async def init_app_state(
     )
 
     # Query processor currently doesn't reflect other requests' budget usage
-    state.query_processor = query_processor.QueryProcessor(model_name=model_name, budget=budget)
+    workers = None
+    if worker_urls is not None:
+        from vllm.kalypso.execution.remote_executor import RemoteExecutor
+        from vllm.kalypso.worker import Worker
+
+        workers = [
+            Worker(RemoteExecutor(model=served_model_names[0], url=url))
+            for url in worker_urls
+        ]
+    state.query_processor = query_processor.QueryProcessor(
+        model_name=model_name, budget=budget, workers=workers
+    )
     state.query_processor.start_stuck_monitor(state.engine_client)
     
 

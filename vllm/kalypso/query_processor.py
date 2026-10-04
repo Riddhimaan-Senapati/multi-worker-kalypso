@@ -11,6 +11,7 @@ from vllm.kalypso.query import Query
 from vllm.kalypso import op_usage
 from vllm.kalypso.controller import SemanticPlan
 from vllm.kalypso.coordinator import SingleWorkerCoordinator
+from vllm.kalypso.coordinator.round_robin_coordinator import RoundRobinCoordinator
 from vllm.kalypso.worker import Worker
 from vllm.kalypso.execution.vllm_executor import VLLMExecutor
 from vllm.kalypso.pin_registry import PinnedRequestRegistry
@@ -50,13 +51,18 @@ class QueryProcessor:
         budget,
         virtual_pinning: bool = True,
         blocking: bool = False,
+        workers: list[Worker] | None = None,
     ):
+        if workers is not None and not virtual_pinning:
+            raise ValueError("Round-robin workers require virtual pinning")
         self.model_name = model_name
         self.virtual_pinning = virtual_pinning
         self.blocking = blocking
         KVMemoryManager.init(model_name, budget)
-        self.coordinator = SingleWorkerCoordinator(
-            Worker(VLLMExecutor(model=model_name))
+        self.coordinator = (
+            RoundRobinCoordinator(workers)
+            if workers is not None
+            else SingleWorkerCoordinator(Worker(VLLMExecutor(model=model_name)))
         )
         self._stuck_monitor_task = None
         self._last_unpin_at = 0.0

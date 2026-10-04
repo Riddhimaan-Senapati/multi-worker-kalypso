@@ -35,7 +35,7 @@ EOF
 build() {
     local jobs="${MAX_JOBS:-4}"
     echo "Building the base CPU vLLM image as ${BASE_IMAGE} with max_jobs=${jobs}."
-    echo "The first build compiles the CPU wheel and can take 30 to 60 minutes."
+    echo "The first build compiles the CPU wheel; later builds reuse caches."
     # Upstream defaults to 32 parallel jobs, which exhausts an 8 GiB Docker
     # Desktop VM and gets compilers OOM-killed mid build.
     docker build -f docker/Dockerfile.cpu --target vllm-openai \

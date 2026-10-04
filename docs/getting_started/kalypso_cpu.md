@@ -126,11 +126,11 @@ through WSL2. No GPU or CUDA is needed.
 tools/docker_benchmarks.sh build
 ```
 
-The first build compiles the CPU wheel and takes 30 to 60 minutes at the
-default parallelism of 4 compile jobs. Later
-builds reuse Docker layers. The Qwen/Qwen2.5-0.5B-Instruct weights are
-baked into the image at about 1 GB, so benchmark runs need no network
-access.
+The first build compiles the CPU wheel and downloads the model weights.
+The Qwen/Qwen2.5-0.5B-Instruct weights are baked into the image at about
+1 GB, so benchmark runs need no network access. Later builds reuse Docker
+layer and compiler caches, so they are much faster. If a build dies with
+"cannot allocate memory", rerun it with `MAX_JOBS=2`.
 
 ### Serve
 

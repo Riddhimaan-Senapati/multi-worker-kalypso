@@ -73,13 +73,13 @@ class SemFilter(BaseOp):
         data_part, prompt = self._build_prompts(ctx)
 
         # Data part is only required to bin
-        # data_result = await ctx.state.executor.execute(
+        # data_result = await ctx.state.coordinator.execute(
         #         raw_request=ctx.state.raw_request,
         #         prompt=data_part,
         #         max_tokens=1,
         #         pin=self.pin,
         # )
-        output = await ctx.state.executor.execute(
+        output = await ctx.state.coordinator.execute(
                 raw_request=ctx.state.raw_request,
                 prompt=prompt,
                 max_tokens=self.max_tokens,
@@ -443,7 +443,7 @@ class CascadeOperator(BaseOp):
 
     async def _fallback_to_main_executor(self, ctx, prompt, priority):
         type(self).delegate_to_main_count += 1
-        output = await ctx.state.executor.execute(
+        output = await ctx.state.coordinator.execute(
             raw_request=ctx.state.raw_request,
             prompt=prompt,
             max_tokens=self.max_tokens,

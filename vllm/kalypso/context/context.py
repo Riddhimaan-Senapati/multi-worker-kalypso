@@ -1,7 +1,7 @@
 
 from typing import Any, Dict, List
 from dataclasses import dataclass, field, replace
-from vllm.kalypso.execution.vllm_executor import LLMExecutor
+from vllm.kalypso.coordinator import Coordinator
 from vllm.kalypso.sem_ops.prompt_utils import get_data_prompt
 
  
@@ -38,7 +38,7 @@ class RetryTaskResult:
 class ExecutionState:
     raw_request: Any = None
     pin_req_id: Any = None
-    executor: LLMExecutor = None
+    coordinator: Coordinator = None
     predicate: bool = True
     helper_score: float | None = None
     idx: int = -1

@@ -10,6 +10,8 @@ from vllm.kalypso.budget import KVMemoryManager
 from vllm.kalypso.query import Query
 from vllm.kalypso import op_usage
 from vllm.kalypso.controller import SemanticPlan
+from vllm.kalypso.coordinator import SingleWorkerCoordinator
+from vllm.kalypso.worker import Worker
 from vllm.kalypso.execution.vllm_executor import VLLMExecutor
 from vllm.kalypso.pin_registry import PinnedRequestRegistry
 from vllm.v1.engine.exceptions import EngineDeadError
@@ -53,7 +55,9 @@ class QueryProcessor:
         self.virtual_pinning = virtual_pinning
         self.blocking = blocking
         KVMemoryManager.init(model_name, budget)
-        self.executor = VLLMExecutor(model=model_name)
+        self.coordinator = SingleWorkerCoordinator(
+            Worker(VLLMExecutor(model=model_name))
+        )
         self._stuck_monitor_task = None
         self._last_unpin_at = 0.0
         self._consecutive_stuck_checks = 0
@@ -172,7 +176,7 @@ class QueryProcessor:
     ):
         effective_blocking = self.blocking if blocking is None else blocking
         plan = SemanticPlan(
-            self.executor,
+            self.coordinator,
             virtual_pinning=self.virtual_pinning,
             blocking=effective_blocking,
         )

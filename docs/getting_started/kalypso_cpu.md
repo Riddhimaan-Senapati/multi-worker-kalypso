@@ -157,6 +157,26 @@ tools/docker_benchmarks.sh serve
 This starts a detached container, waits for `/health` to answer, and maps
 host port 8000 to the container. Set `PORT` to use another host port.
 
+### Cluster
+
+```bash
+tools/docker_benchmarks.sh serve --cluster
+tools/docker_benchmarks.sh serve --cluster 2
+```
+
+`--cluster` starts one leader container plus N worker containers through
+Docker Compose. The leader receives requests on host port 8000 and routes
+them round-robin to the workers. `bench` and `stop` work the same as with
+the single container.
+
+Each engine needs about 2.5 GB of Docker VM memory. Leader plus one
+worker fits the default VM of a 16 GB host. Leader plus two workers needs
+about 7.5 GB, so raise the Docker Desktop memory limit first on smaller
+machines. Two cluster limitations to know. Avoid `--served-model-name` in
+cluster mode; the leader's local worker rejects the alias. And prefix
+cache reuse across operators is not yet worker-aware, so the cluster is
+functionally correct but does not yet deliver the KV-reuse speedup.
+
 ### Bench
 
 ```bash

@@ -13,6 +13,9 @@ COPY vllm/kalypso/benchmark/ /workspace/vllm/vllm/kalypso/benchmark/
 # Server launcher. --chmod keeps it executable.
 COPY --chmod=755 tools/serve_cpu.sh /workspace/vllm/tools/serve_cpu.sh
 
+# Compose cluster leader entrypoint.
+COPY --chmod=755 tools/leader_start.sh /workspace/vllm/tools/leader_start.sh
+
 # Vendored full-dataset archives. The clients extract a zip on the first
 # --full run; extracted trees are not shipped in the image.
 COPY data/full/*.zip /workspace/vllm/data/full/

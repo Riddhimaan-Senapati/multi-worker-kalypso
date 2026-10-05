@@ -15,12 +15,17 @@ Build and run the Kalypso CPU benchmarks in Docker.
 
 Usage:
   tools/docker_benchmarks.sh build
-  tools/docker_benchmarks.sh serve
+  tools/docker_benchmarks.sh serve [--cluster [N]]
   tools/docker_benchmarks.sh bench <dataset> [--full]
   tools/docker_benchmarks.sh stop
 
 Datasets: medec, contract-nli, biodex, fever
 --full runs the whole vendored dataset instead of the 10-record sample.
+
+serve without --cluster starts one container. serve --cluster starts a
+leader plus N workers through Docker Compose; N defaults to 1. Each
+engine needs about 2.5 GB of Docker VM memory, so leader plus two
+workers does not fit the default VM of an 8 GB host.
 
 Environment:
   PORT      Host port mapped to the server (default 8000)
@@ -56,13 +61,7 @@ build() {
     echo "Built ${IMAGE}."
 }
 
-serve() {
-    docker rm -f "${CONTAINER}" 2>/dev/null || true
-    echo "Starting ${CONTAINER}, mapping host port ${PORT} to container port 8000."
-    docker run -d --name "${CONTAINER}" \
-        -p "${PORT}:8000" \
-        -e SERVER_HOST=0.0.0.0 \
-        "${IMAGE}" tools/serve_cpu.sh --max-model-len 8192
+wait_for_health() {
     echo "Waiting for http://localhost:${PORT}/health, up to 10 minutes."
     local waited=0
     while [ "${waited}" -lt 600 ]; do
@@ -76,8 +75,35 @@ serve() {
         waited=$((waited + 5))
     done
     echo
-    echo "Timed out waiting for the server. Inspect its output with docker logs ${CONTAINER}."
-    exit 1
+    echo "Timed out waiting for the server. Inspect its output with docker logs ${CONTAINER}." >&2
+    return 1
+}
+
+serve() {
+    if [ "${1:-}" = "--cluster" ]; then
+        shift
+        local cluster_workers="${1:-1}"
+        case "$cluster_workers" in
+            ''|*[!0-9]*)
+                echo "--cluster takes a numeric worker count" >&2
+                exit 2
+                ;;
+        esac
+        [ "$cluster_workers" -ge 1 ] || { echo "worker count must be at least 1" >&2; exit 2; }
+        shift || true
+        echo "Starting the compose cluster: 1 leader, ${cluster_workers} workers."
+        WORKER_COUNT="$cluster_workers" docker compose -f docker/compose.yaml \
+            up -d --scale worker="$cluster_workers"
+        wait_for_health
+        return 0
+    fi
+    docker rm -f "${CONTAINER}" 2>/dev/null || true
+    echo "Starting ${CONTAINER}, mapping host port ${PORT} to container port 8000."
+    docker run -d --name "${CONTAINER}" \
+        -p "${PORT}:8000" \
+        -e SERVER_HOST=0.0.0.0 \
+        "${IMAGE}" tools/serve_cpu.sh --max-model-len 8192
+    wait_for_health
 }
 
 bench() {
@@ -100,8 +126,13 @@ bench() {
         exit 2
     fi
 
-    if ! docker ps --format '{{.Names}}' | grep -qx "${CONTAINER}"; then
-        echo "The ${CONTAINER} container is not running. Start it with tools/docker_benchmarks.sh serve." >&2
+    local target
+    if docker ps --format '{{.Names}}' | grep -qx 'kalypso-bench-leader-1'; then
+        target='kalypso-bench-leader-1'
+    elif docker ps --format '{{.Names}}' | grep -qx "${CONTAINER}"; then
+        target="${CONTAINER}"
+    else
+        echo "No server container is running. Start one with tools/docker_benchmarks.sh serve." >&2
         exit 1
     fi
 
@@ -127,11 +158,12 @@ bench() {
     # and the client reaches the endpoint on localhost within that same
     # container, so no port mapping is involved.
     echo "Running ${client}.py with FINAL_BENCHMARK=${fb}."
-    docker exec -e FINAL_BENCHMARK="${fb}" "${CONTAINER}" bash -c \
+    docker exec -e FINAL_BENCHMARK="${fb}" "${target}" bash -c \
         "cd /workspace/vllm/vllm/kalypso/benchmark && python ${client}.py --model-name \"${MODEL:-Qwen/Qwen2.5-0.5B-Instruct}\" --port 8000"
 }
 
 stop() {
+    docker compose -f docker/compose.yaml down 2>/dev/null || true
     docker rm -f "${CONTAINER}" 2>/dev/null || true
 }
 

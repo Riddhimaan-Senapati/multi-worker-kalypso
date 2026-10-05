@@ -169,7 +169,7 @@ stop() {
 
 case "${1:-}" in
     build) build ;;
-    serve) serve ;;
+    serve) shift || true; serve "$@" ;;
     bench) shift || true; bench "$@" ;;
     stop)  stop ;;
     *) usage; exit 2 ;;

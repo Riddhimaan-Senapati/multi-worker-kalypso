@@ -128,13 +128,25 @@ tools/docker_benchmarks.sh build
 
 The first build compiles the CPU wheel and downloads the model weights.
 The Qwen/Qwen2.5-0.5B-Instruct weights are baked into the image at about
-1 GB, so benchmark runs need no network access. The runner sizes compile
-parallelism from the Docker VM's memory, about one job per 2 GiB, so an
-8 GB MacBook runs 2 jobs by default. Later builds reuse Docker layer and
-compiler caches, so they are much faster. If a build dies with "cannot
-allocate memory" or "Killed signal terminated program cc1plus", lower
-`MAX_JOBS` further, or raise the Docker Desktop memory limit under
-Settings > Resources.
+1 GB, so benchmark runs need no network access.
+
+Compile memory is the resource that runs out. Docker Desktop gives its
+virtual machine about half of the host's RAM, and each parallel compile
+job peaks near 1 GiB. The runner sizes parallelism from that budget.
+
+| Host RAM | Docker VM (default) | Build jobs |
+|---|---|---|
+| 8 GB | ~4 GB | 2 |
+| 16 GB | ~8 GB | 4 |
+| 32 GB | ~16 GB | 8 (capped) |
+
+This is where it is needed. On 8 GB machines, such as an 8 GB MacBook
+with the default 50% allocation, more than 2 jobs exhaust the VM and the
+compilers are killed mid build. Later builds reuse Docker layer and
+compiler caches, so they are much faster. If a build still dies with
+"cannot allocate memory" or "Killed signal terminated program
+cc1plus", lower `MAX_JOBS` further, or raise the Docker Desktop memory
+limit under Settings > Resources.
 
 ### Serve
 

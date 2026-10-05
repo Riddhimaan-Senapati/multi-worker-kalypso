@@ -128,9 +128,13 @@ tools/docker_benchmarks.sh build
 
 The first build compiles the CPU wheel and downloads the model weights.
 The Qwen/Qwen2.5-0.5B-Instruct weights are baked into the image at about
-1 GB, so benchmark runs need no network access. Later builds reuse Docker
-layer and compiler caches, so they are much faster. If a build dies with
-"cannot allocate memory", rerun it with `MAX_JOBS=2`.
+1 GB, so benchmark runs need no network access. The runner sizes compile
+parallelism from the Docker VM's memory, about one job per 2 GiB, so an
+8 GB MacBook runs 2 jobs by default. Later builds reuse Docker layer and
+compiler caches, so they are much faster. If a build dies with "cannot
+allocate memory" or "Killed signal terminated program cc1plus", lower
+`MAX_JOBS` further, or raise the Docker Desktop memory limit under
+Settings > Resources.
 
 ### Serve
 

@@ -26,18 +26,29 @@ Environment:
   PORT      Host port mapped to the server (default 8000)
   MODEL     Model name passed to the benchmark clients
             (default Qwen/Qwen2.5-0.5B-Instruct)
-  MAX_JOBS  Parallel compile jobs for the base build (default 4).
-            Lower this to 2 if the build dies with "cannot allocate
-            memory" on a machine with 8 GiB of RAM.
+  MAX_JOBS  Parallel compile jobs for the base build. Defaults to one
+            job per 2 GiB of Docker VM memory, clamped to 1-8.
 EOF
 }
 
+default_jobs() {
+    # Docker Desktop gives the VM about half the host RAM. A single cc1plus
+    # compiling oneDNN peaks near 1 GiB, so budget 2 GiB of VM per job.
+    local mem
+    mem=$(docker info --format '{{.MemTotal}}' 2>/dev/null) || mem=0
+    [ "${mem:-0}" -ge 1073741824 ] 2>/dev/null || { echo 2; return; }
+    local jobs=$(( mem / 1073741824 / 2 ))
+    [ "$jobs" -lt 1 ] && jobs=1
+    [ "$jobs" -gt 8 ] && jobs=8
+    echo "$jobs"
+}
+
 build() {
-    local jobs="${MAX_JOBS:-4}"
+    local jobs="${MAX_JOBS:-$(default_jobs)}"
     echo "Building the base CPU vLLM image as ${BASE_IMAGE} with max_jobs=${jobs}."
     echo "The first build compiles the CPU wheel; later builds reuse caches."
-    # Upstream defaults to 32 parallel jobs, which exhausts an 8 GiB Docker
-    # Desktop VM and gets compilers OOM-killed mid build.
+    # Upstream defaults to 32 parallel jobs, which exhausts small Docker
+    # Desktop VMs and gets compilers OOM-killed mid build.
     docker build -f docker/Dockerfile.cpu --target vllm-openai \
         --build-arg max_jobs="${jobs}" -t "${BASE_IMAGE}" .
     echo "Building the benchmark image ${IMAGE} on top of ${BASE_IMAGE}."

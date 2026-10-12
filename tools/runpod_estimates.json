@@ -1,0 +1,60 @@
+{
+  "uncalibrated_profiles": {
+    "a40-7b": {
+      "model": "Qwen/Qwen2.5-7B-Instruct",
+      "status": "No completed GPU measurements; no runtime extrapolation from 0.5B.",
+      "memory_utilization": 0.95,
+      "max_num_seqs": 128,
+      "max_num_batched_tokens": 16384,
+      "max_model_len": 32768
+    }
+  },
+  "calibration": {
+    "date_utc": "2026-10-12",
+    "run": "runpod-20261012T034346.308312Z",
+    "gpu": "NVIDIA A40 48 GB",
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "max_num_seqs": 128,
+    "max_num_batched_tokens": 8192,
+    "max_model_len": 32768,
+    "gpu_memory_utilization": 0.7,
+    "data": "full",
+    "startup_seconds_per_engine": [30, 60]
+  },
+  "benchmarks": {
+    "medec": {
+      "kind": "measured",
+      "inputs": 1000,
+      "single_gpu": {"seconds": [13.7, 14.0], "observed_seconds": 13.732},
+      "cluster_1w": {"seconds": [16.0, 17.0], "observed_seconds": 16.194},
+      "basis": "Completed requests. First request per scenario; startup excluded; outputs differed."
+    },
+    "contract-nli": {
+      "kind": "extrapolated",
+      "inputs": 607,
+      "hypotheses": 17,
+      "single_gpu": {
+        "seconds": [360, 900],
+        "attempt_limit_seconds": 150,
+        "last_queues": {"stage1_waiting": 239, "stage1_running": 2, "stage2_waiting": 2327, "stage2_running": 458}
+      },
+      "cluster_1w": {
+        "seconds": [480, 1500],
+        "attempt_limit_seconds": 150,
+        "last_queues": {"stage1_waiting": 329, "stage1_running": 73, "stage2_waiting": 57, "stage2_running": 989}
+      },
+      "basis": "Both runs were stopped at 150 s. Rough queue extrapolation assumes similar cost per joined row and 17 hypotheses per accepted contract; filter selectivity, retries and changing scheduler budgets invalidate a precise ETA. Low confidence."
+    },
+    "biodex": {
+      "kind": "unknown",
+      "inputs": 500,
+      "reaction_labels": 11271,
+      "basis": "CPU index construction was interrupted before a completed query; no completed GPU-embedding run. Measure indexing and query separately before estimating."
+    },
+    "fever": {
+      "kind": "blocked",
+      "inputs": 1000,
+      "basis": "No completed run. Requires an external ColBERT Wikipedia index/service and cascade model; index construction is outside these timings."
+    }
+  }
+}

@@ -78,7 +78,7 @@ class IndexedCartesianProduct(BaseOp):
         return requests.post(
             f"http://{self.service_address}:{self.service_port}/{path}",
             json=payload,
-            timeout=60,
+            timeout=float(os.environ.get("KALYPSO_ICP_HTTP_TIMEOUT", "60")),
         )
 
     def _build_remote_index(self) -> None:
@@ -194,7 +194,7 @@ class IndexedSearch(BaseOp):
         return requests.post(
             f"http://{self.service_address}:{self.service_port}/{path}",
             json=payload,
-            timeout=60,
+            timeout=float(os.environ.get("KALYPSO_ICP_HTTP_TIMEOUT", "60")),
         )
 
     def _build_remote_index(self) -> None:

@@ -261,89 +261,292 @@ The v2 image build and the GCC check including `Python.h` passed locally.
 Layer inspection confirmed that all layers from the previous SSH image
 were reused. GPU startup after this header fix must be verified on the Pod.
 
-## Automated Kalypso comparison on two GPUs
+## Automated Kalypso benchmarks on A40 GPUs
 
-After `bash tools/setup_runpod.sh`, stop any manually started servers on ports
-8000 and 8001. From the checkout, use the installed environment:
+The runner now defaults to **Qwen/Qwen2.5-7B-Instruct** with the `a40-7b`
+profile. Both server scripts accept `--model MODEL_ID` or `MODEL=MODEL_ID`;
+`runpod.py --model` overrides `MODEL` and the profile. The cluster forwards the
+same model to both engines. Standalone CPU/GPU serving retains its small-model
+fallback; select the model and memory settings explicitly for manual 7B serving.
+
+After `bash tools/setup_runpod.sh`, use the installed Python environment:
 
 ```bash
 source /opt/venv/bin/activate
-python runpod.py --ssh-host POD_PUBLIC_IP --ssh-port EXTERNAL_SSH_PORT
+bash tools/benchmark_a40_7b.sh --estimate
+bash tools/benchmark_a40_7b.sh \
+  --ssh-host POD_PUBLIC_IP --ssh-port EXTERNAL_SSH_PORT
 ```
 
-The script first runs the Kalypso clients on GPU 0 alone, stops that engine,
-then starts a leader on GPU 0 and one remote worker on GPU 1 and repeats the
-same clients. The leader also performs inference. Each engine uses tensor
-parallel size 1, memory utilization 0.7, and context length 8192. Other serving
-settings come from `tools/serve_gpu.sh`. GPU IDs are zero-based; select other
-IDs or GPU UUIDs with `--gpus LEADER WORKER`.
-
-Defaults: full datasets, all four clients (MEDEC, Contract-NLI, BioDEX, FEVER),
-one repetition, 20-minute startup timeout, 2-hour timeout per benchmark.
-For a quick check:
+This runs full MEDEC three times on a single GPU, then three times on leader +
+worker. Its **30-minute global budget** and **15-minute per-request limit** are
+spending limits, not predicted completion times. With only one A40 available:
 
 ```bash
-python runpod.py --sample --benchmarks medec contract-nli
+bash tools/benchmark_a40_7b.sh --scenarios single_gpu
 ```
 
-Use `--repeats 3` for repeated measurements. Prefix caching remains enabled,
-so later repetitions may benefit from cache reuse. No warmup query is sent.
-The script records both server request time and client HTTP time; these exclude
-server startup and are not accuracy scores. Dataset path overrides are cleared
-so both scenarios use the chosen vendored full/sample data.
+To select a different model or run larger workloads:
 
-Every invocation creates a unique `results/runpod-TIMESTAMP/` directory with
-`single_gpu/report.md`, `cluster_1w/report.md`, JSON reports, `comparison.md`,
-server/client logs, request payloads, full responses, and input/output counts.
-A `.tar.gz` archive is created beside it. Failures and missing dependencies are
-reported explicitly; the exit code is nonzero if any benchmark did not succeed.
-After a client failure, remaining tests in that scenario are blocked and the
-servers are stopped to avoid measuring against outstanding work. Ctrl+C and
-SIGTERM stop owned processes and preserve partial reports. Existing services
-are never terminated. The final message prints an `scp` command to run locally;
-provide RunPod's **external mapped SSH port**, not the container's port 22.
-Without SSH options, it prints placeholders because the public mapping cannot
-be inferred reliably from inside the Pod.
+```bash
+bash tools/benchmark_a40_7b.sh --model Qwen/Qwen2.5-14B-Instruct --estimate
+bash tools/benchmark_a40_7b.sh --suite large --repeats 1 --total-timeout 7200
+# The general runner accepts the same model and tuning options:
+python runpod.py --model Qwen/Qwen2.5-7B-Instruct --suite short --total-timeout 1800
+```
 
-### Retrieval and cascade prerequisites
+### A40 7B throughput starting profile
 
-MEDEC and Contract-NLI only require the main engines. BioDEX uses a FAISS ICP
-service, started automatically on CPU on port 8080 when no service is present.
-Its dependencies are not in the base RunPod image. Install them into the active
-venv using the image's constraints to preserve its Torch stack:
+| Setting | `a40-7b` default | Purpose |
+| --- | --- | --- |
+| GPU memory utilization | **0.95** | Reserve most VRAM for weights, execution and KV cache |
+| Maximum sequences | **128** | Allow batching while bounding concurrent sequences |
+| Batched tokens | **16384** | Larger prefill batches for throughput |
+| Context length | **32768** | Accommodate full Contract-NLI documents |
+| Precision | **FP16, unquantized** | Keep one precision across both scenarios |
+| Tensor parallel size | **1 per engine** | One complete model per A40 |
+| Prefix caching / chunked prefill | **Enabled** | Reuse prefixes and split long prefills into batches |
+| BioDEX embeddings | **CPU** | Keep GPU VRAM available for the main 7B model |
+
+These are **unmeasured starting settings**, not a proven optimum on this fork.
+Increasing batches can reduce performance or cause memory pressure. The remaining
+5% (roughly 2.4 GB on a nominal 48 GB card) gives headroom for allocations outside
+vLLM. Setting 1.0 is not a useful throughput target: memory reservation and GPU
+compute utilization are different metrics. Keep GPUs dedicated to these engines;
+co-located retrieval/cascade models need a smaller memory fraction or separate GPUs.
+FP16 weights alone are approximately 15 GB; the rest includes execution and KV cache.
+
+Every setting can be overridden, for example:
+
+```bash
+bash tools/benchmark_a40_7b.sh --max-num-seqs 256 --max-num-batched-tokens 16384
+bash tools/benchmark_a40_7b.sh --gpu-memory-utilization 0.9 --max-num-batched-tokens 8192
+```
+
+The choices follow the [vLLM optimization guidance](https://docs.vllm.ai/en/v0.14.0/configuration/optimization/)
+and the [Qwen 7B model card](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct).
+CUDA graphs remain enabled; no CPU offloading or weight quantization is added.
+
+### Measure batch sizes on your A40
+
+The calibration script tests `(sequences, batched tokens)` of **64/8192**,
+**128/16384**, and **256/16384**, sequentially on one GPU. Each trial gets a fresh
+engine. It uses full MEDEC by default and three requests per trial:
+
+```bash
+python tools/tune_a40_7b.py --estimate
+python tools/tune_a40_7b.py --gpu 0 --budget 1800
+# Longer documents may favor different batches; calibrate the target workload:
+python tools/tune_a40_7b.py --benchmark contract-nli \
+  --budget 7200 --trial-timeout 1800 --repeats 2
+```
+
+`--budget` is shared across trials, including startups; cleanup/report writing
+may extend it. The script writes `results/tune-a40-TIMESTAMP/tuning.json` and all
+original runner reports. It reports first-request latency separately and ranks
+**cached-repeat median latency** only among completed configurations with matching
+output-count vectors. Different counts are excluded from the reference comparison.
+Equal counts do not establish equal accuracy or equivalent work. No candidate is
+selected without at least two comparable completed trials. Validate the chosen
+configuration on the target benchmark and on the two-engine cluster before calling
+it optimal. Ctrl+C stops the active runner, which saves partial results.
+
+### Estimates after changing models
+
+`--estimate` is offline and does not start servers or probe GPUs. **No completed
+7B run exists in the current logs, so its latency and full-suite ETA are unknown.**
+Do not scale the old times by parameter count: filtering changes downstream work,
+and GPU batching/cache behavior changes with model size. The old 20–50-minute
+projection and 60–120-minute pilot allowance do not predict the 7B runtime.
+The 30/120-minute limits in the commands above are explicit experiment budgets.
+
+The [calibration file](../../tools/runpod_estimates.json) keeps the historical
+0.5B observations and marks the 7B profile uncalibrated. Numeric request estimates
+are suppressed when model, batches, memory fraction, context or dataset size differ.
+To inspect the historical profile explicitly:
+
+```bash
+python runpod.py --profile a40-0.5b --suite all --estimate
+```
+
+Other GPU IDs/UUIDs can be selected with `--gpus LEADER WORKER`. The default cluster
+uses GPU 0 for the leader and GPU 1 for its worker; the leader also performs inference.
+`--scenarios single_gpu` only requires the leader GPU to exist.
+
+### Historical 0.5B runtime estimates from the October 12 experiment
+
+These historical numbers apply only to `a40-0.5b`, not the new default 7B.
+Times below exclude server startup and refer to one full-data request. Both
+scenarios are run sequentially; do **not** assume the cluster halves the time.
+
+| Benchmark | Single A40 | Leader + worker | Evidence |
+| --- | --- | --- | --- |
+| MEDEC, 1000 records | **13.732 s measured** | **16.194 s measured** | Completed with 13 and 14 output rows, respectively |
+| Contract-NLI, 607 contracts × 17 hypotheses | **6–15 min provisional** | **8–25 min provisional** | Both attempts exceeded their 150 s client-process cap; extrapolated, low confidence |
+| BioDEX, 500 articles / 11,271 reaction labels | **Unknown** | **Unknown** | CPU index build was interrupted; no completed GPU-embedding comparison |
+| FEVER, 1000 claims | **Unknown / prerequisites missing** | **Unknown / prerequisites missing** | No completed run; requires ColBERT Wikipedia index and cascade model services |
+
+With model weights already downloaded, allow **30–60 seconds per engine startup**.
+There are three engine startups in the normal comparison: one single engine,
+then the cluster's worker and leader. This gives approximately **2–4 minutes for
+MEDEC alone**, including startup, or a provisional **20–50 minutes for MEDEC plus
+Contract-NLI**. Restarts after failures add more startup time. Initial downloads,
+cache compilation, retrieval setup and repeated measurements are additional.
+
+The Contract-NLI ranges are an extrapolation, not completed measurements. At
+cancellation, the last scheduler snapshots showed these queue counts:
+
+| Scenario | Stage 1 waiting / running | Stage 2 waiting / running |
+| --- | --- | --- |
+| Single GPU | 239 / 2 | 2327 / 458 |
+| Cluster | 329 / 73 | 57 / 989 |
+
+An illustrative model assumes every finished contract creates 17 join tasks
+and that all joined rows have equal cost. It gives about 3437 completed join
+tasks for single GPU and 2439 for the cluster out of a potential 10,319, implying
+about 7.5 and 10.6 minutes at a constant rate. The documented ranges are wider
+because filtering, retries, output length and changing stage budgets violate
+those assumptions. Queue counts are not exact completion counters.
+
+**A reliable ETA for all four benchmarks is not available from these logs.**
+For another calibration campaign of the three locally runnable benchmarks,
+reserve a **60–120 minute budget**, rather than treating that allowance as a
+predicted finish time. FEVER must be timed after its external services are ready;
+Wikipedia index construction is outside the estimate. Three repetitions roughly
+multiply the request portion by three, but cache reuse can make repeats faster.
+
+### Suites and cost limits
+
+- `--suite short` (default): MEDEC.
+- `--suite large`: MEDEC, Contract-NLI, BioDEX.
+- `--suite all`: all four clients, including FEVER.
+- `--benchmarks ...` overrides the suite selection.
+
+To plan and run the larger workloads with a 120-minute work budget (not an ETA):
+
+```bash
+python runpod.py --suite large --estimate --total-timeout 7200
+python runpod.py --suite large --total-timeout 7200 \
+  --timeout medec=900 --timeout contract-nli=3600 --timeout biodex=3600 \
+  --ssh-host POD_PUBLIC_IP --ssh-port EXTERNAL_SSH_PORT
+```
+
+For all four, after configuring FEVER's services:
+
+```bash
+python runpod.py --suite all --estimate --total-timeout 7200
+python runpod.py --suite all --total-timeout 7200 \
+  --timeout contract-nli=1800 --timeout biodex=1800 --timeout fever=1800
+```
+
+Per-benchmark defaults are 900 seconds for MEDEC and 3600 seconds for the other
+clients. `--benchmark-timeout SECONDS` changes all limits; repeated
+`--timeout NAME=SECONDS` options take precedence. The global `--total-timeout`
+includes model/service startup, indexing and clients. It stops new work and
+interrupts the active client when expired. Checks occur during startup and
+client polling; a network health check can delay detection by up to three
+seconds. Cleanup and report/archive writing follow the work budget; allow about
+40 additional seconds for forced process cleanup. A budget may expire before
+the entire suite completes, which is reported explicitly.
+
+After a client failure or timeout, the runner stops its engines and starts fresh
+ones for the next benchmark. This prevents outstanding requests contaminating
+the next measurement while still attempting the rest of the suite. Use
+`--fail-fast` to block remaining tests in that scenario instead. Startup failures
+block the rest of that scenario. Missing retrieval prerequisites are reported
+as blocked without loading engines solely for that benchmark. Existing services
+are never terminated.
+
+Exit codes: 0 when every selected test succeeded; 1 for failures, request timeouts
+or blocked tests; 124 when the global budget expires; 130 for interruption.
+Ctrl+C/SIGTERM preserve partial reports and stop owned processes. The runner stops
+model/service processes; **it does not stop the RunPod or its billing**.
+
+### Reports and reproducibility
+
+Every invocation creates a unique `results/runpod-TIMESTAMP/` directory and a
+`.tar.gz` beside it. It includes per-scenario and combined Markdown/JSON reports,
+`comparison.md`, `estimate.json`, commands' configuration and Git state,
+server/client logs, complete request payloads and responses, input/output counts,
+service startup durations, elapsed client time and configured limits.
+`gpu.csv` samples GPU utilization and memory every two seconds; HTTP metadata
+contains UTC timestamps to separate requests from startup samples. Engine
+restarts have distinct logs such as `leader-restart-2.log`.
+
+Prefix caching remains enabled. No warmup query is sent; `--repeats 3` can reuse
+cache, so compare first requests and repeats separately. Dataset overrides are
+cleared to ensure both scenarios select the same vendored full/sample tree.
+Response counts can differ, and equal counts alone do not establish equal work.
+The clients measure execution time, not accuracy against a ground-truth answer.
+
+The final message prints an `scp` command for the archive. Supply RunPod's public
+SSH IP and **external mapped SSH port**, not the container's port 22. Without
+those options the command contains placeholders. The public mapping cannot be
+reliably inferred from `SSH_CONNECTION` inside the container.
+
+### Retrieval prerequisites
+
+MEDEC and Contract-NLI only require the main engines. For BioDEX, the runner
+starts a FAISS ICP service on port 8080 if none is present. Install its dependencies
+in the active venv, preserving the image's Torch constraints:
 
 ```bash
 python -m pip install -c /opt/kalypso/constraints.txt faiss-cpu sentence-transformers
 python -m pip check
 ```
 
-The embedding model is downloaded on first startup. To use an existing service,
-set `BIODEX_ICP_ADDRESS` and `BIODEX_ICP_PORT`; it must report backend `faiss`.
-The service is restarted for the next scenario when managed by the runner.
+The `a40-7b` profile defaults to `--icp-gpu cpu`. The historical `a40-0.5b`
+profile uses `--icp-gpu auto`, placing embeddings on the leader GPU. Explicit
+`--icp-gpu auto` or a GPU ID/UUID enables GPU embeddings; lower the vLLM memory
+fraction when sharing a GPU, and validate memory use before running the suite.
+The service is started before fresh engine profiling when required, so memory
+used by the embedding model is visible during profiling. With the tested 0.5B
+model and utilization 0.7, an A40 leaves approximately 13 GiB outside vLLM;
+larger models and batches require their own memory validation. GPU embeddings
+have not yet completed a full BioDEX comparison in the recorded experiment.
 
-FEVER additionally needs an existing **ColBERT Wikipedia index/service** and a
-cascade model service. The repository's ColBERT wrapper and prebuilt index are
-not bundled (the vector-service CLI defaults refer to the original author's
-machine). The runner preserves the original FEVER pipeline and reports it as
-blocked unless these services are reachable. It does not substitute a different
-retrieval backend or share the tested engines with cascade inference. Configure
-existing services before launching the suite, for example:
+`--icp-http-timeout 600` is the default inside the runner. It sets
+`KALYPSO_ICP_HTTP_TIMEOUT` for the indexed join/search calls, avoiding the old
+60-second HTTP cutoff during a large CPU index build. Standalone Kalypso calls
+retain their original 60-second default. The benchmark and global limits still
+apply. Use `BIODEX_ICP_ADDRESS` and `BIODEX_ICP_PORT` for an existing FAISS service.
+
+FEVER needs a separate **ColBERT Wikipedia index/service** and **cascade model**.
+The original ColBERT wrapper/index are not bundled. The runner preserves the
+original pipeline and reports missing services as blocked. For example:
 
 ```bash
 export FEVER_ICP_ADDRESS=YOUR_COLBERT_HOST
 export FEVER_ICP_PORT=8081
 export FEVER_CASCADE_API_BASE=http://YOUR_CASCADE_HOST:8004/v1
 export FEVER_CASCADE_MODEL=meta-llama/Llama-3.1-8B-Instruct
-python runpod.py --ssh-host POD_PUBLIC_IP --ssh-port EXTERNAL_SSH_PORT
+python runpod.py --suite all --total-timeout 7200
 ```
 
-Use port 8081 for ColBERT to keep it separate from BioDEX's FAISS service.
-The cascade/retrieval services need their own compute capacity; the two tested
-GPUs are already allocated at 70% each during the cluster phase.
+Keep ColBERT on a separate port from BioDEX's FAISS service. External cascade and
+retrieval compute are outside the two tested engines and their budget estimates.
 
-For a manual two-GPU cluster, the shell launcher now assigns devices separately:
+### Manual two-GPU cluster
 
 ```bash
-LEADER_GPU=0 WORKER_GPU=1 GPU_MEMORY_UTILIZATION=0.7 \
-  bash tools/start_cluster_1w.sh --gpu --max-model-len 8192
+LEADER_GPU=0 WORKER_GPU=1 GPU_MEMORY_UTILIZATION=0.95 \
+MAX_NUM_SEQS=128 MAX_NUM_BATCHED_TOKENS=16384 MAX_MODEL_LEN=32768 \
+STARTUP_TIMEOUT=1200 bash tools/start_cluster_1w.sh --gpu \
+  --model Qwen/Qwen2.5-7B-Instruct --enable-chunked-prefill
 ```
+
+Each process sees only its assigned GPU. `STARTUP_TIMEOUT` bounds readiness
+checks. `serve_gpu.sh` selects `KALYPSO_VENV`, then an active `VIRTUAL_ENV`, then
+`/opt/venv` if present, otherwise the checkout's `.venv`. The shell script retains
+small-GPU batch defaults unless overridden through the variables above or CLI flags.
+
+### Historical 0.5B parameter measurements
+
+| Sequences / batched tokens per GPU | First MEDEC request (s) | Repeat with cache available (s) |
+| --- | --- | --- |
+| 2 / 512 (previous single-GPU run) | 21.554 | Not measured |
+| 32 / 4096 | 14.400 | 6.865 |
+| 128 / 8192 | 13.711 | 6.553 |
+
+These individual measurements motivated the A40 runner defaults. They are not
+proof of a universal optimum for other models or workloads.

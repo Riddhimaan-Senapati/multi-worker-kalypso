@@ -1,0 +1,58 @@
+{
+  "profile": "a40-7b",
+  "model": "Qwen/Qwen2.5-7B-Instruct",
+  "gpus": [
+    "0",
+    "0"
+  ],
+  "sample": false,
+  "suite": "short",
+  "benchmarks": [
+    "medec"
+  ],
+  "estimate": false,
+  "total_timeout": 1799.9999989569187,
+  "timeout": [
+    "medec=900"
+  ],
+  "fail_fast": false,
+  "repeats": 3,
+  "max_model_len": 32768,
+  "max_num_seqs": 64,
+  "max_num_batched_tokens": 8192,
+  "scenarios": [
+    "single_gpu"
+  ],
+  "gpu_memory_utilization": 0.95,
+  "icp_gpu": null,
+  "icp_http_timeout": 600,
+  "port": 8000,
+  "worker_port": 8001,
+  "startup_timeout": 1200,
+  "benchmark_timeout": null,
+  "output_dir": "/root/multi-worker-kalypso/results/tune-a40-20261012T045231.341801Z/seq64-tokens8192/runpod-20261012T045231.508222Z",
+  "ssh_host": null,
+  "ssh_port": null,
+  "ssh_user": "root",
+  "timeouts": {
+    "medec": 900.0,
+    "contract-nli": 3600,
+    "biodex": 3600,
+    "fever": 3600
+  },
+  "gpu_inventory": "0, GPU-af77f2c4-2141-344c-86ea-5041b7f43256, NVIDIA A40, 46068 MiB\n1, GPU-a34e7d91-f445-d24b-50cc-da07800a1de1, NVIDIA A40, 46068 MiB\n",
+  "python": "/opt/venv/bin/python",
+  "started_utc": "20261012T045231.508222Z",
+  "git_revision": "f52a7895c634cd50ee120e4a5f70b5997a259adb",
+  "git_status": "M tools/setup_runpod.sh",
+  "service_startups": [
+    {
+      "scenario": "single_gpu",
+      "log": "leader.log",
+      "elapsed_sec": 51.434
+    }
+  ],
+  "elapsed_total_sec": 397.199,
+  "finished_utc": "2026-10-12T04:59:08.727162+00:00",
+  "stop_reason": "finished"
+}

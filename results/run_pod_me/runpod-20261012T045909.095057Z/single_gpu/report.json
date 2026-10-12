@@ -1,0 +1,116 @@
+{
+  "config": {
+    "profile": "a40-7b",
+    "model": "Qwen/Qwen2.5-7B-Instruct",
+    "gpus": [
+      "0",
+      "0"
+    ],
+    "sample": false,
+    "suite": "short",
+    "benchmarks": [
+      "medec"
+    ],
+    "estimate": false,
+    "total_timeout": 1402.4097309820354,
+    "timeout": [
+      "medec=900"
+    ],
+    "fail_fast": false,
+    "repeats": 3,
+    "max_model_len": 32768,
+    "max_num_seqs": 128,
+    "max_num_batched_tokens": 16384,
+    "scenarios": [
+      "single_gpu"
+    ],
+    "gpu_memory_utilization": 0.95,
+    "icp_gpu": null,
+    "icp_http_timeout": 600,
+    "port": 8000,
+    "worker_port": 8001,
+    "startup_timeout": 1200,
+    "benchmark_timeout": null,
+    "output_dir": "/root/multi-worker-kalypso/results/tune-a40-20261012T045231.341801Z/seq128-tokens16384/runpod-20261012T045909.095057Z",
+    "ssh_host": null,
+    "ssh_port": null,
+    "ssh_user": "root",
+    "timeouts": {
+      "medec": 900.0,
+      "contract-nli": 3600,
+      "biodex": 3600,
+      "fever": 3600
+    },
+    "gpu_inventory": "0, GPU-af77f2c4-2141-344c-86ea-5041b7f43256, NVIDIA A40, 46068 MiB\n1, GPU-a34e7d91-f445-d24b-50cc-da07800a1de1, NVIDIA A40, 46068 MiB\n",
+    "python": "/opt/venv/bin/python",
+    "started_utc": "20261012T045909.095057Z",
+    "git_revision": "f52a7895c634cd50ee120e4a5f70b5997a259adb",
+    "git_status": "M tools/setup_runpod.sh",
+    "service_startups": [
+      {
+        "scenario": "single_gpu",
+        "log": "leader.log",
+        "elapsed_sec": 50.221
+      }
+    ],
+    "elapsed_total_sec": 409.226,
+    "finished_utc": "2026-10-12T05:05:58.342039+00:00",
+    "stop_reason": "finished"
+  },
+  "benchmarks": [
+    {
+      "scenario": "single_gpu",
+      "benchmark": "medec",
+      "repeat": 1,
+      "status": "ok",
+      "timeout_seconds": 900.0,
+      "engine_generation": 1,
+      "status_code": 200,
+      "client_latency_sec": 124.19406424090266,
+      "request_started_utc": "2026-10-12T04:59:59.510386+00:00",
+      "request_finished_utc": "2026-10-12T05:02:03.704467+00:00",
+      "data_path": "/root/multi-worker-kalypso/data/full/medec/MEDEC-TrainingSet-1000.csv",
+      "num_input_rows": 1000,
+      "latency_sec": 124.1,
+      "num_output_rows": 398,
+      "request_id": "8554492fe0954f68a53cd95e6ce643e9",
+      "elapsed_sec": 124.604
+    },
+    {
+      "scenario": "single_gpu",
+      "benchmark": "medec",
+      "repeat": 2,
+      "status": "ok",
+      "timeout_seconds": 900.0,
+      "engine_generation": 1,
+      "status_code": 200,
+      "client_latency_sec": 115.94423144683242,
+      "request_started_utc": "2026-10-12T05:02:04.119120+00:00",
+      "request_finished_utc": "2026-10-12T05:04:00.063368+00:00",
+      "data_path": "/root/multi-worker-kalypso/data/full/medec/MEDEC-TrainingSet-1000.csv",
+      "num_input_rows": 1000,
+      "latency_sec": 115.849,
+      "num_output_rows": 398,
+      "request_id": "3923eaddbe194333bb2942f994b29bc8",
+      "elapsed_sec": 116.571
+    },
+    {
+      "scenario": "single_gpu",
+      "benchmark": "medec",
+      "repeat": 3,
+      "status": "ok",
+      "timeout_seconds": 900.0,
+      "engine_generation": 1,
+      "status_code": 200,
+      "client_latency_sec": 116.22856990620494,
+      "request_started_utc": "2026-10-12T05:04:00.687357+00:00",
+      "request_finished_utc": "2026-10-12T05:05:56.915945+00:00",
+      "data_path": "/root/multi-worker-kalypso/data/full/medec/MEDEC-TrainingSet-1000.csv",
+      "num_input_rows": 1000,
+      "latency_sec": 116.129,
+      "num_output_rows": 398,
+      "request_id": "56aaa94dcaf0497b82d16e7ffba13097",
+      "elapsed_sec": 116.585
+    }
+  ]
+}

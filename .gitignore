@@ -241,5 +241,4 @@ ep_kernels_workspace/
 
 vllm/kalypso/data/json
 
-# RunPod experiment reports, responses and archives
-/results/
+

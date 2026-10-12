@@ -1,0 +1,51 @@
+{
+  "calibration": {
+    "date_utc": "2026-10-12",
+    "run": "runpod-20261012T034346.308312Z",
+    "gpu": "NVIDIA A40 48 GB",
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "max_num_seqs": 128,
+    "max_num_batched_tokens": 8192,
+    "max_model_len": 32768,
+    "gpu_memory_utilization": 0.7,
+    "data": "full",
+    "startup_seconds_per_engine": [
+      30,
+      60
+    ]
+  },
+  "applicable_to_configuration": false,
+  "gpu_verified": true,
+  "benchmarks": [
+    {
+      "scenario": "single_gpu",
+      "benchmark": "medec",
+      "kind": "uncalibrated",
+      "seconds_per_request": null,
+      "repeats": 3,
+      "timeout_seconds": 900.0,
+      "basis": "No completed measurement for this configuration; historical 0.5B timings do not apply."
+    },
+    {
+      "scenario": "cluster_1w",
+      "benchmark": "medec",
+      "kind": "uncalibrated",
+      "seconds_per_request": null,
+      "repeats": 3,
+      "timeout_seconds": 900.0,
+      "basis": "No completed measurement for this configuration; historical 0.5B timings do not apply."
+    }
+  ],
+  "startup_seconds": null,
+  "known_request_subtotal_seconds": [
+    0.0,
+    0.0
+  ],
+  "total_seconds": null,
+  "unknown_benchmarks": [
+    "single_gpu/medec",
+    "cluster_1w/medec"
+  ],
+  "total_budget_seconds": 1800.0,
+  "notes": "Historical calibration: A40 + Qwen2.5-0.5B at 0.7 memory. The 7B profile has no measured ETA. Time limits are spending budgets, not completion estimates. Cleanup, restart and initial model downloads add time."
+}

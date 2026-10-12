@@ -1,0 +1,25 @@
+{
+  "data_path": "/root/multi-worker-kalypso/data/full/contract-nli/contracts",
+  "ops": [
+    {
+      "op": "sem_filter",
+      "args": {
+        "prompt": "Is this document a valid contract or agreement text with enough substantive clauses to evaluate confidentiality obligations?"
+      }
+    },
+    {
+      "op": "join",
+      "args": {
+        "instruction": "Given the contract and hypothesis, does the contract entail the hypothesis? Answer true only if the contract clearly supports the hypothesis.",
+        "right_table": "/root/multi-worker-kalypso/data/full/contract-nli/hypotheses"
+      }
+    },
+    {
+      "op": "sem_map",
+      "args": {
+        "prompt": "Explain briefly why the contract entails the hypothesis. Cite the relevant obligation or clause in one concise sentence. Do not add filler, repeated punctuation, or repeated characters."
+      }
+    }
+  ],
+  "model_name": "Qwen/Qwen2.5-0.5B-Instruct"
+}

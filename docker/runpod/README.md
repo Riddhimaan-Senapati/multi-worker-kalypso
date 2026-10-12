@@ -47,7 +47,7 @@ Create a **Pod template** with:
 
 | Setting | Value |
 | --- | --- |
-| Container image | `YOUR_DOCKERHUB_USER/kalypso-runpod:cu129-with-ssh` |
+| Container image | `YOUR_DOCKERHUB_USER/kalypso-runpod:cu129-with-ssh-v2` |
 | Docker/start command | Leave empty to use the image's default |
 | Exposed TCP ports | `22` |
 | Exposed HTTP ports | `8000` |
@@ -74,15 +74,17 @@ If the registry is private, configure its credentials in RunPod.
 ## Upgrade the existing image with SSH (no dependency rebuild)
 
 The `docker/Dockerfile.runpod-ssh` image extends `kalypso-runpod:cu129`.
-It only copies the startup script and SSH configuration and removes baked
-server host keys. OpenSSH is already installed in the base. It performs
-no apt/pip installs and no CUDA or Torch rebuilds.
+It copies the startup script and SSH configuration, removes baked server
+host keys, and installs `python3.12-dev` for Triton runtime compilation.
+OpenSSH is already installed in the base. It performs no pip installs and
+no CUDA or Torch rebuilds. The build compiles a tiny C syntax check including
+`Python.h` to verify the headers are available.
 
 ```bash
 docker buildx build --platform linux/amd64 \
   -f docker/Dockerfile.runpod-ssh \
-  -t viniciuscsreis/kalypso-runpod:cu129-with-ssh --load .
-docker push viniciuscsreis/kalypso-runpod:cu129-with-ssh
+  -t viniciuscsreis/kalypso-runpod:cu129-with-ssh-v2 --load .
+docker push viniciuscsreis/kalypso-runpod:cu129-with-ssh-v2
 ```
 
 If the base is only available from your registry, pass
@@ -165,6 +167,15 @@ Install once after cloning, and rerun setup when switching checkouts.
 Only one checkout is installed in the shared environment at a time.
 If dependency requirements change, rebuild the image.
 
+Run `setup_runpod.sh` before the first launch of each cloned checkout, even
+though the image already has upstream vLLM installed. Otherwise the `vllm`
+console script can load the image's package while model-inspection subprocesses
+load the uninstalled checkout from the working directory. Errors mentioning
+`/opt/venv/.../site-packages/vllm` alongside your checkout and missing
+`vllm._C` or `vllm._version` indicate this mixed installation. Rerun setup;
+it reuses the local precompiled wheel and requires no image rebuild.
+`serve_gpu.sh` now checks for the installed editable checkout before launch.
+
 `serve_gpu.sh` selects `/opt/venv` through `KALYPSO_VENV`. The image and SSH
 login profile set `HOST=0.0.0.0` so RunPod's HTTP proxy can reach port 8000.
 The default model is `Qwen/Qwen2.5-0.5B-Instruct`. Override the model with
@@ -226,3 +237,113 @@ Python/Torch/CUDA/vLLM assertions passed. Dockerfile checks, shell syntax,
 and the serving script's environment/argument handling passed. An additional
 local container startup/CLI check was stopped while Docker Desktop was still
 preparing the container, so runtime startup and GPU inference remain unverified.
+
+
+## Missing Python.h at startup
+
+If Triton reports `fatal error: Python.h: No such file or directory`, install
+the Python 3.12 development headers in the existing Pod:
+
+```bash
+apt-get update
+apt-get install -y --no-install-recommends python3.12-dev
+cd /root/multi-worker-kalypso  # Or your checkout under /workspace.
+GPU_MEMORY_UTILIZATION=0.7 bash tools/serve_gpu.sh
+```
+
+The `cu129-with-ssh-v2` image includes these headers. Precompiled vLLM CUDA
+extensions still use small Triton C/Python adapters compiled at runtime;
+installing the headers supports that step without rebuilding vLLM.
+Using `GPU_MEMORY_UTILIZATION=0.7` sets the script's default directly and
+avoids the duplicate-argument warning from passing the same flag twice.
+
+The v2 image build and the GCC check including `Python.h` passed locally.
+Layer inspection confirmed that all layers from the previous SSH image
+were reused. GPU startup after this header fix must be verified on the Pod.
+
+## Automated Kalypso comparison on two GPUs
+
+After `bash tools/setup_runpod.sh`, stop any manually started servers on ports
+8000 and 8001. From the checkout, use the installed environment:
+
+```bash
+source /opt/venv/bin/activate
+python runpod.py --ssh-host POD_PUBLIC_IP --ssh-port EXTERNAL_SSH_PORT
+```
+
+The script first runs the Kalypso clients on GPU 0 alone, stops that engine,
+then starts a leader on GPU 0 and one remote worker on GPU 1 and repeats the
+same clients. The leader also performs inference. Each engine uses tensor
+parallel size 1, memory utilization 0.7, and context length 8192. Other serving
+settings come from `tools/serve_gpu.sh`. GPU IDs are zero-based; select other
+IDs or GPU UUIDs with `--gpus LEADER WORKER`.
+
+Defaults: full datasets, all four clients (MEDEC, Contract-NLI, BioDEX, FEVER),
+one repetition, 20-minute startup timeout, 2-hour timeout per benchmark.
+For a quick check:
+
+```bash
+python runpod.py --sample --benchmarks medec contract-nli
+```
+
+Use `--repeats 3` for repeated measurements. Prefix caching remains enabled,
+so later repetitions may benefit from cache reuse. No warmup query is sent.
+The script records both server request time and client HTTP time; these exclude
+server startup and are not accuracy scores. Dataset path overrides are cleared
+so both scenarios use the chosen vendored full/sample data.
+
+Every invocation creates a unique `results/runpod-TIMESTAMP/` directory with
+`single_gpu/report.md`, `cluster_1w/report.md`, JSON reports, `comparison.md`,
+server/client logs, request payloads, full responses, and input/output counts.
+A `.tar.gz` archive is created beside it. Failures and missing dependencies are
+reported explicitly; the exit code is nonzero if any benchmark did not succeed.
+After a client failure, remaining tests in that scenario are blocked and the
+servers are stopped to avoid measuring against outstanding work. Ctrl+C and
+SIGTERM stop owned processes and preserve partial reports. Existing services
+are never terminated. The final message prints an `scp` command to run locally;
+provide RunPod's **external mapped SSH port**, not the container's port 22.
+Without SSH options, it prints placeholders because the public mapping cannot
+be inferred reliably from inside the Pod.
+
+### Retrieval and cascade prerequisites
+
+MEDEC and Contract-NLI only require the main engines. BioDEX uses a FAISS ICP
+service, started automatically on CPU on port 8080 when no service is present.
+Its dependencies are not in the base RunPod image. Install them into the active
+venv using the image's constraints to preserve its Torch stack:
+
+```bash
+python -m pip install -c /opt/kalypso/constraints.txt faiss-cpu sentence-transformers
+python -m pip check
+```
+
+The embedding model is downloaded on first startup. To use an existing service,
+set `BIODEX_ICP_ADDRESS` and `BIODEX_ICP_PORT`; it must report backend `faiss`.
+The service is restarted for the next scenario when managed by the runner.
+
+FEVER additionally needs an existing **ColBERT Wikipedia index/service** and a
+cascade model service. The repository's ColBERT wrapper and prebuilt index are
+not bundled (the vector-service CLI defaults refer to the original author's
+machine). The runner preserves the original FEVER pipeline and reports it as
+blocked unless these services are reachable. It does not substitute a different
+retrieval backend or share the tested engines with cascade inference. Configure
+existing services before launching the suite, for example:
+
+```bash
+export FEVER_ICP_ADDRESS=YOUR_COLBERT_HOST
+export FEVER_ICP_PORT=8081
+export FEVER_CASCADE_API_BASE=http://YOUR_CASCADE_HOST:8004/v1
+export FEVER_CASCADE_MODEL=meta-llama/Llama-3.1-8B-Instruct
+python runpod.py --ssh-host POD_PUBLIC_IP --ssh-port EXTERNAL_SSH_PORT
+```
+
+Use port 8081 for ColBERT to keep it separate from BioDEX's FAISS service.
+The cascade/retrieval services need their own compute capacity; the two tested
+GPUs are already allocated at 70% each during the cluster phase.
+
+For a manual two-GPU cluster, the shell launcher now assigns devices separately:
+
+```bash
+LEADER_GPU=0 WORKER_GPU=1 GPU_MEMORY_UTILIZATION=0.7 \
+  bash tools/start_cluster_1w.sh --gpu --max-model-len 8192
+```

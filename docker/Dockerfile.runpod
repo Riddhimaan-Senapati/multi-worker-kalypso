@@ -21,7 +21,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     NVIDIA_DRIVER_CAPABILITIES=compute,utility
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        python3.12 python3.12-venv git curl ca-certificates bc \
+        python3.12 python3.12-venv python3.12-dev git curl ca-certificates bc \
         openssh-server libnuma1 libgomp1 libibverbs1 gcc g++ tini \
     && rm -rf /var/lib/apt/lists/* \
     && python3.12 -m venv /opt/venv \

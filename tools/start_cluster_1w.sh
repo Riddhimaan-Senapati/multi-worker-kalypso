@@ -21,13 +21,16 @@ while [[ $# -gt 0 ]]; do
             ;;
         -h|--help)
             cat <<'HELP'
-Usage: tools/start_cluster.sh [--cpu|--gpu] [vllm serve options]
+Usage: tools/start_cluster_1w.sh [--cpu|--gpu] [vllm serve options]
 
 Starts a worker, waits for /health, then starts the leader with --workers.
 Extra options and MODEL are passed to both serve_cpu.sh/serve_gpu.sh processes.
 PORT sets the leader port (default: 8000).
 WORKER_PORT sets the worker port (default: 8001).
-The cluster controls --host, --port, and --workers.
+GPU mode: LEADER_GPU defaults to 0, WORKER_GPU defaults to 1.
+These are CUDA device IDs (or UUIDs); each server sees only its assigned GPU.
+Set both to the same ID explicitly for a shared-GPU experiment, reducing memory.
+The cluster controls --host, --port, --workers, and --tensor-parallel-size.
 Press Ctrl+C to stop both processes.
 HELP
             exit 0
@@ -56,7 +59,7 @@ if (( 10#$leader_port == 10#$worker_port )); then
 fi
 for arg in "$@"; do
     case "$arg" in
-        --host|--host=*|--port|--port=*|--workers|--workers=*)
+        --host|--host=*|--port|--port=*|--workers|--workers=*|--tensor-parallel-size|--tensor-parallel-size=*)
             echo "Use PORT and WORKER_PORT; cluster routing is automatic" >&2
             exit 1
             ;;
@@ -117,9 +120,18 @@ trap 'exit 143' TERM
 # Job control gives each server its own process group for cleanup.
 set -m
 export PYTHONUNBUFFERED=1
+leader_env=()
+worker_env=()
+if [ "$USE_GPU" = "true" ]; then
+    leader_env=("CUDA_VISIBLE_DEVICES=${LEADER_GPU:-0}")
+    worker_env=("CUDA_VISIBLE_DEVICES=${WORKER_GPU:-1}")
+    passthrough+=(--tensor-parallel-size 1)
+    set -- "${passthrough[@]}"
+    echo "[cluster] Leader GPU=${LEADER_GPU:-0}; worker GPU=${WORKER_GPU:-1}"
+fi
 
 echo "[cluster] Starting worker on http://127.0.0.1:$worker_port"
-PORT="$worker_port" bash "$serve_script" "$@" \
+env ${worker_env[@]+"${worker_env[@]}"} PORT="$worker_port" bash "$serve_script" "$@" \
     > >(prefix_logs worker "$cyan") 2>&1 &
 worker_pid=$!
 until curl --noproxy '*' --fail --silent --max-time 1 \
@@ -132,7 +144,7 @@ until curl --noproxy '*' --fail --silent --max-time 1 \
 done
 
 echo "[cluster] Worker ready; starting leader on http://127.0.0.1:$leader_port"
-PORT="$leader_port" bash "$serve_script" "$@" --workers "127.0.0.1:$worker_port" \
+env ${leader_env[@]+"${leader_env[@]}"} PORT="$leader_port" bash "$serve_script" "$@" --workers "127.0.0.1:$worker_port" \
     > >(prefix_logs leader "$magenta") 2>&1 &
 leader_pid=$!
 

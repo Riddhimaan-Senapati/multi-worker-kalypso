@@ -5,6 +5,39 @@ repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 source "${KALYPSO_VENV:-$repo_root/.venv}/bin/activate"
 
+# The wheel's console script can import site-packages while model-inspection
+# subprocesses import this checkout from cwd. Require one installed checkout.
+python - "$repo_root" <<'PY'
+import json
+import sys
+from importlib.metadata import PackageNotFoundError, distribution
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+root = Path(sys.argv[1]).resolve()
+try:
+    direct_url = json.loads(distribution("vllm").read_text("direct_url.json") or "{}")
+except PackageNotFoundError:
+    direct_url = {}
+
+url = urlsplit(direct_url.get("url", ""))
+installed_here = (
+    direct_url.get("dir_info", {}).get("editable", False)
+    and url.scheme == "file"
+    and Path(unquote(url.path)).resolve() == root
+)
+if not installed_here or not (root / "vllm/_version.py").is_file() or not list(
+    (root / "vllm").glob("_C*.so")
+):
+    raise SystemExit(
+        "This checkout is not installed with its native extensions in the active "
+        "environment. On RunPod, first run:\n"
+        f"  cd {root}\n"
+        "  bash tools/setup_runpod.sh\n"
+        "Then run bash tools/serve_gpu.sh again."
+    )
+PY
+
 
 # 2048 keeps memory low on 8 GiB machines. The benchmark clients send
 # longer documents; contract-nli tokenizes to 2743, so pass

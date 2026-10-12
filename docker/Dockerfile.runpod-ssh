@@ -11,6 +11,14 @@ RUN test -x /usr/sbin/sshd \
     && mkdir -p /run/sshd \
     && rm -f /etc/ssh/ssh_host_*
 
+# Triton builds a small Python/C driver adapter at runtime, even when vLLM's
+# CUDA extensions came from a wheel. It needs Python.h for the active Python.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3.12-dev \
+    && rm -rf /var/lib/apt/lists/* \
+    && printf '#include <Python.h>\nint main(void) { return 0; }\n' \
+        | gcc -x c -fsyntax-only -I/usr/include/python3.12 -
+
 EXPOSE 22 8000
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/kalypso-start"]
 CMD ["sleep", "infinity"]

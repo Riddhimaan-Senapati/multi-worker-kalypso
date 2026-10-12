@@ -1,0 +1,16 @@
+# syntax=docker/dockerfile:1
+# Thin upgrade: reuse the already-built CUDA/Torch/vLLM image unchanged.
+ARG BASE_IMAGE=kalypso-runpod:cu129
+FROM ${BASE_IMAGE}
+
+COPY docker/runpod/start.sh /usr/local/bin/kalypso-start
+COPY docker/runpod/sshd_config /etc/ssh/kalypso_sshd_config
+RUN test -x /usr/sbin/sshd \
+    && chmod +x /usr/local/bin/kalypso-start \
+    && bash -n /usr/local/bin/kalypso-start \
+    && mkdir -p /run/sshd \
+    && rm -f /etc/ssh/ssh_host_*
+
+EXPOSE 22 8000
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/kalypso-start"]
+CMD ["sleep", "infinity"]

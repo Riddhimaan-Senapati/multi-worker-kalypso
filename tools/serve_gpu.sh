@@ -3,7 +3,7 @@ set -euo pipefail
 
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
-source .venv/bin/activate
+source "${KALYPSO_VENV:-$repo_root/.venv}/bin/activate"
 
 
 # 2048 keeps memory low on 8 GiB machines. The benchmark clients send
@@ -18,6 +18,6 @@ exec vllm serve "${MODEL:-Qwen/Qwen2.5-0.5B-Instruct}" \
     --max-model-len 2048 \
     --max-num-seqs 2 \
     --dtype float16 \
-    --host 127.0.0.1 \
+    --host "${HOST:-127.0.0.1}" \
     --port "${PORT:-8000}" \
     "$@"

@@ -31,6 +31,11 @@ recomputation and improve query completion time.
 
 ## Installation
 
+For RunPod with precompiled CUDA kernels (no local vLLM CUDA build), see
+[the RunPod image instructions](docker/runpod/README.md). The image provides
+Python 3.12, PyTorch 2.9.0 + CUDA 12.9 and the vLLM v0.13.0rc4 wheel; clone this
+repository inside the Pod and install it with `bash tools/setup_runpod.sh`.
+
 Clone the repository and install vLLM from source, Kalypso is built on top of vLLM as a Semantic Query Processing component:
 
 ```bash

@@ -27,6 +27,8 @@ class RoundRobinCoordinator(Coordinator):
         max_tokens: int,
         pin: bool = False,
         priority: int = 0,
+        affinity_key=None,
+        input_tokens: int | None = None,
     ) -> CompletionResult:
         if pin:
             raise NotImplementedError(

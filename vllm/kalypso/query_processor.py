@@ -10,7 +10,7 @@ from vllm.kalypso.budget import KVMemoryManager
 from vllm.kalypso.query import Query
 from vllm.kalypso import op_usage
 from vllm.kalypso.controller import SemanticPlan
-from vllm.kalypso.coordinator import SingleWorkerCoordinator
+from vllm.kalypso.coordinator import CostAwareCoordinator, SingleWorkerCoordinator
 from vllm.kalypso.coordinator.round_robin_coordinator import RoundRobinCoordinator
 from vllm.kalypso.worker import Worker
 from vllm.kalypso.execution.vllm_executor import VLLMExecutor
@@ -52,18 +52,27 @@ class QueryProcessor:
         virtual_pinning: bool = True,
         blocking: bool = False,
         workers: list[Worker] | None = None,
+        coordinator: str = "round_robin",
     ):
         if workers is not None and not virtual_pinning:
-            raise ValueError("Round-robin workers require virtual pinning")
+            raise ValueError("Multi-worker coordinators require virtual pinning")
         self.model_name = model_name
         self.virtual_pinning = virtual_pinning
         self.blocking = blocking
         KVMemoryManager.init(model_name, budget)
-        self.coordinator = (
-            RoundRobinCoordinator(workers)
-            if workers is not None
-            else SingleWorkerCoordinator(Worker(VLLMExecutor(model=model_name)))
-        )
+        if workers is None:
+            self.coordinator = SingleWorkerCoordinator(
+                Worker(VLLMExecutor(model=model_name))
+            )
+        elif coordinator == "cost_aware":
+            self.coordinator = CostAwareCoordinator(
+                workers,
+                token_length=KVMemoryManager.get_instance().token_length,
+            )
+        elif coordinator == "round_robin":
+            self.coordinator = RoundRobinCoordinator(workers)
+        else:
+            raise ValueError(f"Unknown Kalypso coordinator: {coordinator!r}")
         self._stuck_monitor_task = None
         self._last_unpin_at = 0.0
         self._consecutive_stuck_checks = 0

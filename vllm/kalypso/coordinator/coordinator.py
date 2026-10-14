@@ -19,7 +19,15 @@ class Coordinator(ABC):
         max_tokens: int,
         pin: bool = False,
         priority: int = 0,
+        affinity_key=None,
+        input_tokens: int | None = None,
     ) -> CompletionResult:
+        """Run one LLM request on a worker chosen by the implementation.
+
+        The last two arguments are routing hints and are never sent to vLLM.
+        affinity_key marks requests that share a prompt prefix, and
+        input_tokens is the prompt length if the caller already counted it.
+        """
         pass
 
     @abstractmethod

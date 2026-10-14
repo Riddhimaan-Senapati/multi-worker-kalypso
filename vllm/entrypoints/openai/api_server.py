@@ -1530,6 +1530,7 @@ async def init_app_state(
         model_name=model_name,
         budget=budget,
         workers=workers,
+        coordinator=getattr(args, "kalypso_coordinator", "round_robin"),
     )
     state.query_processor.start_stuck_monitor(state.engine_client)
     

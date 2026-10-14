@@ -85,6 +85,7 @@ class SemFilter(BaseOp):
                 max_tokens=self.max_tokens,
                 pin=False,
                 priority=priority,
+                affinity_key=ctx.state.affinity_key,
         )
         if self.pin:
             ctx.state.pin_req_id = data_result.request_id
@@ -489,6 +490,7 @@ class CascadeOperator(BaseOp):
             max_tokens=self.max_tokens,
             pin=False,
             priority=priority,
+            affinity_key=ctx.state.affinity_key,
         )
         if self.pin:
             ctx.state.pin_req_id = data_result.request_id

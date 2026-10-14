@@ -36,6 +36,7 @@ async def init_kalypso(engine_client, state, args):
         model_name=config.model_config.model,
         budget=per_gpu * config.parallel_config.tensor_parallel_size * worker_count,
         workers=workers,
+        coordinator=getattr(args, "kalypso_coordinator", "round_robin"),
     )
     if workers is None:
         state.query_processor.coordinator = SingleWorkerCoordinator(

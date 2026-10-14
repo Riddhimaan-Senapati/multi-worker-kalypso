@@ -6,6 +6,12 @@ from vllm.kalypso.budget import KVMemoryManager
 from vllm.kalypso.sem_ops.prompt_utils import get_data_prompt
 
 
+def _affinity_key(raw_request, idx):
+    # Row numbers repeat across queries, so scope the key to this query's
+    # request object; the pin registry uses the same id() owner key.
+    return (id(raw_request), idx)
+
+
 def _data_source(raw_request, data_path, coordinator):
     path = Path(data_path)
 
@@ -35,6 +41,7 @@ def _message_reader(raw_request, path: Path, coordinator):
             pin_req_id=None,
             coordinator=coordinator,
             idx=int(path.stem),
+            affinity_key=_affinity_key(raw_request, int(path.stem)),
         ),
     )
 
@@ -66,6 +73,7 @@ def _csv_reader(raw_request, path: Path, coordinator):
                     pin_req_id=None,
                     coordinator=coordinator,
                     idx=idx,
+                    affinity_key=_affinity_key(raw_request, idx),
                 )
             )
 

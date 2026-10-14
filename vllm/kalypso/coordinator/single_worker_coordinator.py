@@ -20,6 +20,8 @@ class SingleWorkerCoordinator(Coordinator):
         max_tokens: int,
         pin: bool = False,
         priority: int = 0,
+        affinity_key=None,
+        input_tokens: int | None = None,
     ) -> CompletionResult:
         return await self.worker.get_executor().execute(
             raw_request=raw_request,

@@ -1,19 +1,46 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ "${1:-}" == --help || "${1:-}" == -h ]]; then
-    cat <<'HELP'
-Usage: tools/start_cpu_cluster.sh [vllm serve options]
+USE_GPU="false"
+passthrough=()
+
+# currently, CPU by default - need flag for GPU. We can swap this later if necessary
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -gpu|--gpu)
+            if command -v nvidia-smi > /dev/null 2>&1 && nvidia-smi > /dev/null 2>&1; then
+                USE_GPU="true"
+            else
+                echo "CUDA IS NOT VISIBLE. DOUBLE CHECK IT IS AVAILABLE FOR YOUR DEVICE" >&2
+                exit 1
+            fi
+            ;;
+        -cpu|--cpu)
+            USE_GPU="false"
+            ;;
+        -h|--help)
+            cat <<'HELP'
+Usage: tools/start_cluster.sh [--cpu|--gpu] [vllm serve options]
 
 Starts a worker, waits for /health, then starts the leader with --workers.
-Extra options and MODEL are passed to both serve_cpu.sh processes.
+Extra options and MODEL are passed to both serve_cpu.sh/serve_gpu.sh processes.
 PORT sets the leader port (default: 8000).
 WORKER_PORT sets the worker port (default: 8001).
 The cluster controls --host, --port, and --workers.
 Press Ctrl+C to stop both processes.
 HELP
-    exit 0
-fi
+            exit 0
+            ;;
+        *)
+            passthrough+=("$@")
+            break
+            ;;
+    esac
+    shift
+done
+set -- ${passthrough[@]+"${passthrough[@]}"}
+
 
 leader_port="${PORT:-8000}"
 worker_port="${WORKER_PORT:-8001}"
@@ -36,7 +63,12 @@ for arg in "$@"; do
     esac
 done
 
-serve_script="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/serve_cpu.sh"
+serve_script=""
+if [ "$USE_GPU" = "true" ]; then
+    serve_script="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/serve_gpu.sh"
+else
+    serve_script="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/serve_cpu.sh"
+fi
 worker_pid=""
 leader_pid=""
 cyan=""

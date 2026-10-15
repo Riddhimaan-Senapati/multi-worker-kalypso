@@ -15,9 +15,7 @@ class RoundRobinCoordinator(Coordinator):
     """Cycle through supplied workers for execution with virtual pinning."""
 
     def __init__(self, workers: list[Worker]):
-        if not workers:
-            raise ValueError("RoundRobinCoordinator requires at least one worker")
-        self.workers = tuple(workers)
+        super().__init__(workers)
         self._next_worker = cycle(self.workers)
 
     async def execute(
@@ -30,10 +28,7 @@ class RoundRobinCoordinator(Coordinator):
         affinity_key=None,
         input_tokens: int | None = None,
     ) -> CompletionResult:
-        if pin:
-            raise NotImplementedError(
-                "RoundRobinCoordinator supports virtual pinning only"
-            )
+        self._require_virtual_pinning(pin)
         worker = next(self._next_worker)
         return await worker.get_executor().execute(
             raw_request=raw_request,
@@ -42,9 +37,3 @@ class RoundRobinCoordinator(Coordinator):
             pin=False,
             priority=priority,
         )
-
-    async def unpin(self, raw_request: Request, request_id: str):
-        raise NotImplementedError("RoundRobinCoordinator does not support unpin")
-
-    async def abort(self, raw_request: Request, request_id: str):
-        raise NotImplementedError("RoundRobinCoordinator does not support abort")

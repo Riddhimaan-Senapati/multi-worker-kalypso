@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 
-from collections import OrderedDict
 from collections.abc import Callable, Hashable
 
 from fastapi import Request
@@ -35,18 +34,15 @@ class CostAwareCoordinator(Coordinator):
         token_length: Callable[[object], int],
         input_weight: float = 1.0,
         output_weight: float = 40.0,
-        affinity_capacity: int = 100,
     ):
-        if not workers:
-            raise ValueError("CostAwareCoordinator requires at least one worker")
-        self.workers = tuple(workers)
+        super().__init__(workers)
         self.outstanding_cost = [0.0] * len(self.workers)
         self._token_length = token_length
         self.input_weight = input_weight
         self.output_weight = output_weight
-        # affinity key -> (worker index, tokens believed cached there)
-        self._affinity: OrderedDict[Hashable, tuple[int, int]] = OrderedDict()
-        self._affinity_capacity = affinity_capacity
+        # affinity key -> (worker index, tokens believed cached there).
+        # Unbounded on purpose: a dropped key would only lose a discount.
+        self._affinity: dict[Hashable, tuple[int, int]] = {}
 
     def _cost(self, input_tokens: int, cached_tokens: int, output_tokens: int) -> float:
         uncached = max(0, input_tokens - cached_tokens)
@@ -73,12 +69,6 @@ class CostAwareCoordinator(Coordinator):
         _, index, cost = best
         return index, cost, input_tokens
 
-    def _remember(self, key: Hashable, index: int, tokens: int) -> None:
-        self._affinity[key] = (index, tokens)
-        self._affinity.move_to_end(key)
-        while len(self._affinity) > self._affinity_capacity:
-            self._affinity.popitem(last=False)
-
     async def execute(
         self,
         raw_request: Request,
@@ -89,10 +79,7 @@ class CostAwareCoordinator(Coordinator):
         affinity_key: Hashable | None = None,
         input_tokens: int | None = None,
     ) -> CompletionResult:
-        if pin:
-            raise NotImplementedError(
-                "CostAwareCoordinator supports virtual pinning only"
-            )
+        self._require_virtual_pinning(pin)
         # No await between choose() and the bookkeeping below, so concurrent
         # coroutines on the event loop always see each other's dispatches.
         index, cost, input_tokens = self.choose(
@@ -110,11 +97,5 @@ class CostAwareCoordinator(Coordinator):
         finally:
             self.outstanding_cost[index] -= cost
         if affinity_key is not None:
-            self._remember(affinity_key, index, input_tokens)
+            self._affinity[affinity_key] = (index, input_tokens)
         return result
-
-    async def unpin(self, raw_request: Request, request_id: str):
-        raise NotImplementedError("CostAwareCoordinator does not support unpin")
-
-    async def abort(self, raw_request: Request, request_id: str):
-        raise NotImplementedError("CostAwareCoordinator does not support abort")

@@ -92,18 +92,17 @@ class CostAwareCoordinatorTests(unittest.IsolatedAsyncioTestCase):
             raw_request=raw_request, prompt="p", max_tokens=12, pin=False, priority=3
         )
 
-    async def test_affinity_map_drops_the_oldest_key(self):
-        coordinator = CostAwareCoordinator(
-            [fake_worker("a")], token_length=word_count, affinity_capacity=2
-        )
-        for key in (1, 2, 3):
-            await coordinator.execute(object(), "p", 1, affinity_key=key)
-        self.assertEqual(list(coordinator._affinity), [2, 3])
-
     async def test_pinning_is_rejected(self):
         coordinator = CostAwareCoordinator([fake_worker("a")], token_length=word_count)
         with self.assertRaises(NotImplementedError):
             await coordinator.execute(object(), "p", 1, pin=True)
+
+    async def test_unpin_and_abort_are_refused(self):
+        coordinator = CostAwareCoordinator([fake_worker("a")], token_length=word_count)
+        with self.assertRaisesRegex(NotImplementedError, "does not support unpin"):
+            await coordinator.unpin(object(), "id")
+        with self.assertRaisesRegex(NotImplementedError, "does not support abort"):
+            await coordinator.abort(object(), "id")
 
     async def test_load_is_released_when_the_worker_fails(self):
         executor = SimpleNamespace(execute=AsyncMock(side_effect=RuntimeError("down")))

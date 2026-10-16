@@ -12,12 +12,12 @@ source .venv/bin/activate
 # because argparse keeps the last value of a repeated flag.
 
 exec vllm serve "${MODEL:-Qwen/Qwen2.5-0.5B-Instruct}" \
-    --gpu-memory-utilization "${GPU_MEMORY_UTILIZATION:-0.3}" \
+    --gpu-memory-utilization "${GPU_MEMORY_UTILIZATION:-0.9}" \
     --enable-prefix-caching \
     --max-num-batched-tokens 512 \
-    --max-model-len 2048 \
-    --max-num-seqs 2 \
+    --max-model-len 16192 \
+    --max-num-seqs 64 \
     --dtype float16 \
     --host 127.0.0.1 \
-    --port "${PORT:-8000}" \
+    --port "${PORT:-8003}" \
     "$@"

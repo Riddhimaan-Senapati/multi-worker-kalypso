@@ -57,11 +57,11 @@ class CostAwareCoordinatorTests(unittest.IsolatedAsyncioTestCase):
             [fake_worker("a"), fake_worker("b")], token_length=word_count
         )
         await coordinator.execute(object(), "context " * 50, 8, affinity_key=1)
-        sticky = coordinator._affinity[1][0]
-        coordinator.outstanding_cost[sticky] = 1_000_000
+        cached_worker = coordinator._affinity[1][0]
+        coordinator.outstanding_cost[cached_worker] = 1_000_000
         result = await coordinator.execute(object(), "context " * 50, 8, affinity_key=1)
-        self.assertEqual(result.text, "ab"[1 - sticky])
-        self.assertEqual(coordinator._affinity[1][0], 1 - sticky)
+        self.assertEqual(result.text, "ab"[1 - cached_worker])
+        self.assertEqual(coordinator._affinity[1][0], 1 - cached_worker)
 
     async def test_cost_weights_input_and_max_tokens(self):
         coordinator = CostAwareCoordinator(

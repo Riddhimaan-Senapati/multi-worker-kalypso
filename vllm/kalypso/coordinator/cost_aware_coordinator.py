@@ -58,10 +58,12 @@ class CostAwareCoordinator(Coordinator):
         """Return (worker index, this request's cost there, input tokens)."""
         if input_tokens is None:
             input_tokens = self._token_length(prompt)
-        sticky = self._affinity.get(affinity_key) if affinity_key is not None else None
+        entry = None if affinity_key is None else self._affinity.get(affinity_key)
+        last_worker = entry[0] if entry is not None else None
+        tokens_cached = entry[1] if entry is not None else 0
         best = None
         for index in range(len(self.workers)):
-            cached = min(sticky[1], input_tokens) if sticky and sticky[0] == index else 0
+            cached = min(tokens_cached, input_tokens) if last_worker == index else 0
             cost = self._cost(input_tokens, cached, max_tokens)
             total = self.outstanding_cost[index] + cost
             if best is None or total < best[0]:

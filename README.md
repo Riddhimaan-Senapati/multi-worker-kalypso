@@ -66,6 +66,16 @@ running those clients.
 
 For BioDEX, use the default FAISS backend:
 
+Install the ICP service and benchmark client dependencies in your active Python
+environment first (from the repository root):
+
+```bash
+python -m pip install -r requirements/kalypso-icp.txt
+```
+
+Then start the service in a separate terminal. On first startup it downloads the
+default embedding model, `intfloat/e5-base-v2`, unless already cached:
+
 ```bash
 
 python vllm/kalypso/icp/vector_service.py

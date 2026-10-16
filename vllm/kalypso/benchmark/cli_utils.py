@@ -1,5 +1,7 @@
 import argparse
 import os
+import runpy
+import sys
 import zipfile
 from pathlib import Path
 
@@ -36,7 +38,7 @@ def dataset_path(sample: str, full: str) -> Path:
     return path
 
 
-def parse_query_args() -> tuple[str, str]:
+def _query_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(add_help=True)
     parser.add_argument(
         "--model-name",
@@ -54,6 +56,44 @@ def parse_query_args() -> tuple[str, str]:
         default=None,
         help="Optional full endpoint URL. Overrides --port when provided.",
     )
-    args = parser.parse_args()
+    return parser
+
+
+def parse_query_args() -> tuple[str, str]:
+    args = _query_parser().parse_args()
     endpoint = args.endpoint or f"http://localhost:{args.port}{DEFAULT_ROUTE}"
     return args.model_name, endpoint
+
+
+def main() -> None:
+    clients = {
+        "medec": "client_medec_filter_map_map.py",
+        "contract-nli": "client_contract_nli_filter_join_map.py",
+        "biodex": "client_biodex_map_icp.py",
+        "fever": "client_fever_factool_map_search_filter_op.py",
+    }
+    parser = _query_parser()
+    parser.add_argument("--dataset", required=True, choices=clients)
+    parser.add_argument(
+        "--full", action="store_true", help="Use the full vendored dataset."
+    )
+    args = parser.parse_args()
+    if args.full:
+        os.environ["FINAL_BENCHMARK"] = "1"
+
+    client = Path(__file__).resolve().parent / clients[args.dataset]
+    client_args = [
+        str(client), "--model-name", args.model_name, "--port", str(args.port)
+    ]
+    if args.endpoint is not None:
+        client_args.extend(["--endpoint", args.endpoint])
+    original_argv = sys.argv
+    try:
+        sys.argv = client_args
+        runpy.run_path(str(client), run_name="__main__")
+    finally:
+        sys.argv = original_argv
+
+
+if __name__ == "__main__":
+    main()

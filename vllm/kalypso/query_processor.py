@@ -5,7 +5,11 @@ from time import monotonic
 from vllm.kalypso.budget import KVMemoryManager
 from vllm.kalypso.query import Query
 from vllm.kalypso.controller import SemanticPlan
-from vllm.kalypso.coordinator import CostAwareCoordinator, SingleWorkerCoordinator
+from vllm.kalypso.coordinator import (
+    AffinityHashCoordinator,
+    CostAwareCoordinator,
+    SingleWorkerCoordinator,
+)
 from vllm.kalypso.coordinator.round_robin_coordinator import RoundRobinCoordinator
 from vllm.kalypso.execution.vllm_executor import VLLMExecutor
 from vllm.kalypso.pin_registry import PinnedRequestRegistry
@@ -36,6 +40,8 @@ class QueryProcessor:
                 workers,
                 token_length=KVMemoryManager.get_instance().token_length,
             )
+        elif coordinator == "affinity_hash":
+            self.coordinator = AffinityHashCoordinator(workers)
         elif coordinator == "round_robin":
             self.coordinator = RoundRobinCoordinator(workers)
         else:

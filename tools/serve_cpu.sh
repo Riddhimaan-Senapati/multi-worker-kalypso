@@ -5,6 +5,21 @@ repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 # Container images install vLLM system-wide, so the venv is optional.
 if [ -f .venv/bin/activate ]; then source .venv/bin/activate; fi
+serve_args=()
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --model)
+            [[ $# -ge 2 && -n "$2" && "$2" != --* ]] || { echo "--model requires a model ID or path" >&2; exit 2; }
+            export MODEL="$2"; shift 2 ;;
+        --model=*)
+            export MODEL="${1#--model=}"
+            [[ -n "$MODEL" ]] || { echo "--model requires a model ID or path" >&2; exit 2; }
+            shift ;;
+        *) serve_args+=("$1"); shift ;;
+    esac
+done
+set -- ${serve_args[@]+"${serve_args[@]}"}
+source .venv/bin/activate
 
 export VLLM_TARGET_DEVICE=cpu
 export VLLM_ENABLE_V1_MULTIPROCESSING=0

@@ -45,6 +45,8 @@ class ExecutionState:
     stage_id: int = -1
     retry_op_position: int = -1
     retry_max_tokens: int = 0
+    # Requests with the same key share a prompt prefix (see CostAwareCoordinator).
+    affinity_key: Any = None
 
 
 @dataclass

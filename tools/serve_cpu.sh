@@ -19,7 +19,7 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 set -- ${serve_args[@]+"${serve_args[@]}"}
-source .venv/bin/activate
+
 
 export VLLM_TARGET_DEVICE=cpu
 export VLLM_ENABLE_V1_MULTIPROCESSING=0

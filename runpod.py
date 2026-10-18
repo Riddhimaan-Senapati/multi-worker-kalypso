@@ -3,7 +3,6 @@
 
 Run with the Python environment installed by tools/setup_runpod.sh.
 Only processes created by this script are stopped. See --help and
-docker/runpod/README.md for external FEVER prerequisites.
 """
 from __future__ import annotations
 
@@ -300,6 +299,8 @@ def main():
     parser.add_argument("--ssh-host", help="Public SSH IP from RunPod Connect")
     parser.add_argument("--ssh-port", type=int, help="External mapped SSH port from RunPod Connect")
     parser.add_argument("--ssh-user", default="root")
+    parser.add_argument("--kalypso-coordinator", choices=("round_robin", "cost_aware", "affinity_hash"),
+                    default="round_robin")
     args = parser.parse_args()
     for key, value in PROFILES[args.profile].items():
         if getattr(args, key) is None:
@@ -333,7 +334,7 @@ def main():
     if args.max_num_seqs < 1 or args.max_num_batched_tokens < args.max_num_seqs:
         parser.error("Batch token budget must be at least the positive sequence limit")
     if "cluster_1w" in args.scenarios and args.gpus[0] == args.gpus[1]:
-        parser.error("Two distinct GPU IDs/UUIDs are required")
+        print("WARNING: leader and worker share one GPU; timings are not comparable.", flush=True)
     if args.port == args.worker_port or not all(0 < p < 65536 for p in (args.port, args.worker_port)):
         parser.error("Server ports must be distinct and between 1 and 65535")
     if not 0 < args.gpu_memory_utilization < 1:
@@ -439,7 +440,8 @@ def main():
                                              f"worker{suffix}.log", args.worker_port))
                     command = ["bash", "tools/serve_gpu.sh", *flags]
                     if scenario == "cluster_1w":
-                        command += ["--workers", f"127.0.0.1:{args.worker_port}"]
+                        command += ["--workers", f"127.0.0.1:{args.worker_port}",
+                        "--kalypso-coordinator", args.kalypso_coordinator]
                     engines.append(start(command, dict(base, CUDA_VISIBLE_DEVICES=args.gpus[0], PORT=str(args.port)),
                                          f"leader{suffix}.log", args.port))
 

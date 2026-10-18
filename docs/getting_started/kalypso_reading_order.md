@@ -1,20 +1,20 @@
 # Kalypso reading order
 
 Open this file in your editor's Markdown preview and click a link to jump to that file and line.
-The steps follow the two-hour explainer. Each phase says which explainer module it goes with.
+The steps follow the two-hour explainer. Each section names its explainer module when it has one.
 Files under *Safe to skip* are old or unused.
 
 ## Orient
 
 *Before Module 0.* How to run it and what the project claims.
 
-1. **[README.md](../../README.md#L4)** (121 lines). Install steps, the 70B serve command, ICP and cascade services, and the paper citation.
+1. **[README.md](../../README.md#L4)** (149 lines). Install steps, the 70B serve command, ICP and cascade services, and the paper citation.
    Look for: The two vllm serve commands. Note --enable-prefix-caching, which Kalypso depends on.
 
-2. **[docs/getting_started/kalypso_macos.md](../../docs/getting_started/kalypso_macos.md#L1)** (83 lines). Your team's CPU-only setup for Apple Silicon, with smoke-test curl commands.
-   Look for: The smoke checks. The last curl is a filter then map query you can run in Module 6.
+2. **[docs/getting_started/kalypso_cpu.md](../../docs/getting_started/kalypso_cpu.md#L1)** (210 lines). CPU-only setup covering macOS and WSL2, with a .venv build, CPU requirements, and smoke-test curl commands.
+   Look for: The curl block near the end. The last command is a semantic query you can run in Module 6.
 
-3. **[tools/serve_macos.sh](../../tools/serve_macos.sh#L1)** (28 lines). Starts vLLM on the CPU with Qwen2.5-0.5B, prefix caching on, and small limits for an 8 GiB machine.
+3. **[tools/serve_cpu.sh](../../tools/serve_cpu.sh#L1)** (29 lines). Starts vLLM on the CPU with Qwen2.5-0.5B, prefix caching on, and small limits for an 8 GiB machine.
    Look for: The comment about --max-model-len 8192 for the benchmark clients.
 
 ## Request entry
@@ -27,31 +27,31 @@ Files under *Safe to skip* are old or unused.
 5. **[vllm/kalypso/query.py](../../vllm/kalypso/query.py#L1)** (6 lines). Query, a plain holder for the op list and the data path.
    Look for: Nothing else is in it. Read it in ten seconds and move on.
 
-6. **[vllm/entrypoints/openai/api_server.py](../../vllm/entrypoints/openai/api_server.py#L682)** (1743 lines). vLLM's OpenAI server with Kalypso's semantic routes added. Read only the lines listed.
+6. **[vllm/entrypoints/openai/api_server.py](../../vllm/entrypoints/openai/api_server.py#L682)** (1764 lines). vLLM's OpenAI server with Kalypso's semantic routes added. Read only the lines listed.
    Look for: How the route builds a Query, calls the processor, and shapes the response. Then the 0.5 budget at startup.
-   - [L521](../../vllm/entrypoints/openai/api_server.py#L521) /v1/semantic/\* debug routes (healthz, pinned, scheduler\_state, unpin)
+   - [L531](../../vllm/entrypoints/openai/api_server.py#L531) /v1/semantic/\* debug routes (healthz, pinned, scheduler\_state, unpin)
    - [L620](../../vllm/entrypoints/openai/api_server.py#L620) \_materialize\_records\_to\_csv
-   - [L682](../../vllm/entrypoints/openai/api_server.py#L682) semantic\_query, the main route
-   - [L1568](../../vllm/entrypoints/openai/api_server.py#L1568) startup: budget = per\_gpu × tp × 0.5, QueryProcessor created
+   - [L683](../../vllm/entrypoints/openai/api_server.py#L683) semantic\_query, the main route
+   - [L1594](../../vllm/entrypoints/openai/api_server.py#L1594) startup builds the workers and creates the QueryProcessor with the coordinator flag
 
-7. **[vllm/kalypso/query_processor.py](../../vllm/kalypso/query_processor.py#L12)** (188 lines). One QueryProcessor per server. Runs each query through a fresh SemanticPlan, cleans up pins after it, and runs the deadlock monitor.
+7. **[vllm/kalypso/query_processor.py](../../vllm/kalypso/query_processor.py#L12)** (215 lines). One QueryProcessor per server. Runs each query through a fresh SemanticPlan, cleans up pins after it, and runs the deadlock monitor.
    Look for: execute is five lines. The rest of the file is the monitor, which you can read later in Module 5.
-   - [L17](../../vllm/kalypso/query_processor.py#L17) \_\_init\_\_, which initializes KVMemoryManager
-   - [L47](../../vllm/kalypso/query_processor.py#L47) execute
-   - [L61](../../vllm/kalypso/query_processor.py#L61) \_monitor\_stuck\_scheduler
-   - [L161](../../vllm/kalypso/query_processor.py#L161) \_cleanup\_query\_pins
+   - [L24](../../vllm/kalypso/query_processor.py#L24) \_\_init\_\_, which initializes KVMemoryManager
+   - [L74](../../vllm/kalypso/query_processor.py#L74) execute
+   - [L88](../../vllm/kalypso/query_processor.py#L88) \_monitor\_stuck\_scheduler
+   - [L188](../../vllm/kalypso/query_processor.py#L188) \_cleanup\_query\_pins
 
 ## Tuples and budget helpers
 
 *Modules 1 and 2.* The object each row becomes, and the tokenizer and memory helpers every other file calls.
 
-8. **[vllm/kalypso/context/context.py](../../vllm/kalypso/context/context.py#L1)** (54 lines). SemanticInput, ExecutionState and SemContext, the tuple as it moves through the pipeline. Also RETRY\_TASK.
+8. **[vllm/kalypso/context/context.py](../../vllm/kalypso/context/context.py#L1)** (56 lines). SemanticInput, ExecutionState and SemContext, the tuple as it moves through the pipeline. Also RETRY\_TASK.
    Look for: input.data is a list of chat messages that grows. state holds pin, retry and join bookkeeping.
 
-9. **[vllm/kalypso/data/data.py](../../vllm/kalypso/data/data.py#L9)** (117 lines). Turns a folder of numbered .txt files, a JSON file, or a CSV into SemContexts.
+9. **[vllm/kalypso/data/data.py](../../vllm/kalypso/data/data.py#L9)** (125 lines). Turns a folder of numbered .txt files, a JSON file, or a CSV into SemContexts.
    Look for: The CSV column order: data, then Text with Sentences, then Text, then every column joined.
-   - [L9](../../vllm/kalypso/data/data.py#L9) \_data\_source
-   - [L42](../../vllm/kalypso/data/data.py#L42) \_csv\_reader
+   - [L15](../../vllm/kalypso/data/data.py#L15) \_data\_source
+   - [L49](../../vllm/kalypso/data/data.py#L49) \_csv\_reader
 
 10. **[vllm/kalypso/budget.py](../../vllm/kalypso/budget.py#L9)** (332 lines). compute\_bytes\_per\_token and the KVMemoryManager singleton that tracks each stage's used and capacity bytes.
    Look for: Read compute\_bytes\_per\_token and token\_length now. Come back for the stage API in Module 4.
@@ -80,28 +80,28 @@ Files under *Safe to skip* are old or unused.
 13. **[vllm/kalypso/sem_ops/ops.py](../../vllm/kalypso/sem_ops/ops.py#L1)** (22 lines). Re-exports every operator class so other files can write ops.SemFilter.
    Look for: Only the list of names.
 
-14. **[vllm/kalypso/sem_ops/filters.py](../../vllm/kalypso/sem_ops/filters.py#L26)** (518 lines). SemFilter, ICPFilter, and CascadeOperator (small proxy model first, main model if unsure).
+14. **[vllm/kalypso/sem_ops/filters.py](../../vllm/kalypso/sem_ops/filters.py#L26)** (520 lines). SemFilter, ICPFilter, and CascadeOperator (small proxy model first, main model if unsure).
    Look for: SemFilter.\_run\_single first. It sets ctx.input.data = prompt[:-1], so it adds nothing to the prefix.
    - [L26](../../vllm/kalypso/sem_ops/filters.py#L26) SemFilter
    - [L72](../../vllm/kalypso/sem_ops/filters.py#L72) SemFilter.\_run\_single
-   - [L136](../../vllm/kalypso/sem_ops/filters.py#L136) ICPFilter
-   - [L246](../../vllm/kalypso/sem_ops/filters.py#L246) CascadeOperator
-   - [L474](../../vllm/kalypso/sem_ops/filters.py#L474) CascadeOperator.\_\_call\_\_
+   - [L137](../../vllm/kalypso/sem_ops/filters.py#L137) ICPFilter
+   - [L247](../../vllm/kalypso/sem_ops/filters.py#L247) CascadeOperator
+   - [L476](../../vllm/kalypso/sem_ops/filters.py#L476) CascadeOperator.\_\_call\_\_
 
-15. **[vllm/kalypso/sem_ops/map.py](../../vllm/kalypso/sem_ops/map.py#L26)** (201 lines). SemMap. Estimates its output length, calls the LLM, keeps the answer in the prompt, and asks for a retry when it runs out of tokens.
+15. **[vllm/kalypso/sem_ops/map.py](../../vllm/kalypso/sem_ops/map.py#L26)** (203 lines). SemMap. Estimates its output length, calls the LLM, keeps the answer in the prompt, and asks for a retry when it runs out of tokens.
    Look for: The finish\_reason == "length" branch and the MapRatioEstimator.update call.
    - [L52](../../vllm/kalypso/sem_ops/map.py#L52) \_planned\_max\_tokens
    - [L71](../../vllm/kalypso/sem_ops/map.py#L71) estimate\_tokens
    - [L79](../../vllm/kalypso/sem_ops/map.py#L79) \_run\_single
 
-16. **[vllm/kalypso/sem_ops/classify.py](../../vllm/kalypso/sem_ops/classify.py#L26)** (105 lines). SemClassify. Picks one label from a list.
+16. **[vllm/kalypso/sem_ops/classify.py](../../vllm/kalypso/sem_ops/classify.py#L26)** (107 lines). SemClassify. Picks one label from a list.
    Look for: It sends two requests, a one-token request on the data alone and then the full prompt.
 
-17. **[vllm/kalypso/sem_ops/joins.py](../../vllm/kalypso/sem_ops/joins.py#L26)** (279 lines). CartesianProduct, IndexedCartesianProduct (vector-index top-k) and IndexedSearch (adds retrieved docs to one tuple).
+17. **[vllm/kalypso/sem_ops/joins.py](../../vllm/kalypso/sem_ops/joins.py#L26)** (282 lines). CartesianProduct, IndexedCartesianProduct (vector-index top-k) and IndexedSearch (adds retrieved docs to one tuple).
    Look for: Each join returns a list of new SemContexts. That list is the fanout.
    - [L26](../../vllm/kalypso/sem_ops/joins.py#L26) CartesianProduct
-   - [L52](../../vllm/kalypso/sem_ops/joins.py#L52) IndexedCartesianProduct
-   - [L168](../../vllm/kalypso/sem_ops/joins.py#L168) IndexedSearch
+   - [L54](../../vllm/kalypso/sem_ops/joins.py#L54) IndexedCartesianProduct
+   - [L171](../../vllm/kalypso/sem_ops/joins.py#L171) IndexedSearch
 
 18. **[vllm/kalypso/sem_ops/reducers.py](../../vllm/kalypso/sem_ops/reducers.py#L26)** (320 lines). The blocking operators. SemAgg reduces chunks in rounds, and SemTopK uses pairwise LLM comparisons with quickselect.
    Look for: Skim only. No paper workload uses them.
@@ -130,7 +130,7 @@ Files under *Safe to skip* are old or unused.
    - [L125](../../vllm/kalypso/controller/stage.py#L125) accept
    - [L164](../../vllm/kalypso/controller/stage.py#L164) run\_task
 
-21. **[vllm/kalypso/controller/map_estimator.py](../../vllm/kalypso/controller/map_estimator.py#L1)** (29 lines). MapRatioEstimator. Records output-to-input token ratios per map and returns the 95th percentile × 1.1.
+21. **[vllm/kalypso/controller/map_estimator.py](../../vllm/kalypso/controller/map_estimator.py#L1)** (30 lines). MapRatioEstimator. Records output-to-input token ratios per map and returns the 95th percentile × 1.1.
    Look for: The whole file. It is short.
 
 ## Scheduling and execution
@@ -159,36 +159,59 @@ Files under *Safe to skip* are old or unused.
    - [L75](../../vllm/kalypso/execution/vllm_executor.py#L75) chatcomplete
    - [L186](../../vllm/kalypso/execution/vllm_executor.py#L186) unpin
 
+## Multi-worker serving
+
+*Not in the explainer modules.* The routing layer the operators call.
+
+25. **[vllm/kalypso/worker/worker.py](../../vllm/kalypso/worker/worker.py#L7)** (15 lines). A thin wrapper around one executor, local or remote.
+   Look for: get\_executor. Nothing else lives here.
+
+26. **[vllm/kalypso/coordinator/coordinator.py](../../vllm/kalypso/coordinator/coordinator.py#L11)** (49 lines). The Coordinator interface every routing policy implements, plus the shared worker validation.
+   Look for: The execute docstring. Routing hints never reach vLLM.
+
+27. **[vllm/kalypso/coordinator/cost_aware_coordinator.py](../../vllm/kalypso/coordinator/cost_aware_coordinator.py#L16)** (103 lines). The Milestone 2 policy: pick the worker with the lowest total predicted cost.
+   Look for: choose() and the affinity dict, the finally that releases outstanding cost, and the comment about the event loop.
+
+28. **[vllm/kalypso/coordinator/round_robin_coordinator.py](../../vllm/kalypso/coordinator/round_robin_coordinator.py#L14)** (39 lines). The Milestone 1 policy: cycle workers per request.
+   Look for: How short it is. The pin refusals live in the base class.
+
+29. **[vllm/kalypso/coordinator/single_worker_coordinator.py](../../vllm/kalypso/coordinator/single_worker_coordinator.py#L12)** (38 lines). Single-engine mode; forwards real pin, unpin, and abort.
+
+30. **[vllm/kalypso/execution/remote_executor.py](../../vllm/kalypso/execution/remote_executor.py#L1)** (114 lines). A worker's executor side over HTTP.
+   Look for: The JSON parse near line 73. It still drops the usage block; Milestone 3 keeps it.
+
+31. **[tests/kalypso/test_cost_aware_coordinator.py](../../tests/kalypso/test_cost_aware_coordinator.py#L1)** (117 lines). Unit tests for the cost-aware routing decisions; the whole suite runs in under a second.
+
 ## vLLM changes for pinning
 
 *Module 5.* The small edits inside vLLM that make explicit pinning and deadlock checks possible.
 
-25. **[vllm/kalypso/pin_registry.py](../../vllm/kalypso/pin_registry.py#L1)** (64 lines). PinnedRequestRegistry, a thread-safe singleton of pinned request ids and the query that owns each one.
+32. **[vllm/kalypso/pin_registry.py](../../vllm/kalypso/pin_registry.py#L1)** (64 lines). PinnedRequestRegistry, a thread-safe singleton of pinned request ids and the query that owns each one.
    Look for: owner\_key is the id of the HTTP request, so cleanup can unpin one query's pins.
 
-26. **[vllm/v1/request.py](../../vllm/v1/request.py#L164)** (292 lines). Reads the pinned flag from sampling\_params.extra\_args onto the Request.
+33. **[vllm/v1/request.py](../../vllm/v1/request.py#L164)** (292 lines). Reads the pinned flag from sampling\_params.extra\_args onto the Request.
    Look for: Lines 164 to 168 only.
 
-27. **[vllm/v1/core/kv_cache_utils.py](../../vllm/v1/core/kv_cache_utils.py#L115)** (1477 lines). Adds a pinned field to KVCacheBlock.
+34. **[vllm/v1/core/kv_cache_utils.py](../../vllm/v1/core/kv_cache_utils.py#L115)** (1477 lines). Adds a pinned field to KVCacheBlock.
    Look for: One line.
 
-28. **[vllm/v1/core/kv_cache_manager.py](../../vllm/v1/core/kv_cache_manager.py#L342)** (493 lines). Pins a request's blocks after allocation, and adds pin\_request, unpin\_request and get\_pinned\_requests.
+35. **[vllm/v1/core/kv_cache_manager.py](../../vllm/v1/core/kv_cache_manager.py#L342)** (493 lines). Pins a request's blocks after allocation, and adds pin\_request, unpin\_request and get\_pinned\_requests.
    Look for: unpin\_request also frees the request's blocks.
    - [L342](../../vllm/v1/core/kv_cache_manager.py#L342) pin on allocate
    - [L348](../../vllm/v1/core/kv_cache_manager.py#L348) pin\_request
    - [L358](../../vllm/v1/core/kv_cache_manager.py#L358) unpin\_request
    - [L366](../../vllm/v1/core/kv_cache_manager.py#L366) get\_pinned\_requests
 
-29. **[vllm/v1/core/block_pool.py](../../vllm/v1/core/block_pool.py#L398)** (494 lines). Keeps pinned blocks out of the free list and away from eviction. The edits are marked # Hojae.
+36. **[vllm/v1/core/block_pool.py](../../vllm/v1/core/block_pool.py#L398)** (494 lines). Keeps pinned blocks out of the free list and away from eviction. The edits are marked # Hojae.
    Look for: The three not block.pinned checks.
    - [L313](../../vllm/v1/core/block_pool.py#L313) skip eviction when allocating
    - [L379](../../vllm/v1/core/block_pool.py#L379) touch
    - [L398](../../vllm/v1/core/block_pool.py#L398) free\_blocks
 
-30. **[vllm/v1/core/sched/scheduler.py](../../vllm/v1/core/sched/scheduler.py#L1407)** (1826 lines). \_free\_request skips freeing a finished request if it is pinned.
+37. **[vllm/v1/core/sched/scheduler.py](../../vllm/v1/core/sched/scheduler.py#L1407)** (1826 lines). \_free\_request skips freeing a finished request if it is pinned.
    Look for: One condition.
 
-31. **[vllm/v1/engine/core.py](../../vllm/v1/engine/core.py#L310)** (1485 lines). Engine utility calls that Kalypso invokes: pin, unpin, list pins, get\_scheduler\_state, get\_kv\_cache\_budget.
+38. **[vllm/v1/engine/core.py](../../vllm/v1/engine/core.py#L310)** (1485 lines). Engine utility calls that Kalypso invokes: pin, unpin, list pins, get\_scheduler\_state, get\_kv\_cache\_budget.
    Look for: The is\_stuck rule in get\_scheduler\_state.
    - [L310](../../vllm/v1/engine/core.py#L310) pin\_request and unpin\_request
    - [L324](../../vllm/v1/engine/core.py#L324) get\_scheduler\_state
@@ -198,51 +221,51 @@ Files under *Safe to skip* are old or unused.
 
 *Module 6.* The vector service and the four paper workloads.
 
-32. **[vllm/kalypso/icp/vector_service.py](../../vllm/kalypso/icp/vector_service.py#L356)** (467 lines). A separate FastAPI service. Builds a FAISS (or ColBERT) index of the right table and answers top-k or threshold queries for indexed joins.
+39. **[vllm/kalypso/icp/vector_service.py](../../vllm/kalypso/icp/vector_service.py#L356)** (467 lines). A separate FastAPI service. Builds a FAISS (or ColBERT) index of the right table and answers top-k or threshold queries for indexed joins.
    Look for: The /build\_index and /query routes. Only BioDEX and FEVER need it.
    - [L95](../../vllm/kalypso/icp/vector_service.py#L95) FaissVS
    - [L166](../../vllm/kalypso/icp/vector_service.py#L166) VectorDBService
    - [L356](../../vllm/kalypso/icp/vector_service.py#L356) create\_app
 
-33. **[vllm/kalypso/benchmark/cli_utils.py](../../vllm/kalypso/benchmark/cli_utils.py#L1)** (31 lines). Shared --model-name, --port and --endpoint flags. The defaults target the 70B server on port 8003.
+40. **[vllm/kalypso/benchmark/cli_utils.py](../../vllm/kalypso/benchmark/cli_utils.py#L1)** (59 lines). Shared --model-name, --port and --endpoint flags. The defaults target the 70B server on port 8003.
    Look for: Pass --port 8000 and --model-name Qwen/Qwen2.5-0.5B-Instruct on your Mac.
 
-34. **[vllm/kalypso/benchmark/scenarios.py](../../vllm/kalypso/benchmark/scenarios.py#L1)** (140 lines). The prompt text for every workload.
+41. **[vllm/kalypso/benchmark/scenarios.py](../../vllm/kalypso/benchmark/scenarios.py#L1)** (140 lines). The prompt text for every workload.
    Look for: Skim to see what the operators are asked.
 
-35. **[vllm/kalypso/benchmark/client_medec_filter_map_map.py](../../vllm/kalypso/benchmark/client_medec_filter_map_map.py#L158)** (177 lines). MEDEC. filter, map, map on one stage. The simplest client, so read it first.
+42. **[vllm/kalypso/benchmark/client_medec_filter_map_map.py](../../vllm/kalypso/benchmark/client_medec_filter_map_map.py#L158)** (175 lines). MEDEC. filter, map, map on one stage. The simplest client, so read it first.
    Look for: SemanticQueryBuilder produces the JSON that the server's parse\_ops reads.
 
-36. **[vllm/kalypso/benchmark/client_contract_nli_filter_join_map.py](../../vllm/kalypso/benchmark/client_contract_nli_filter_join_map.py#L1)** (142 lines). ContractNLI. filter, join with hypotheses, map. Two stages with a fanout.
+43. **[vllm/kalypso/benchmark/client_contract_nli_filter_join_map.py](../../vllm/kalypso/benchmark/client_contract_nli_filter_join_map.py#L1)** (146 lines). ContractNLI. filter, join with hypotheses, map. Two stages with a fanout.
    Look for: The join args. parse\_ops expands a join into a product and a filter.
 
-37. **[vllm/kalypso/benchmark/client_biodex_map_icp.py](../../vllm/kalypso/benchmark/client_biodex_map_icp.py#L1)** (194 lines). BioDEX. map, then an indexed product against reactions. Needs the vector service.
+44. **[vllm/kalypso/benchmark/client_biodex_map_icp.py](../../vllm/kalypso/benchmark/client_biodex_map_icp.py#L1)** (192 lines). BioDEX. map, then an indexed product against reactions. Needs the vector service.
    Look for: The icp and threshold options on cartesian\_product.
 
-38. **[vllm/kalypso/benchmark/client_fever_factool_map_search_filter_op.py](../../vllm/kalypso/benchmark/client_fever_factool_map_search_filter_op.py#L1)** (256 lines). FEVER. map (search queries), indexed search, cascade filter. Needs the vector service and a second 8B model server.
+45. **[vllm/kalypso/benchmark/client_fever_factool_map_search_filter_op.py](../../vllm/kalypso/benchmark/client_fever_factool_map_search_filter_op.py#L1)** (257 lines). FEVER. map (search queries), indexed search, cascade filter. Needs the vector service and a second 8B model server.
    Look for: The cascade thresholds.
 
 ## vLLM 0.29 container port
 
 *After the two hours.* A separate port of Kalypso onto upstream vLLM 0.29. Read it when you need to deploy or change the fork.
 
-39. **[docker/kalypso/README.md](../../docker/kalypso/README.md#L1)** (169 lines). How the vLLM 0.29 container port works, how to build and run it, and what it rejects.
+46. **[docker/kalypso/README.md](../../docker/kalypso/README.md#L1)** (169 lines). How the vLLM 0.29 container port works, how to build and run it, and what it rejects.
    Look for: The limits section. It says data parallelism and multiple API processes are rejected.
 
-40. **[docker/kalypso/init_api.py](../../docker/kalypso/init_api.py#L1)** (28 lines). Startup for the 0.29 port. Refuses unsupported configurations and creates the QueryProcessor.
+47. **[docker/kalypso/init_api.py](../../docker/kalypso/init_api.py#L1)** (45 lines). Startup for the 0.29 port. Refuses unsupported configurations and creates the QueryProcessor.
    Look for: This port passes the full per-GPU budget × tp, without the 0.5 factor used in the fork.
 
-41. **[docker/kalypso/prepare.py](../../docker/kalypso/prepare.py#L1)** (117 lines). Patches an installed vLLM 0.29 in place, failing if any patch location is not found exactly once.
+48. **[docker/kalypso/prepare.py](../../docker/kalypso/prepare.py#L1)** (117 lines). Patches an installed vLLM 0.29 in place, failing if any patch location is not found exactly once.
    Look for: replace\_once.
 
-42. **[docker/kalypso/engine.py](../../docker/kalypso/engine.py#L1)** (30 lines). Pin ownership for 0.29. Keeps block references on finished pinned requests instead of a pinned flag on blocks.
+49. **[docker/kalypso/engine.py](../../docker/kalypso/engine.py#L1)** (30 lines). Pin ownership for 0.29. Keeps block references on finished pinned requests instead of a pinned flag on blocks.
    Look for: Compare with the fork's block\_pool.py edits.
 
-43. **[docker/Dockerfile.kalypso](../../docker/Dockerfile.kalypso#L1)** (23 lines). Builds the image on vllm/vllm-openai:v0.29.0 and runs prepare.py. kalypso.def is the Apptainer version for the cluster.
+50. **[docker/Dockerfile.kalypso](../../docker/Dockerfile.kalypso#L1)** (23 lines). Builds the image on vllm/vllm-openai:v0.29.0 and runs prepare.py. kalypso.def is the Apptainer version for the cluster.
    Look for: The version assert.
 
-44. **[.github/workflows/build-kalypso.yml](../../.github/workflows/build-kalypso.yml#L1)** (52 lines). Builds and pushes the image to GHCR when Kalypso or container files change on main.
-   Look for: The paths filter.
+51. **[.github/workflows/build-kalypso.yml](../../.github/workflows/build-kalypso.yml#L1)** (59 lines). Builds and pushes the image to GHCR on main pushes that touch the port files.
+   Look for: The paths filter, the native arm64 runner, and the disk cleanup step.
 
 ## Safe to skip
 
@@ -252,6 +275,6 @@ Files under *Safe to skip* are old or unused.
 
 - **[vllm/kalypso/sem_ops/endpoint.py](../../vllm/kalypso/sem_ops/endpoint.py#L1)** (58 lines). An old request builder with a hard-coded 8B model name.
 
-- **[vllm/kalypso/test.py](../../vllm/kalypso/test.py#L1)** (300 lines). A standalone script that checks pin and unpin rules on mock operators. It does not import Kalypso.
+- **[vllm/kalypso/test.py](../../vllm/kalypso/test.py#L1)** (301 lines). A standalone script that checks pin and unpin rules on mock operators. It does not import Kalypso.
 
 - **[kalypso-guide.html](../../kalypso-guide.html#L1)** (182 lines). An earlier stand-alone HTML guide that came in with the Kalypso source.

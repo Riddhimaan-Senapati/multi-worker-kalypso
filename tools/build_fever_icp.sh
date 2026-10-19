@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Provision the FEVER ColBERT ICP service on the pod: a dedicated venv
+# (ColBERT pins differ from Kalypso's), the FEVER wiki-pages corpus, and
+# the prebuilt ColBERT index. Index construction uses the pod's GPU and
+# runs once; reruns resume the data download, keep the built index, and
+# only repeat pip resolves (all guarded).
+set -euo pipefail
+
+fever_root="${FEVER_ROOT:-/workspace/fever_icp}"
+venv="${FEVER_VENV:-$fever_root/venv}"
+index_root="$fever_root/indexes"
+collection="$fever_root/collections/wikipedia.tsv"
+wiki_zip="$fever_root/wiki-pages.zip"
+wiki_url="${FEVER_WIKI_URL:-https://fever.ai/download/fever/wiki-pages.zip}"
+torch_platform="${FEVER_TORCH_PLATFORM:-cu129}"
+colbert_commit=cc4f3dc91c0b45d2d08c251d9d95178285c65f1c   # proven import and searcher API shapes
+repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+
+mkdir -p "$fever_root/collections"
+
+if [ ! -x "$venv/bin/python" ]; then
+    echo "== creating venv at $venv"
+    python3 -m venv "$venv"
+fi
+PIP="$venv/bin/pip"
+echo "== installing torch ($torch_platform)"
+"$PIP" install --quiet "torch==2.9.0" \
+    --extra-index-url "https://download.pytorch.org/whl/$torch_platform"
+echo "== installing ColBERT $colbert_commit and runtime deps"
+# The explicit set is what `import colbert` and vector_service.py need
+# locally; installed from the git tree without its frozen cosmetic pins.
+"$PIP" install --quiet tqdm ujson datasets transformers numpy faiss-cpu \
+    GitPython sentencepiece scipy fastapi uvicorn pydantic requests
+"$PIP" install --quiet --no-deps \
+    "git+https://github.com/stanford-futuredata/ColBERT.git@$colbert_commit"
+"$venv/bin/python" -c "import colbert, faiss; print('ColBERT import OK')"
+
+if [ ! -f "$collection" ]; then
+    if [ ! -f "$wiki_zip" ]; then
+        echo "== downloading FEVER wiki-pages (~1.7 GB)"
+        curl --fail --continue-at - --output "$wiki_zip" "$wiki_url"
+    fi
+    echo "== selecting abstracts into $collection"
+    "$venv/bin/python" "$repo_root/tools/prepare_fever_data.py" \
+        --wiki-pages "$wiki_zip" --out "$collection"
+fi
+
+if [ ! -d "$index_root/wikipedia/indexes/fever_factool_wikipedia_colbert" ]; then
+    echo "== building the ColBERT index on the GPU (expect hours on a single A40)"
+    CUDA_VISIBLE_DEVICES="${FEVER_ICP_GPU:-0}" "$venv/bin/python" "$repo_root/tools/build_colbert_index.py" \
+        --collection "$collection" --index-name fever_factool_wikipedia_colbert \
+        --experiment wikipedia --root "$index_root" --checkpoint colbert-ir/colbertv2.0
+fi
+
+echo "Ready: bash tools/serve_fever_icp.sh"

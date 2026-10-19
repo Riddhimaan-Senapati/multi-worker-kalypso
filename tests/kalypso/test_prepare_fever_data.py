@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: Apache-2.0
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = REPO_ROOT / "tools" / "prepare_fever_data.py"
+
+ARTICLES = [
+    {"id": "Arthur's Magazine", "text": "It was a literary periodical.", "lines": "a"},
+    {"id": "Dolphins", "text": "Not preferred prey.\nSecond line.\tTab.", "lines": "b"},
+    {"id": "Blank", "text": "", "lines": ""},
+]
+
+
+def run(tmp: Path, wiki_pages: Path, *extra):
+    out = tmp / "out.tsv"
+    subprocess.run(
+        [sys.executable, str(SCRIPT), "--wiki-pages", str(wiki_pages), "--out", str(out), *extra],
+        check=True,
+    )
+    return out.read_text().splitlines()
+
+
+class TestPrepareFeverData(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        directory = Path(cls.tmp.name)
+        shard = directory / "wiki-pages.jsonl"
+        shard.write_text("\n".join(json.dumps(row) for row in ARTICLES) + "\n")
+        with zipfile.ZipFile(directory / "wiki.zip", "w") as archive:
+            archive.write(shard, "wiki-pages/wiki-00.jsonl")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_titles_prepend_and_newlines_and_tabs_flatten(self):
+        got = run(Path(self.tmp.name), Path(self.tmp.name) / "wiki-pages.jsonl")
+        self.assertEqual(
+            got,
+            [
+                "Arthur's Magazine | It was a literary periodical.",
+                "Dolphins | Not preferred prey. Second line. Tab.",
+            ],
+        )
+
+    def test_zip_shards_are_read_and_empty_articles_are_skipped(self):
+        got = run(Path(self.tmp.name), Path(self.tmp.name) / "wiki.zip")
+        self.assertNotIn("Blank |", got[0] if got else "")
+        self.assertEqual([row for row in got if " | " in row], got)
+
+    def test_no_title_and_limit(self):
+        got = run(
+            Path(self.tmp.name), Path(self.tmp.name) / "wiki-pages.jsonl",
+            "--no-title", "--limit", "1",
+        )
+        self.assertEqual(got, ["It was a literary periodical."])
+
+
+if __name__ == "__main__":
+    unittest.main()

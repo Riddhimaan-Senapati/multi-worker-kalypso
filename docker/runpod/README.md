@@ -526,6 +526,45 @@ python runpod.py --suite all --total-timeout 7200
 Keep ColBERT on a separate port from BioDEX's FAISS service. External cascade and
 retrieval compute are outside the two tested engines and their budget estimates.
 
+#### Provisioning the ColBERT service on the pod
+
+`tools/build_fever_icp.sh` installs everything FEVER retrieval needs into its
+own venv at `$FEVER_ROOT/venv` (default `/workspace/fever_icp`). ColBERT's
+pinned dependencies differ from Kalypso's, so the service does not run in
+`/opt/venv`. The script downloads the 1.7 GB wiki-pages corpus, keeps article
+abstracts as `collections/wikipedia.tsv` through `tools/prepare_fever_data.py`,
+and builds a binarized ColBERT index with `torch==2.9.0+cu129` matching the
+pod's CUDA. It is re-runnable: the download resumes and an existing index is
+kept. Index construction runs on the GPU and takes hours on a single A40; it
+happens once and is outside the benchmark budget.
+
+```bash
+bash tools/build_fever_icp.sh
+```
+
+In a second terminal, serve the retrieval side and copy the two exports it
+prints; `runpod.py` health-checks that address and port before every FEVER
+repeat and reports FEVER rows as blocked while the service is missing.
+
+```bash
+bash tools/serve_fever_icp.sh   # port 8081 by default, see FEVER_ICP_PORT
+```
+
+The cascade model is a normal vLLM process on the pod. Llama 3.1 is gated, so
+pass `HF_TOKEN` in that shell (`tools/serve_gpu.sh` accepts `--model`).
+
+```bash
+CUDA_VISIBLE_DEVICES=1 PORT=8004 GPU_MEMORY_UTILIZATION=0.28 \
+  HF_TOKEN=... bash tools/serve_gpu.sh --model meta-llama/Llama-3.1-8B-Instruct
+```
+
+Memory: the `a40-7b` profile reserves 0.95 of each A40 for its engine, which
+leaves nothing for the cascade process. Run FEVER scenarios at that memory
+level only with a third GPU for the cascade, or lower
+`--gpu-memory-utilization` for a FEVER comparison so the cascade fits beside
+the engine on the same card.
+
+
 ### Manual two-GPU cluster
 
 ```bash

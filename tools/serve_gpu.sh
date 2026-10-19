@@ -3,7 +3,6 @@ set -euo pipefail
 
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
-source .venv/bin/activate
 
 
 # 2048 keeps memory low on 8 GiB machines. The benchmark clients send

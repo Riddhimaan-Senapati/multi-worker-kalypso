@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
-"""Run with .venv/bin/python tools/run_and_report_benchmarks.py [--cpu|--model-fast]."""
+"""Run with .venv/bin/python tools/run_and_report_benchmarks.py [--cpu|--model-fast] [--one-gpu].
+
+--one-gpu places the worker and leader on GPU 1 with 0.5 memory utilization each.
+"""
 
 import json
 import os
@@ -218,10 +221,15 @@ def report(output, runtimes, model):
 
 def main():
     cpu = "--cpu" in sys.argv
+    one_gpu = "--one-gpu" in sys.argv and not cpu
     if cpu:
         model = CPU_MODEL
     else:
         model = FAST_MODEL if "--model-fast" in sys.argv else DEFAULT_MODEL
+    if one_gpu:
+        model = {**model, "gpu_memory_utilization": 0.5}
+    worker_gpu = "" if cpu else "1" if one_gpu else WORKER_GPU
+    leader_gpu = "" if cpu else "1" if one_gpu else LEADER_GPU
     output = (
         OUTPUT_ROOT / datetime.now().strftime("result-%Y_%m_%d_%H_%M_%S")
     ).resolve()
@@ -270,7 +278,7 @@ def main():
                     WORKER_PORT,
                     folder / "worker.log",
                     MODEL=model["model"],
-                    CUDA_VISIBLE_DEVICES="" if cpu else WORKER_GPU,
+                    CUDA_VISIBLE_DEVICES=worker_gpu,
                     PORT=str(WORKER_PORT),
                 ),
                 server(
@@ -278,7 +286,7 @@ def main():
                     LEADER_PORT,
                     folder / "leader.log",
                     MODEL=model["model"],
-                    CUDA_VISIBLE_DEVICES="" if cpu else LEADER_GPU,
+                    CUDA_VISIBLE_DEVICES=leader_gpu,
                     PORT=str(LEADER_PORT),
                 ),
             ):

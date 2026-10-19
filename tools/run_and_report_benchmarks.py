@@ -21,7 +21,7 @@ from matplotlib.figure import Figure
 # Edit these constants to configure the experiment.
 COORDINATORS = ["round_robin", "affinity_hash", "cost_aware", "single_worker"]
 RUNS = 5
-FULL_DATASET = False  # True uses the full BioDEX dataset; False uses the sample.
+FULL_DATASET = True  # True uses the full BioDEX dataset; False uses the sample.
 REPO_ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_ROOT = REPO_ROOT / "results"
 PYTHON = "python"

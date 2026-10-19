@@ -526,6 +526,10 @@ python runpod.py --suite all --total-timeout 7200
 Keep ColBERT on a separate port from BioDEX's FAISS service. External cascade and
 retrieval compute are outside the two tested engines and their budget estimates.
 
+The same FEVER pipeline also runs on Modal, in one container with three GPUs
+and a persistent volume. That harness is additive and leaves this pod path
+unchanged; see [modal_fever/README.md](../../modal_fever/README.md).
+
 #### Provisioning the ColBERT service on the pod
 
 `tools/build_fever_icp.sh` installs everything FEVER retrieval needs into its

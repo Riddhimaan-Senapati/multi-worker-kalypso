@@ -33,6 +33,7 @@ python -m pip install -e . --no-build-isolation --no-deps
 python -m pip check
 python - <<'PY'
 from pathlib import Path
+import os
 import torch
 import vllm
 import vllm._C
@@ -44,7 +45,7 @@ print('Kalypso:', vllm.__file__)
 print('CUDA extensions and API server imports: OK')
 if torch.cuda.is_available():
     print('GPU:', torch.cuda.get_device_name(0))
-else:
+elif os.environ.get('KALYPSO_ALLOW_CPU_ONLY') != '1':
     raise SystemExit('No visible GPU. Check the Pod GPU allocation.')
 PY
 

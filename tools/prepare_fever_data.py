@@ -63,11 +63,18 @@ def main():
                         help="Do not prepend the article title to each row")
     args = parser.parse_args()
 
-    written = 0
+    written = skipped = 0
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", encoding="utf-8") as out:
         for raw in iter_articles(args.wiki_pages):
-            row = json.loads(raw)
+            try:
+                row = json.loads(raw)
+            except json.JSONDecodeError:
+                skipped += 1
+                continue
+            if not isinstance(row, dict):
+                skipped += 1
+                continue
             text = article_text(row)
             if not text:
                 continue
@@ -78,6 +85,8 @@ def main():
                 break
 
     print(f"wrote {written} rows to {args.out}")
+    if skipped:
+        print(f"skipped {skipped} malformed lines")
 
 
 if __name__ == "__main__":

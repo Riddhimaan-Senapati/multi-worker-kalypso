@@ -75,6 +75,26 @@ class TestPrepareFeverData(unittest.TestCase):
                 archive.writestr("wiki-pages/wiki-00.jsonl", row)
             self.assertEqual(run(Path(tmp), archive_path), expected)
 
+    def test_malformed_lines_are_skipped_and_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "mixed.jsonl"
+            source.write_bytes(
+                b'{"id": "Good", "text": "Kept.", "lines": ""}\n'
+                b"\xb0\n"
+                b'["not", "an", "article"]\n'
+                b'{"id": "Also good", "text": "Kept too.", "lines": ""}\n'
+            )
+            done = subprocess.run(
+                [sys.executable, str(SCRIPT), "--wiki-pages", str(source),
+                 "--out", str(Path(tmp) / "out.tsv")],
+                check=True, capture_output=True, text=True,
+            )
+            self.assertEqual(
+                (Path(tmp) / "out.tsv").read_text().splitlines(),
+                ["Good | Kept.", "Also good | Kept too."],
+            )
+            self.assertIn("skipped 2 malformed lines", done.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

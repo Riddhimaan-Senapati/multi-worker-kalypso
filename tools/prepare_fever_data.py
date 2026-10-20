@@ -23,9 +23,11 @@ from pathlib import Path
 
 
 def iter_articles(source: Path):
+    # FEVER shards contain a few stray non-UTF-8 bytes (Latin-1 degree signs
+    # and the like), so decode leniently instead of aborting the whole corpus.
     if source.is_dir():
         for shard in sorted(source.glob("*.jsonl")):
-            for line in shard.open():
+            for line in shard.open(encoding="utf-8", errors="replace"):
                 if line.strip():
                     yield line
     elif source.suffix == ".zip":
@@ -33,11 +35,13 @@ def iter_articles(source: Path):
             for name in sorted(archive.namelist()):
                 if name.endswith(".jsonl"):
                     with archive.open(name) as raw:
-                        for line in io.TextIOWrapper(raw, encoding="utf-8"):
+                        for line in io.TextIOWrapper(
+                            raw, encoding="utf-8", errors="replace"
+                        ):
                             if line.strip():
                                 yield line
     else:
-        for line in source.open():
+        for line in source.open(encoding="utf-8", errors="replace"):
             if line.strip():
                 yield line
 

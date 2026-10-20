@@ -62,6 +62,19 @@ class TestPrepareFeverData(unittest.TestCase):
         )
         self.assertEqual(got, ["It was a literary periodical."])
 
+    def test_invalid_utf8_bytes_do_not_abort_the_shard(self):
+        # Some FEVER shards carry Latin-1 bytes; they must not stop the run.
+        row = b'{"id": "Degree", "text": "It is 45\xb0 north.", "lines": ""}\n'
+        expected = ["Degree | It is 45\ufffd north."]
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "latin1.jsonl"
+            source.write_bytes(row)
+            self.assertEqual(run(Path(tmp), source), expected)
+            archive_path = Path(tmp) / "latin1.zip"
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                archive.writestr("wiki-pages/wiki-00.jsonl", row)
+            self.assertEqual(run(Path(tmp), archive_path), expected)
+
 
 if __name__ == "__main__":
     unittest.main()

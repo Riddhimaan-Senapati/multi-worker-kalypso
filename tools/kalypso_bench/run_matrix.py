@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import importlib.util
 import json
 import os
 import platform
@@ -115,20 +114,15 @@ def prepare_data(args, out_dir: Path) -> dict:
 
 def build_payload(data: dict) -> dict:
     """Build the query with the benchmark client's own builder and prompts."""
+    # The client imports its sibling modules (scenarios, cli_utils) by bare name,
+    # so it is importable only once BENCH_DIR is on sys.path. Keep this import
+    # here: at the top of the file it runs before the path is set and fails.
     sys.path.insert(0, str(BENCH_DIR))
-    spec = importlib.util.spec_from_file_location(
-        "contract_nli_client", BENCH_DIR / "client_contract_nli_filter_join_map.py"
-    )
-    client = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(client)
-    scenarios = client.scenarios
-    return (
-        client.SemanticQueryBuilder(data["contract_dir"], model_name=MODEL)
-        .sem_filter(scenarios.CONTRACT_NLI_VALID_CONTRACT)
-        .sem_join(scenarios.CONTRACT_NLI_ENTAILMENT_JOIN, data["hypothesis_dir"])
-        .sem_map(scenarios.CONTRACT_NLI_EXPLAIN_ENTAILMENT)
-        .build()
-    )
+    import client_contract_nli_filter_join_map as client  # pyright: ignore[reportMissingImports]
+
+    return client.build_query(
+        data["contract_dir"], data["hypothesis_dir"], model_name=MODEL
+    ).build()
 
 
 # Engines
@@ -332,6 +326,10 @@ def run_once(config: str, repeat: int, args, payload: dict, out_dir: Path) -> di
                 server_latency_sec=response.get("latency_sec"),
                 num_output_rows=response.get("num_output_rows"),
             )
+            # A valid answer (nothing matched), so the run still counts, but
+            # if every config returns 0 rows the query is likely broken.
+            if not record["num_output_rows"]:
+                record["warning"] = "query returned 0 output rows"
         elif "error" not in record:
             record["error"] = f"HTTP {record.get('http_status')}: {body[:500]}"
         if record["slept_sec"] > 0:
@@ -417,6 +415,8 @@ def main() -> int:
             if record["status"] == "ok":
                 log(f"  ok: {record['client_latency_sec']} s, "
                     f"{record['num_output_rows']} output rows")
+                if "warning" in record:
+                    log(f"  WARNING: {record['warning']}")
             else:
                 log(f"  FAILED: {record.get('error')}")
             time.sleep(args.cooldown)

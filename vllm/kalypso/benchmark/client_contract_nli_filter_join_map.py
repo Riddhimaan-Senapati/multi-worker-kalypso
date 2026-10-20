@@ -117,6 +117,20 @@ class SemanticQueryBuilder:
         return response.json(), elapsed
 
 
+def build_query(
+    contract_dir: str, hypothesis_dir: str, model_name: str | None = None
+) -> SemanticQueryBuilder:
+    return (
+        SemanticQueryBuilder(contract_dir, model_name=model_name)
+        .sem_filter(scenarios.CONTRACT_NLI_VALID_CONTRACT)
+        .sem_join(
+            scenarios.CONTRACT_NLI_ENTAILMENT_JOIN,
+            hypothesis_dir,
+        )
+        .sem_map(scenarios.CONTRACT_NLI_EXPLAIN_ENTAILMENT)
+    )
+
+
 if __name__ == "__main__":
     model_name, endpoint = parse_query_args()
 
@@ -129,15 +143,7 @@ if __name__ == "__main__":
         str(DEFAULT_HYPOTHESIS_DIR),
     )
 
-    query = (
-        SemanticQueryBuilder(contract_dir, model_name=model_name)
-        .sem_filter(scenarios.CONTRACT_NLI_VALID_CONTRACT)
-        .sem_join(
-            scenarios.CONTRACT_NLI_ENTAILMENT_JOIN,
-            hypothesis_dir,
-        )
-        .sem_map(scenarios.CONTRACT_NLI_EXPLAIN_ENTAILMENT)
-    )
+    query = build_query(contract_dir, hypothesis_dir, model_name=model_name)
 
     result, latency = query.execute(endpoint)
 

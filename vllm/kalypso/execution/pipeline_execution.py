@@ -1,11 +1,14 @@
 import asyncio
+
 # import math
 import time
 
 from vllm.kalypso.budget import KVMemoryManager
 from vllm.kalypso.context import RetryTaskResult
+
 # from vllm.kalypso.controller.map_estimator import MapRatioEstimator
 from vllm.kalypso.controller.stage import Task
+from vllm.kalypso.metrics import PipelineMetrics
 from vllm.kalypso.sem_ops import OpBehavior, ops
 
 
@@ -113,6 +116,13 @@ class AsyncPipelineExecutor:
         self.manager = KVMemoryManager.get_instance()
 
     async def execute_tasks(self, ctxs, stages):
+        metrics = PipelineMetrics(stages)
+        try:
+            return await self._execute_tasks(ctxs, stages, metrics)
+        finally:
+            metrics.close()
+
+    async def _execute_tasks(self, ctxs, stages, metrics):
         """
         ctxs: initial contexts
         stages: [stage1, stage2, ...]
@@ -160,6 +170,7 @@ class AsyncPipelineExecutor:
 
         def log_running_tasks(event: str):
             nonlocal last_scheduler_log_at
+            metrics.update(deferred_parent_counts, deferred_parent_bytes)
             if not self.LOG_SCHEDULER:
                 return
             now = time.monotonic()
@@ -323,6 +334,7 @@ class AsyncPipelineExecutor:
                     if await stage.accept(task, self.manager) is None:
                         break
 
+                    metrics.started(stage, task)
                     record_input(stage.stage_id)
                     stage.pop_task()
                     log_running_tasks(
@@ -346,6 +358,7 @@ class AsyncPipelineExecutor:
                 stage.pop_task()
                 # refresh_retry_max_tokens(stage, task)
                 await stage.force_accept(task, self.manager)
+                metrics.started(stage, task, forced=True)
                 log_running_tasks(
                     f"force-start task={task.task_id} stage={stage.stage_id}"
                 )
@@ -360,92 +373,80 @@ class AsyncPipelineExecutor:
 
         if stages:
             for ctx in ctxs:
-                stages[0].enqueue(Task(ctx=ctx, stage_index=0))
+                task = Task(ctx=ctx, stage_index=0)
+                stages[0].enqueue(task)
+                metrics.enqueued(stages[0], task)
+        metrics.update(deferred_parent_counts, deferred_parent_bytes)
 
-        while has_pending_work() or active:
-            await rebalance_stage_capacity()
-            await launch_ready_tasks()
+        try:
+            while has_pending_work() or active:
+                await rebalance_stage_capacity()
+                await launch_ready_tasks()
 
-            if not active:
-                if has_pending_work():
-                    forced = await force_launch_blocked_tasks()
-                    if not forced:
-                        raise RuntimeError(
-                            "No runnable tasks remain, but stage queues are not empty. "
-                            f"Blocked stage details: {blocked_stage_details()}"
-                        )
-                    continue
-                break
-
-            done, _ = await asyncio.wait(
-                set(active.keys()),
-                return_when=asyncio.FIRST_COMPLETED,
-            )
-
-            for future in done:
-                stage, task = active.pop(future)
-                budget = stage.detach_budget(task)
-                try:
-                    result = future.result()
-                except Exception:
-                    await stage.release_budget(budget, self.manager)
-                    log_running_tasks(
-                        f"finish task={task.task_id} stage={stage.stage_id}"
-                    )
-                    raise
-
-                if isinstance(result, RetryTaskResult):
-                    if self.LOG_RETRY_TRACE:
-                        print(
-                            "[scheduler-retry] "
-                            f"task={task.task_id} "
-                            f"stage={stage.stage_id} "
-                            f"op_index={result.op_index} "
-                            f"budget={budget} "
-                            f"retain_budget={result.retain_budget} "
-                            f"retry_max_tokens={result.ctx.state.retry_max_tokens} "
-                            f"pin_req_id={result.ctx.state.pin_req_id}"
-                        )
-                    retry_task = Task(
-                        ctx=result.ctx,
-                        stage_index=task.stage_index,
-                        trackers=task.trackers,
-                        op_index=result.op_index,
-                        retry_priority=-(stage.priority_offset + result.op_index),
-                        reserved_budget=budget if result.retain_budget else 0,
-                    )
-                    stages[task.stage_index].enqueue(retry_task)
-                    record_retry(stage.stage_id)
-                    if not result.retain_budget:
-                        await stage.release_budget(budget, self.manager)
-                    log_running_tasks(
-                        f"retry task={task.task_id} stage={stage.stage_id} "
-                        f"retain_budget={result.retain_budget}"
-                    )
-                    await rebalance_stage_capacity()
-                    continue
-
-                if result is None:
-                    await stage.release_budget(budget, self.manager)
-                    log_running_tasks(
-                        f"finish task={task.task_id} stage={stage.stage_id}"
-                    )
-                    await rebalance_stage_capacity()
-                    await finalize_task(task)
-                    continue
-
-                next_stage_index = task.stage_index + 1
-                if stage.fanout_op is not None:
-                    child_ctxs = stage.fanout_op(result) or []
-                    record_output(stage.stage_id, len(child_ctxs))
-
-                    if not child_ctxs:
-                        if task.ctx.state.pin_req_id is not None:
-                            await task.ctx.state.coordinator.unpin(
-                                task.ctx.state.raw_request,
-                                task.ctx.state.pin_req_id,
+                if not active:
+                    if has_pending_work():
+                        forced = await force_launch_blocked_tasks()
+                        if not forced:
+                            raise RuntimeError(
+                                "No runnable tasks remain, but stage queues are not empty. "
+                                f"Blocked stage details: {blocked_stage_details()}"
                             )
-                            task.ctx.state.pin_req_id = None
+                        continue
+                    break
+
+                done, _ = await asyncio.wait(
+                    set(active.keys()),
+                    return_when=asyncio.FIRST_COMPLETED,
+                )
+
+                for future in done:
+                    stage, task = active.pop(future)
+                    budget = stage.detach_budget(task)
+                    try:
+                        result = future.result()
+                    except Exception:
+                        metrics.finished(stage, task, "failed")
+                        await stage.release_budget(budget, self.manager)
+                        log_running_tasks(
+                            f"finish task={task.task_id} stage={stage.stage_id}"
+                        )
+                        raise
+
+                    if isinstance(result, RetryTaskResult):
+                        metrics.finished(stage, task, "retries")
+                        if self.LOG_RETRY_TRACE:
+                            print(
+                                "[scheduler-retry] "
+                                f"task={task.task_id} "
+                                f"stage={stage.stage_id} "
+                                f"op_index={result.op_index} "
+                                f"budget={budget} "
+                                f"retain_budget={result.retain_budget} "
+                                f"retry_max_tokens={result.ctx.state.retry_max_tokens} "
+                                f"pin_req_id={result.ctx.state.pin_req_id}"
+                            )
+                        retry_task = Task(
+                            ctx=result.ctx,
+                            stage_index=task.stage_index,
+                            trackers=task.trackers,
+                            op_index=result.op_index,
+                            retry_priority=-(stage.priority_offset + result.op_index),
+                            reserved_budget=budget if result.retain_budget else 0,
+                        )
+                        stages[task.stage_index].enqueue(retry_task)
+                        metrics.enqueued(stage, retry_task)
+                        record_retry(stage.stage_id)
+                        if not result.retain_budget:
+                            await stage.release_budget(budget, self.manager)
+                        log_running_tasks(
+                            f"retry task={task.task_id} stage={stage.stage_id} "
+                            f"retain_budget={result.retain_budget}"
+                        )
+                        await rebalance_stage_capacity()
+                        continue
+
+                    metrics.finished(stage, task, "completed")
+                    if result is None:
                         await stage.release_budget(budget, self.manager)
                         log_running_tasks(
                             f"finish task={task.task_id} stage={stage.stage_id}"
@@ -454,70 +455,98 @@ class AsyncPipelineExecutor:
                         await finalize_task(task)
                         continue
 
-                    deferred_release = False
-                    trackers = task.trackers
-                    if task.ctx.state.pin_req_id is not None:
-                        add_deferred_parent(stage.stage_id, budget)
-                        if self.LOG_DEFERRAL_TRACE:
-                            print(
-                                "[scheduler] "
-                                f"defer-release task={task.task_id} "
-                                f"stage={stage.stage_id} "
-                                f"children={len(child_ctxs)} "
-                                f"budget={budget} "
-                                f"pin_req_id={task.ctx.state.pin_req_id}"
+                    next_stage_index = task.stage_index + 1
+                    if stage.fanout_op is not None:
+                        child_ctxs = stage.fanout_op(result) or []
+                        record_output(stage.stage_id, len(child_ctxs))
+
+                        if not child_ctxs:
+                            if task.ctx.state.pin_req_id is not None:
+                                await task.ctx.state.coordinator.unpin(
+                                    task.ctx.state.raw_request,
+                                    task.ctx.state.pin_req_id,
+                                )
+                                task.ctx.state.pin_req_id = None
+                            await stage.release_budget(budget, self.manager)
+                            log_running_tasks(
+                                f"finish task={task.task_id} stage={stage.stage_id}"
                             )
-                        trackers = trackers + (
-                            JoinTracker(
-                                task.ctx,
-                                len(child_ctxs),
-                                manager=self.manager,
-                                stage_id=stage.stage_id,
-                                reserved_budget=budget,
-                                on_release=release_deferred_parent,
-                            ),
+                            await rebalance_stage_capacity()
+                            await finalize_task(task)
+                            continue
+
+                        deferred_release = False
+                        trackers = task.trackers
+                        if task.ctx.state.pin_req_id is not None:
+                            add_deferred_parent(stage.stage_id, budget)
+                            if self.LOG_DEFERRAL_TRACE:
+                                print(
+                                    "[scheduler] "
+                                    f"defer-release task={task.task_id} "
+                                    f"stage={stage.stage_id} "
+                                    f"children={len(child_ctxs)} "
+                                    f"budget={budget} "
+                                    f"pin_req_id={task.ctx.state.pin_req_id}"
+                                )
+                            trackers = trackers + (
+                                JoinTracker(
+                                    task.ctx,
+                                    len(child_ctxs),
+                                    manager=self.manager,
+                                    stage_id=stage.stage_id,
+                                    reserved_budget=budget,
+                                    on_release=release_deferred_parent,
+                                ),
+                            )
+                            deferred_release = True
+
+                        for child_ctx in child_ctxs:
+                            child_task = Task(
+                                ctx=child_ctx,
+                                stage_index=next_stage_index,
+                                trackers=trackers,
+                            )
+                            if next_stage_index >= len(stages):
+                                out.append(child_ctx)
+                                await finalize_task(child_task)
+                            else:
+                                stages[next_stage_index].enqueue(child_task)
+                                metrics.enqueued(stages[next_stage_index], child_task)
+
+                        if not deferred_release:
+                            await stage.release_budget(budget, self.manager)
+
+                        log_running_tasks(
+                            f"finish task={task.task_id} stage={stage.stage_id} "
+                            f"deferred_release={deferred_release}"
                         )
-                        deferred_release = True
+                        await rebalance_stage_capacity()
+                        continue
 
-                    for child_ctx in child_ctxs:
-                        child_task = Task(
-                            ctx=child_ctx,
-                            stage_index=next_stage_index,
-                            trackers=trackers,
-                        )
-                        if next_stage_index >= len(stages):
-                            out.append(child_ctx)
-                            await finalize_task(child_task)
-                        else:
-                            stages[next_stage_index].enqueue(child_task)
+                    record_output(stage.stage_id, 1)
+                    next_task = Task(
+                        ctx=result,
+                        stage_index=next_stage_index,
+                        trackers=task.trackers,
+                    )
+                    if next_stage_index >= len(stages):
+                        out.append(result)
+                        await finalize_task(next_task)
+                    else:
+                        stages[next_stage_index].enqueue(next_task)
+                        metrics.enqueued(stages[next_stage_index], next_task)
 
-                    if not deferred_release:
-                        await stage.release_budget(budget, self.manager)
-
+                    await stage.release_budget(budget, self.manager)
                     log_running_tasks(
-                        f"finish task={task.task_id} stage={stage.stage_id} "
-                        f"deferred_release={deferred_release}"
+                        f"finish task={task.task_id} stage={stage.stage_id}"
                     )
                     await rebalance_stage_capacity()
-                    continue
 
-                record_output(stage.stage_id, 1)
-                next_task = Task(
-                    ctx=result,
-                    stage_index=next_stage_index,
-                    trackers=task.trackers,
-                )
-                if next_stage_index >= len(stages):
-                    out.append(result)
-                    await finalize_task(next_task)
-                else:
-                    stages[next_stage_index].enqueue(next_task)
-
-                await stage.release_budget(budget, self.manager)
-                log_running_tasks(
-                    f"finish task={task.task_id} stage={stage.stage_id}"
-                )
-                await rebalance_stage_capacity()
+        finally:
+            for future in active:
+                future.cancel()
+            if active:
+                await asyncio.gather(*active, return_exceptions=True)
 
         return out, stage_stat
 

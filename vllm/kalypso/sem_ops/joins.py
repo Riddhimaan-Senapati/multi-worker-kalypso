@@ -44,7 +44,7 @@ class CartesianProduct(BaseOp):
                     pin_req_id=None,
                     coordinator=ctx.state.coordinator,
                     idx=ctx.state.idx,
-                    affinity_key=ctx.state.affinity_key,
+                    root_task_id=ctx.state.root_task_id,
                 ),
                 )
             out.append(new_ctx)
@@ -160,7 +160,7 @@ class IndexedCartesianProduct(BaseOp):
                     coordinator=ctx.state.coordinator,
                     helper_score=score,
                     idx=ctx.state.idx,
-                    affinity_key=ctx.state.affinity_key,
+                    root_task_id=ctx.state.root_task_id,
                 ),
             )
             out.append(new_ctx)

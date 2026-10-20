@@ -69,7 +69,7 @@ class SemClassify(BaseOp):
                 max_tokens=1,
                 pin=self.pin,
                 priority=priority,
-                affinity_key=ctx.state.affinity_key,
+                affinity_key=ctx.state.root_task_id,
         )
 
         output = await ctx.state.coordinator.execute(
@@ -78,7 +78,7 @@ class SemClassify(BaseOp):
                 max_tokens=self.max_tokens,
                 pin=False,
                 priority=priority,
-                affinity_key=ctx.state.affinity_key,
+                affinity_key=ctx.state.root_task_id,
         )
         group_output = (output.text or "").strip().lower()
         group = ""

@@ -3,12 +3,11 @@ import os
 import threading
 import time
 from contextlib import contextmanager
+from pathlib import Path
 
 import requests
-
 import scenarios
 from cli_utils import dataset_path, parse_query_args
-
 
 DEFAULT_MEDEC_CSV = dataset_path(
     "MEDEC-TrainingSet-1000.csv",
@@ -63,7 +62,9 @@ def _check_cascade_server(api_base: str):
         response = requests.get(models_url, timeout=10)
         response.raise_for_status()
     except requests.RequestException as exc:
-        raise RuntimeError(f"Cascade vLLM server is not reachable at {models_url}") from exc
+        raise RuntimeError(
+            f"Cascade vLLM server is not reachable at {models_url}"
+        ) from exc
 
 
 class SemanticQueryBuilder:
@@ -89,22 +90,24 @@ class SemanticQueryBuilder:
             "max_tokens": max_tokens,
         }
         if cascade:
-            args.update({
-                "cascade": True,
-                "cascade_model": cascade_model or DEFAULT_CASCADE_MODEL,
-                "cascade_api_base": cascade_api_base or DEFAULT_CASCADE_API_BASE,
-                "cascade_max_tokens": cascade_max_tokens,
-                "cascade_low_threshold": (
-                    cascade_low_threshold
-                    if cascade_low_threshold is not None
-                    else DEFAULT_CASCADE_LOW_THRESHOLD
-                ),
-                "cascade_high_threshold": (
-                    cascade_high_threshold
-                    if cascade_high_threshold is not None
-                    else DEFAULT_CASCADE_HIGH_THRESHOLD
-                ),
-            })
+            args.update(
+                {
+                    "cascade": True,
+                    "cascade_model": cascade_model or DEFAULT_CASCADE_MODEL,
+                    "cascade_api_base": cascade_api_base or DEFAULT_CASCADE_API_BASE,
+                    "cascade_max_tokens": cascade_max_tokens,
+                    "cascade_low_threshold": (
+                        cascade_low_threshold
+                        if cascade_low_threshold is not None
+                        else DEFAULT_CASCADE_LOW_THRESHOLD
+                    ),
+                    "cascade_high_threshold": (
+                        cascade_high_threshold
+                        if cascade_high_threshold is not None
+                        else DEFAULT_CASCADE_HIGH_THRESHOLD
+                    ),
+                }
+            )
 
         self.plan.append(
             {
@@ -147,7 +150,12 @@ class SemanticQueryBuilder:
             )
         elapsed = time.perf_counter() - start
 
-        response.raise_for_status()
+        try:
+            response.raise_for_status()
+        except requests.HTTPError:
+            print("Server error response:")
+            print(response.text)
+            raise
         print(f"Request latency: {elapsed:.3f} seconds")
         return response.json(), elapsed
 
@@ -169,6 +177,8 @@ if __name__ == "__main__":
     )
 
     result, latency = query.execute(endpoint)
+    if result_path := os.environ.get("KALYPSO_RESULT_PATH"):
+        Path(result_path).write_text(json.dumps(result, indent=2), encoding="utf-8")
 
     print("\nResponse Summary:")
     print(json.dumps(_response_summary(result), indent=2))

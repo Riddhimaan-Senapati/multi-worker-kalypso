@@ -21,6 +21,11 @@ class Task:
     reserved_budget: int = 0
     task_id: int = field(default_factory=lambda: next(_TASK_IDS))
 
+    @property
+    def root_task_id(self) -> int:
+        """Routing lineage retained across scheduler task replacements."""
+        return self.ctx.state.root_task_id
+
 
 class Stage:
     def __init__(

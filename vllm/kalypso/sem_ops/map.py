@@ -92,7 +92,7 @@ class SemMap(BaseOp):
             max_tokens=max_tokens,
             pin=self.pin,
             priority=priority,
-            affinity_key=ctx.state.affinity_key,
+            affinity_key=ctx.state.root_task_id,
             input_tokens=input_token_len,
         )
         

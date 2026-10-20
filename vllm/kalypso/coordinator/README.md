@@ -11,8 +11,14 @@ Select a multi-worker policy with `--kalypso-coordinator` and `--workers`:
 Equal keys always select the same worker within the coordinator's process,
 including concurrent requests and retries. Keys must be hashable. Requests
 without a key use round robin; keyed requests do not advance that rotation.
-Semantic operators already pass the query-scoped row affinity key, so successive
-operations on a row reuse its worker.
+Semantic operators pass `ExecutionState.root_task_id` as the affinity key.
+Each input context receives a unique integer root ID. Operations, retries,
+stage transitions and join children retain it, so a root task's inference calls
+reuse its worker. Scheduler `Task.task_id` remains a separate ID for each task
+instance; `Task.root_task_id` exposes its context's lineage. Join children inherit
+the left input's root; a reduction combining inputs creates a new root context.
+Root IDs are process-local and new queries create new roots, even for identical
+data. They do not guarantee cache placement across separate queries.
 
 The policy stores no per-key assignments or request history: auxiliary routing
 space is O(1). The base coordinator still stores O(worker_count) worker references.
@@ -24,3 +30,12 @@ requires virtual pinning.
 The default `round_robin` policy cycles through workers for every request.
 `cost_aware` tracks outstanding work and previous affinity assignments to balance
 estimated cost, and can move an affinity key to another worker under load.
+
+In benchmark results, `cache_hit_rate.png` measures actual prefix reuse (higher
+is better). `latency.png` measures server query latency and
+`runtime_comparison.png` includes client startup (lower is better for both).
+`engine_load.png` helps check workload balance. A root ID alone does not promise
+better performance: the previous query-scoped row key also grouped descendants.
+Strict same-worker placement is provided by `affinity_hash`; `cost_aware` may
+migrate roots and `round_robin` ignores affinity. Current reports do not directly
+measure per-root placement consistency.

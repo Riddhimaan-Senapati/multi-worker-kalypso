@@ -92,6 +92,8 @@ class SemMap(BaseOp):
             max_tokens=max_tokens,
             pin=self.pin,
             priority=priority,
+            affinity_key=ctx.state.affinity_key,
+            input_tokens=input_token_len,
         )
         
         if output.finish_reason == "length" and max_tokens < SemMap.MAX_TOKEN_LIMIT:

@@ -17,7 +17,8 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 set -- ${serve_args[@]+"${serve_args[@]}"}
-source .venv/bin/activate
+# Container images install vLLM system-wide, so the venv is optional.
+if [ -f .venv/bin/activate ]; then source .venv/bin/activate; fi
 
 export VLLM_TARGET_DEVICE=cpu
 export VLLM_ENABLE_V1_MULTIPROCESSING=0
@@ -37,6 +38,6 @@ exec vllm serve "${MODEL:-Qwen/Qwen2.5-0.5B-Instruct}" \
     --swap-space 0 \
     --enforce-eager \
     --enable-prefix-caching \
-    --host 127.0.0.1 \
+    --host "${SERVER_HOST:-127.0.0.1}" \
     --port "${PORT:-8000}" \
     "$@"

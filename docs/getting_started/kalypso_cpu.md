@@ -114,3 +114,97 @@ curl --fail-with-body http://127.0.0.1:8000/v1/semantic/query \
       ]
     }'
 ```
+
+## Run benchmarks in Docker
+
+You need Docker Desktop on a macOS arm64 laptop, or on Windows amd64
+through WSL2. No GPU or CUDA is needed.
+
+### Build
+
+```bash
+tools/docker_benchmarks.sh build
+```
+
+The first build compiles the CPU wheel and downloads the model weights.
+The Qwen/Qwen2.5-0.5B-Instruct weights are baked into the image at about
+1 GB, so benchmark runs need no network access.
+
+Compile memory is the resource that runs out. Docker Desktop gives its
+virtual machine about half of the host's RAM, and each parallel compile
+job peaks near 1 GiB. The runner sizes parallelism from that budget.
+
+| Host RAM | Docker VM (default) | Build jobs |
+|---|---|---|
+| 8 GB | ~4 GB | 2 |
+| 16 GB | ~8 GB | 4 |
+| 32 GB | ~16 GB | 8 (capped) |
+
+This is where it is needed. On 8 GB machines, such as an 8 GB MacBook
+with the default 50% allocation, more than 2 jobs exhaust the VM and the
+compilers are killed mid build. Later builds reuse Docker layer and
+compiler caches, so they are much faster. If a build still dies with
+"cannot allocate memory" or "Killed signal terminated program
+cc1plus", lower `MAX_JOBS` further, or raise the Docker Desktop memory
+limit under Settings > Resources.
+
+### Serve
+
+```bash
+tools/docker_benchmarks.sh serve
+```
+
+This starts a detached container, waits for `/health` to answer, and maps
+host port 8000 to the container. Set `PORT` to use another host port.
+
+### Cluster
+
+```bash
+tools/docker_benchmarks.sh serve --cluster
+tools/docker_benchmarks.sh serve --cluster 2
+```
+
+`--cluster` starts one leader container plus N worker containers through
+Docker Compose. The leader receives requests on host port 8000 and routes
+them round-robin to the workers. `bench` and `stop` work the same as with
+the single container.
+
+Each engine needs about 2.5 GB of Docker VM memory. Leader plus one
+worker fits the default VM of a 16 GB host. Leader plus two workers needs
+about 7.5 GB, so raise the Docker Desktop memory limit first on smaller
+machines. Two cluster limitations to know. Avoid `--served-model-name` in
+cluster mode; the leader's local worker rejects the alias. And prefix
+cache reuse across operators is not yet worker-aware, so the cluster is
+functionally correct but does not yet deliver the KV-reuse speedup.
+
+### Bench
+
+```bash
+tools/docker_benchmarks.sh bench medec
+tools/docker_benchmarks.sh bench medec --full
+tools/docker_benchmarks.sh bench contract-nli --full
+tools/docker_benchmarks.sh bench biodex --full
+tools/docker_benchmarks.sh bench fever --full
+```
+
+A bench command without `--full` runs the 10-record sample for one of the
+four datasets, medec, contract-nli, biodex, or fever. With `--full` it
+runs the whole vendored dataset. Full sizes differ per dataset. The medec
+and fever datasets hold 1000 rows each, contract-nli holds 607 contracts,
+and biodex holds 11,271 reactions.
+
+CPU runtimes for full datasets land in the tens of minutes to hours. For
+reference, the medec sample took about 25 seconds and the contract-nli
+sample about 10 minutes on an M5 laptop at 8192 context.
+
+### Stop
+
+```bash
+tools/docker_benchmarks.sh stop
+```
+
+Two limitations apply. First, biodex full runs and every fever run
+additionally need the ICP vector service, which the Docker path here does
+not start. Its entry point is `../../vllm/kalypso/icp/vector_service.py`.
+Second, the first `--full` run extracts each dataset zip under `data/full`.
+Extracted files are git-ignored; only the zips are committed.

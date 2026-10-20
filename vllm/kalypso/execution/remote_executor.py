@@ -45,7 +45,7 @@ class RemoteExecutor(VLLMExecutor):
         self._client = (
             client
             if client is not None
-            else httpx.AsyncClient(timeout=httpx.Timeout(None, connect=10.0))
+            else httpx.AsyncClient(timeout=httpx.Timeout(None, connect=120.0))
         )
 
     async def _complete(

@@ -45,10 +45,15 @@ class TestPrepareFeverData(unittest.TestCase):
         self.assertEqual(
             got,
             [
-                "Arthur's Magazine | It was a literary periodical.",
-                "Dolphins | Not preferred prey. Second line. Tab.",
+                "0\tArthur's Magazine | It was a literary periodical.",
+                "1\tDolphins | Not preferred prey. Second line. Tab.",
             ],
         )
+
+    def test_pid_column_matches_line_index(self):
+        # ColBERT's loader asserts int(pid) == line_idx.
+        got = run(Path(self.tmp.name), Path(self.tmp.name) / "wiki-pages.jsonl")
+        self.assertEqual([row.split("\t")[0] for row in got], ["0", "1"])
 
     def test_zip_shards_are_read_and_empty_articles_are_skipped(self):
         got = run(Path(self.tmp.name), Path(self.tmp.name) / "wiki.zip")
@@ -60,12 +65,12 @@ class TestPrepareFeverData(unittest.TestCase):
             Path(self.tmp.name), Path(self.tmp.name) / "wiki-pages.jsonl",
             "--no-title", "--limit", "1",
         )
-        self.assertEqual(got, ["It was a literary periodical."])
+        self.assertEqual(got, ["0\tIt was a literary periodical."])
 
     def test_invalid_utf8_bytes_do_not_abort_the_shard(self):
         # Some FEVER shards carry Latin-1 bytes; they must not stop the run.
         row = b'{"id": "Degree", "text": "It is 45\xb0 north.", "lines": ""}\n'
-        expected = ["Degree | It is 45\ufffd north."]
+        expected = ["0\tDegree | It is 45\ufffd north."]
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "latin1.jsonl"
             source.write_bytes(row)
@@ -91,7 +96,7 @@ class TestPrepareFeverData(unittest.TestCase):
             )
             self.assertEqual(
                 (Path(tmp) / "out.tsv").read_text().splitlines(),
-                ["Good | Kept.", "Also good | Kept too."],
+                ["0\tGood | Kept.", "1\tAlso good | Kept too."],
             )
             self.assertIn("skipped 2 malformed lines", done.stdout)
 

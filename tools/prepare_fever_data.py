@@ -7,8 +7,10 @@ Input formats accepted:
   - a directory of wiki-*.jsonl shards
   - a single .jsonl file
 
-Each article becomes one collection row: "<title> | <abstract text>".
-Row order is emitted in file order, which fixes the searcher's pid order.
+Each article becomes one collection row, tab-separated as
+"<pid>\t<title> | <abstract text>". ColBERT's collection loader asserts
+that the pid equals the zero-based row index, so skipped rows never leave
+a gap.
 
 The output is the --colbert-collection that tools/serve_fever_icp.sh
 passes to the ColBERT ICP service, and the collection that
@@ -78,8 +80,9 @@ def main():
             text = article_text(row)
             if not text:
                 continue
-            line = text if args.no_title else f"{row.get('id', '')} | {text}"
-            out.write(line.replace("\n", " ").replace("\t", " ").rstrip() + "\n")
+            body = text if args.no_title else f"{row.get('id', '')} | {text}"
+            body = body.replace("\n", " ").replace("\t", " ").rstrip()
+            out.write(f"{written}\t{body}\n")
             written += 1
             if args.limit and written >= args.limit:
                 break

@@ -19,7 +19,12 @@ def main():
     args = parser.parse_args()
 
     with Run().context(RunConfig(experiment=args.experiment, root=args.root)):
-        indexer = Indexer(checkpoint=args.checkpoint, config=ColBERTConfig())
+        indexer = Indexer(
+            checkpoint=args.checkpoint,
+            # Run in-process. ColBERT's launcher blocks forever on its result
+            # queue when a worker dies, which hides the worker's traceback.
+            config=ColBERTConfig(avoid_fork_if_possible=True),
+        )
         indexer.index(name=args.index_name, collection=args.collection)
     print(f"index built at {args.root}/{args.experiment}/indexes/{args.index_name}")
 

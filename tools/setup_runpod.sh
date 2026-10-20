@@ -1,6 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Image builds install/validate the fork without requiring a visible GPU.
+check_gpu=1
+if [[ "${1:-}" == --skip-gpu-check ]]; then
+    check_gpu=0
+    shift
+fi
+if (( $# )); then
+    echo "Usage: $0 [--skip-gpu-check]" >&2
+    exit 2
+fi
+
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
@@ -31,21 +42,28 @@ VLLM_PRECOMPILED_WHEEL_LOCATION="$wheel" \
 python -m pip install -e . --no-build-isolation --no-deps
 
 python -m pip check
-python - <<'PY'
+KALYPSO_CHECK_GPU="$check_gpu" python - <<'PY'
+import os
 from pathlib import Path
 import torch
 import vllm
-import vllm._C
-import vllm.entrypoints.openai.api_server
 
 assert Path(vllm.__file__).resolve().parent == Path.cwd() / 'vllm'
 print('Torch:', torch.__version__, '| CUDA:', torch.version.cuda)
 print('Kalypso:', vllm.__file__)
-print('CUDA extensions and API server imports: OK')
-if torch.cuda.is_available():
+# Importing CUDA extensions can require the host NVIDIA driver (libcuda),
+# which is only mounted when the container runs with GPUs.
+assert list((Path.cwd() / 'vllm').glob('_C*.so')), 'Missing CUDA extension'
+if os.environ["KALYPSO_CHECK_GPU"] == "1":
+    import vllm._C
+    import vllm.entrypoints.openai.api_server
+
+    print('CUDA extensions and API server imports: OK')
+    if not torch.cuda.is_available():
+        raise SystemExit('No visible GPU. Check the Pod GPU allocation.')
     print('GPU:', torch.cuda.get_device_name(0))
 else:
-    raise SystemExit('No visible GPU. Check the Pod GPU allocation.')
+    print('Local fork and CUDA extension files: OK (GPU imports deferred)')
 PY
 
 echo 'Ready: bash tools/serve_gpu.sh --gpu-memory-utilization 0.7'

@@ -1,0 +1,85 @@
+{
+  "args": {
+    "configs": [
+      "C0",
+      "C1",
+      "C2",
+      "C3"
+    ],
+    "repeats": 1,
+    "source": "sample",
+    "contracts": null,
+    "hypotheses": null,
+    "max_contract_tokens": 7000,
+    "threads": 3,
+    "max_model_len": 8192,
+    "startup_timeout": 600,
+    "run_timeout": 7200,
+    "cooldown": 5,
+    "output_dir": "/Users/vinicius/Documents/seminar_system_ml/group_project/multi-worker-kalypso/results/contract-nli-mac"
+  },
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "data": {
+    "source": "sample",
+    "contract_dir": "/Users/vinicius/Documents/seminar_system_ml/group_project/multi-worker-kalypso/results/contract-nli-mac/20261019T211224/data/contracts",
+    "hypothesis_dir": "/Users/vinicius/Documents/seminar_system_ml/group_project/multi-worker-kalypso/results/contract-nli-mac/20261019T211224/data/hypotheses",
+    "contracts": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10"
+    ],
+    "hypotheses": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10"
+    ],
+    "skipped_over_token_limit": []
+  },
+  "configs": {
+    "C0": [
+      "C0_single",
+      null,
+      0
+    ],
+    "C1": [
+      "C1_round_robin_1w",
+      "round_robin",
+      1
+    ],
+    "C2": [
+      "C2_affinity_hash_1w",
+      "affinity_hash",
+      1
+    ],
+    "C3": [
+      "C3_cost_aware_1w",
+      "cost_aware",
+      1
+    ]
+  },
+  "machine": {
+    "platform": "macOS-26.5.1-arm64-arm-64bit",
+    "cpu": "Apple A18 Pro",
+    "cpu_count": 6,
+    "memory_bytes": 8589934592,
+    "python": "3.12.14",
+    "git_revision": "167d69a503fe5fa32f0654273479160fe0936ff0",
+    "git_branch": "diego/contract-nli-bench",
+    "git_dirty": false
+  },
+  "started": "2026-10-19T21:12:28"
+}

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
-"""Run with .venv/bin/python tools/run_and_report_benchmarks.py [--cpu|--model-fast] [--one-gpu].
+"""Run with .venv/bin/python tools/run_and_report_benchmarks.py [--model-fast].
 
---one-gpu places the worker and leader on GPU 1 with 0.5 memory utilization each.
+Automatically use up to two visible CUDA GPUs, sharing one if necessary,
+or use the CPU when no CUDA GPUs are available.
 """
 
 import json
@@ -32,8 +33,6 @@ HOST = "127.0.0.1"
 ICP_PORT = 8000
 WORKER_PORT = 8001
 LEADER_PORT = 8002
-WORKER_GPU = "1"
-LEADER_GPU = "0"
 
 DEFAULT_MODEL = {
     "model": "Qwen/Qwen2.5-7B-Instruct",
@@ -219,22 +218,41 @@ def report(output, runtimes, model):
     fig.savefig(output / "runtime_comparison.svg")
 
 
-def main():
-    cpu = "--cpu" in sys.argv
-    one_gpu = "--one-gpu" in sys.argv and not cpu
-    if cpu:
-        model = CPU_MODEL
-    else:
-        model = FAST_MODEL if "--model-fast" in sys.argv else DEFAULT_MODEL
-    if one_gpu:
+def select_runtime():
+    import torch
+
+    count = torch.cuda.device_count() if torch.cuda.is_available() else 0
+    if not count:
+        return CPU_MODEL.copy(), "", ""
+
+    # Child processes need the original device IDs, not PyTorch's remapped IDs.
+    visible = os.environ.get("CUDA_VISIBLE_DEVICES")
+    devices = (
+        [device.strip() for device in visible.split(",")][:count]
+        if visible is not None
+        else [str(index) for index in range(count)]
+    )
+    model = (FAST_MODEL if "--model-fast" in sys.argv else DEFAULT_MODEL).copy()
+    if count == 1:
         model = {**model, "gpu_memory_utilization": 0.5}
-    worker_gpu = "" if cpu else "1" if one_gpu else WORKER_GPU
-    leader_gpu = "" if cpu else "1" if one_gpu else LEADER_GPU
+    return model, devices[min(count, 2) - 1], devices[0]
+
+
+def main():
+    model, worker_gpu, leader_gpu = select_runtime()
+    cpu = not leader_gpu
     output = (
         OUTPUT_ROOT / datetime.now().strftime("result-%Y_%m_%d_%H_%M_%S")
     ).resolve()
     output.mkdir()
     print(f"Results: {output}\nModel: {model['model']}", flush=True)
+    device_info = (
+        "CPU"
+        if cpu
+        else f"CUDA: worker={worker_gpu}, leader={leader_gpu} "
+        f"(memory utilization per server: {model['gpu_memory_utilization']})"
+    )
+    print(f"Devices: {device_info}", flush=True)
 
     serve_script = "tools/serve_cpu.sh" if cpu else "tools/serve_gpu.sh"
     serve_command = ["bash", serve_script, "--host", HOST]

@@ -18,11 +18,17 @@ def main():
     parser.add_argument("--checkpoint", default="colbert-ir/colbertv2.0")
     args = parser.parse_args()
 
-    with Run().context(RunConfig(experiment=args.experiment, root=args.root)):
-        indexer = Indexer(
-            checkpoint=args.checkpoint,
+    with Run().context(
+        RunConfig(
+            experiment=args.experiment,
+            root=args.root,
             # Run in-process. ColBERT's launcher blocks forever on its result
             # queue when a worker dies, which hides the worker's traceback.
+            avoid_fork_if_possible=True,
+        )
+    ):
+        indexer = Indexer(
+            checkpoint=args.checkpoint,
             config=ColBERTConfig(avoid_fork_if_possible=True),
         )
         indexer.index(name=args.index_name, collection=args.collection)

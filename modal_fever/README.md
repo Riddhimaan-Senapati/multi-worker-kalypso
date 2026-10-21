@@ -1,12 +1,14 @@
 # FEVER benchmark on Modal
 
 The same FEVER benchmark as the RunPod pod path, run in one Modal
-container. `runpod.py` and `docker/runpod/` are unchanged, and `tools/`
-gains only an opt-in flag in `setup_runpod.sh`; this is an alternative way
-to get the same three services onto three GPUs.
+container. `runpod.py` and `tools/` are unchanged, and the pod remains the
+reference implementation. This harness only changes how the code gets onto
+the machine.
 
-Use it when a suitable pod cannot be placed, or when you want per-second
-billing and a volume that outlives the machine.
+It follows the upload convention from PR #25. One dependency image holds the
+CUDA and vLLM stack. Every run uploads the working tree, including
+uncommitted edits, to that image and executes it there. A source edit costs
+an upload, not a 9 GB image rebuild.
 
 ## How it maps onto the pod layout
 
@@ -21,14 +23,20 @@ over directly:
 | 1 | worker vLLM engine (`cluster_1w` only) | `runpod.py` sets `CUDA_VISIBLE_DEVICES=1` |
 | 2 | cascade model and the ColBERT service | both started with `CUDA_VISIBLE_DEVICES=2` |
 
-The cascade and ColBERT share GPU 2. On a 48 GB card the cascade at
-`GPU_MEMORY_UTILIZATION=0.28` takes about 13.4 GB, which leaves room for
-the ColBERT searcher.
+The cascade and ColBERT share GPU 2. The default
+`GPU_MEMORY_UTILIZATION=0.45` reserves 21.6 GB of a 48 GB card for
+Qwen2.5-7B in float16, whose weights alone are about 15.2 GB, and leaves the
+rest for the ColBERT searcher.
 
 ## Prerequisites
 
 - The `modal` CLI, authenticated (`modal profile current`).
-- No local GPU. Everything runs remotely.
+- No local GPU and no local Docker. Everything runs remotely.
+- The dependency image `viniciuscsreis/kalypso-runpod:modal-base` must be
+  published. It is built from `docker/Dockerfile.waiting_http_server`, which
+  also bakes the upload server at `/opt/kalypso/upload_server.py`. Editing
+  `docker/upload/server.py` therefore needs a new image, not just a new
+  upload.
 - `HF_TOKEN` in the shell only if you want the gated Llama cascade.
 
 ## Quick start
@@ -45,11 +53,31 @@ modal run --detach modal_fever/fever_benchmark.py --action full
 `--detach` keeps the run alive if the local client disconnects. Follow the
 logs with `modal app logs kalypso-fever`.
 
+## How a run reaches the container
+
+1. The local entrypoint packs the working tree into `project.tar.gz`. The
+   packer uses `git ls-files`, so ignored files stay out and uncommitted
+   edits stay in.
+2. `modal_fever/fever_benchmark.py` mounts that archive and
+   `tools/upload_project.py` into the container.
+3. The container starts the image's HTTP server on port 8080, then the
+   uploader POSTs the archive to it.
+4. The server extracts the project under `/tmp/kalypso-projects/` and runs
+   `container_startup.sh`, which installs the checkout with
+   `tools/setup_runpod.sh` and then calls `modal_fever/run_action.py` with
+   the action as argv.
+5. The uploader streams the log back; the owner function writes
+   `console.log`, `run.json`, and, after a volume commit,
+   `completion.json`.
+
+No source is baked into the image. Only a dependency change, such as a new
+package in `requirements/`, needs a new image.
+
 ## Actions
 
 | Action | What it does | Rough cost |
 | --- | --- | --- |
-| `probe` | One GPU for minutes. Runs `tools/setup_runpod.sh`: platform and Python checks, torch/CUDA, the editable install, `pip check`, the vLLM import, and a visible-GPU assertion. | cents |
+| `probe` | One GPU for minutes. Checks CUDA, the visible device count, the FEVER runtime imports, and whether the index is present. The startup script also runs `tools/setup_runpod.sh`. | cents |
 | `build` | Downloads wiki-pages, converts the corpus, builds the ColBERT index on one GPU. Idempotent, so a rerun resumes the download and keeps the index. | hours on one GPU |
 | `sample` | Starts ColBERT and the cascade, then runs the 10-claim sample through `runpod.py`. | minutes |
 | `full` | Same as `sample` with the vendored 1000-claim set. | varies; uncalibrated |
@@ -69,14 +97,14 @@ modal run --detach modal_fever/fever_benchmark.py --action sample \
 
 `--scenarios` takes a comma-separated list here; the entrypoint converts it
 to the space-separated form `runpod.py` requires. Other flags:
-`--cascade-memory`, `--engine-memory`, `--startup-timeout`.
+`--cascade-memory`, `--engine-memory`, `--startup-timeout`, `--run-id`.
 
 ## What persists
 
-The `kalypso-fever` volume is mounted at `/workspace`:
+The `kalypso-fever` volume is mounted at `/fever`:
 
 ```
-/workspace/
+/fever/
   fever_icp/
     wiki-pages.zip
     collections/wikipedia.tsv
@@ -84,16 +112,30 @@ The `kalypso-fever` volume is mounted at `/workspace`:
     venv/                     # ColBERT's own interpreter and packages
   .cache/huggingface/         # model and ColBERT checkpoint cache
   .cache/vllm/
-  results/                    # runpod-<stamp>/ output, same shape as the pod
+  results/
+    runpod-<stamp>/           # runpod.py output, same shape as the pod
+    modal/<run-id>/
+      console.log
+      server.log
+      run.json
+      completion.json
 ```
 
-The volume is created on first use. `build` and `benchmark` commit it in a
-`finally` block, so a clean failure still keeps the venv and the download.
-A first index build that fails deletes its half-built index before the
-commit, because `tools/build_fever_icp.sh` treats any index directory as
-complete. A run killed by Modal's hard timeout can lose its last writes.
-Volume storage bills at $0.09/GiB/month, so around $9/month for 100 GiB
-while it exists, whether or not a container runs.
+The volume is created on first use. Every action commits it in a `finally`,
+so a clean failure still keeps the venv, the download, and the log. A build
+that raises deletes a first half-built index before the commit. A SIGTERM
+from a disconnected client, or a Modal hard timeout, can leave one behind;
+remove the index directory before rerunning, because
+`tools/build_fever_icp.sh` treats any index directory as complete. A run
+killed by Modal's hard timeout can also lose its last writes.
+
+The volume is mounted at `/fever`, not `/workspace`, because the dependency
+image already has files under `/workspace` and Modal requires an empty
+mount point.
+
+Storage bills at $0.09/GiB/month, so around $9/month for 100 GiB while it
+exists, whether or not a container runs. Delete it with
+`modal volume rm kalypso-fever`.
 
 ## Choosing a GPU
 
@@ -108,8 +150,7 @@ KALYPSO_MODAL_GPU=A100-80GB modal run --detach modal_fever/fever_benchmark.py --
 which is the default. `A100-80GB` is the roomiest option if you want more
 headroom for the cascade on one card. The three-service split needs about
 48 GB per card, so the smaller Modal types (`T4`, `L4`, `A10`) are not
-usable without restructuring; the rest are `L40S`, `A100-40GB`,
-`A100-80GB`, `RTX-PRO-6000`, `H100`, `H200`, `B200`, `B300`.
+usable without restructuring.
 
 Per-GPU list prices, from Modal's pricing page (per second, times 3600):
 
@@ -118,9 +159,6 @@ Per-GPU list prices, from Modal's pricing page (per second, times 3600):
 | L40S | $1.95 | $5.85 |
 | A100 40 GB | $2.10 | $6.30 |
 | A100 80 GB | $2.50 | $7.50 |
-
-CPU and memory bill separately and are small beside those numbers. A run
-bills only while its container is up.
 
 The paper's numbers are A40 numbers. An L40S run measures different
 hardware, so treat its timings as their own baseline rather than as a
@@ -139,7 +177,9 @@ modal run --detach modal_fever/fever_benchmark.py --action sample \
 ```
 
 The entrypoint attaches `HF_TOKEN` as a Modal secret when it is set, so
-the token is never written into the script or the logs.
+the token is never written into the script or the logs. The container
+startup script runs on the upload server, which receives the secret through
+the environment.
 
 ## Notes and gotchas
 
@@ -148,23 +188,28 @@ the token is never written into the script or the logs.
   one-GPU variant would need the engine's `--engine-memory` lowered so the
   cascade fits beside it, and the cascade and ColBERT moved to GPU 0; this
   script does not do that yet.
-- **The image is built once per change.** It derives from
-  `viniciuscsreis/kalypso-runpod:cu129-with-ssh-v2` (9 GB) and runs
-  `tools/setup_runpod.sh` against this checkout, so the install and its
-  checks have one definition. Change `vllm/` and the next run rebuilds that
-  layer.
-- **`KALYPSO_ALLOW_CPU_ONLY=1` skips only the GPU assertion** in
-  `tools/setup_runpod.sh`, which an image build cannot satisfy. The pod
-  default is unchanged, and `probe` runs the same script on a real GPU.
+- **The root `container_startup.sh` is the FEVER entry point here.** The
+  upload server always starts that filename, so the root file forwards to
+  `modal_fever/container_startup.sh`. PR #25's BioDEX path adds its own root
+  `container_startup.sh`, so the two branches collide on this file and need
+  one dispatcher when they merge. This branch does not ship that dispatcher.
+- **`tools/setup_runpod.sh` runs on every action.** It installs the
+  uploaded checkout editable against the image's precompiled wheel and runs
+  its checks. `KALYPSO_ALLOW_CPU_ONLY=1` is not needed here because the
+  container has a GPU.
 - **FEVER ICP stays on 8081.** The cascade stays on 8004. Both match the
   pod conventions, and `runpod.py` health-checks both before every repeat.
-- **Results land on the volume**, at `/workspace/results/runpod-<stamp>/`,
-  so a detached run can be inspected after it exits:
+- **Uploads come from the working tree.** Uncommitted edits and untracked
+  files are included; `.git`, `.venv`, `results`, and model caches are not.
+  Set `KALYPSO_PROJECT_ARCHIVE` to a saved tarball to reuse it; the launcher
+  creates it only when the file is missing.
+- **Results land on the volume**, at `/fever/results/runpod-<stamp>/`, so a
+  detached run can be inspected after it exits:
   `modal volume ls kalypso-fever results`.
 
 ## Status
 
-The harness itself has not completed an end-to-end run on Modal yet. The
-image build, the ColBERT index build on a Modal GPU, and a full sample run
-are all unverified. Run `probe` first, then `build`, then `sample`, and
-treat anything after that as new ground.
+The upload path has not completed an end-to-end FEVER run on Modal yet. The
+dependency image is published, and PR #25's BioDEX path uses the same image
+and upload server. Run `probe` first, then `build`, then `sample`, and treat
+anything after that as new ground.

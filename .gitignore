@@ -241,4 +241,7 @@ ep_kernels_workspace/
 
 vllm/kalypso/data/json
 
+# Downloaded Modal run output
+results/modal
+
 

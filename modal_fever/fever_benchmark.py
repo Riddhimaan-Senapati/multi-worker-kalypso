@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Run the FEVER benchmark on Modal instead of a RunPod pod.
+"""Run the FEVER benchmark on Modal through the shared upload image.
 
-Additive harness: runpod.py, tools/ and docker/runpod/ stay the reference
-implementation and are called, not copied. One Modal container holds the
-pod's layout, because runpod.py drives its engines over 127.0.0.1:
+The dependency image is prebuilt; the working tree is uploaded per run, so a
+source edit does not rebuild a 9 GB image. One container holds the pod's
+layout because runpod.py drives its engines over 127.0.0.1:
 
   GPU 0  leader vLLM engine      (runpod.py)
   GPU 1  worker vLLM engine      (runpod.py, cluster_1w only)
   GPU 2  cascade model + ColBERT service
 
-The kalypso-fever volume at /workspace holds the FEVER root, the Hugging
-Face cache and results/. Modal has no A40; the default is L40S.
+The kalypso-fever volume at /fever holds the FEVER root, the Hugging Face
+cache and results/. Modal has no A40; the default is L40S.
 
   modal run modal_fever/fever_benchmark.py --action probe
   modal run --detach modal_fever/fever_benchmark.py --action build
@@ -20,45 +20,50 @@ Face cache and results/. Modal has no A40; the default is L40S.
 
 import json
 import os
-import shutil
-import signal
+import re
+import secrets
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
+from uuid import uuid4
 
 import modal
 
 REPO_LOCAL = Path(__file__).resolve().parents[1]
-REPO_REMOTE = "/repo"
+
+IMAGE_TAG = "viniciuscsreis/kalypso-runpod:modal-base"
 VOLUME_NAME = "kalypso-fever"
-RESULTS_REMOTE = "/workspace/results"
-FEVER_ROOT = "/workspace/fever_icp"
-
+VOLUME_PATH = "/fever"
+FEVER_ROOT = f"{VOLUME_PATH}/fever_icp"
+RESULTS_ROOT = f"{VOLUME_PATH}/results"
 GPU = os.environ.get("KALYPSO_MODAL_GPU", "L40S")
-BASE_IMAGE = "viniciuscsreis/kalypso-runpod:cu129-with-ssh-v2"
-DEFAULT_CASCADE = "Qwen/Qwen2.5-7B-Instruct"
-DEFAULT_CASCADE_MEMORY = "0.28"
-ICP_PORT = 8081
-CASCADE_PORT = 8004
-SERVICE_GPU = "2"
+RUN_PATTERN = r"\d{8}T\d{6}Z-[0-9a-f]{8}"
 
-# The pod image ships /opt/venv and the precompiled vLLM wheel.
-# tools/setup_runpod.sh installs the checkout editable and checks the
-# imports; it only skips its GPU assertion while building the image.
-image = (
-    modal.Image.from_registry(BASE_IMAGE)
-    .add_local_dir(
-        str(REPO_LOCAL),
-        REPO_REMOTE,
-        copy=True,
-        ignore=[".venv", "results", "**/__pycache__", "**/*.pyc"],
+image = modal.Image.from_registry(IMAGE_TAG).entrypoint([])
+
+# copy=False mounts the snapshot and the upload client at container start.
+# A detached run can outlive this process, so the archive must not live in a
+# TemporaryDirectory that Python deletes on exit.
+if modal.is_local():
+    sys.path.insert(0, str(REPO_LOCAL))
+    from tools.upload_project import create_archive
+
+    configured = os.environ.get("KALYPSO_PROJECT_ARCHIVE")
+    if configured:
+        _archive = Path(configured)
+        if not _archive.is_file():
+            create_archive(REPO_LOCAL, _archive)
+    else:
+        _archive = Path(tempfile.mkdtemp(prefix="kalypso-modal-")) / "project.tar.gz"
+        create_archive(REPO_LOCAL, _archive)
+    image = image.add_local_file(_archive, "/kalypso-upload/project.tar.gz")
+    image = image.add_local_file(
+        REPO_LOCAL / "tools/upload_project.py", "/kalypso-upload/upload_project.py"
     )
-    .run_commands(
-        "cd /repo && KALYPSO_ALLOW_CPU_ONLY=1 bash tools/setup_runpod.sh"
-    )
-)
 
 app = modal.App("kalypso-fever")
 volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
@@ -70,57 +75,162 @@ def _hf_secret():
     return [modal.Secret.from_dict({"HF_TOKEN": token})] if token else []
 
 
-def _fever_env():
-    """The variables runpod.py and the FEVER client read; the image has the rest."""
-    return dict(
-        os.environ,
-        FEVER_ROOT=FEVER_ROOT,
-        FEVER_ICP_ADDRESS="127.0.0.1",
-        FEVER_ICP_PORT=str(ICP_PORT),
-        FEVER_CASCADE_API_BASE=f"http://127.0.0.1:{CASCADE_PORT}/v1",
-    )
+def _write(path, value):
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(value, indent=2))
+    temporary.replace(path)
 
 
-def _stream(command, env):
-    """Run a command from the checkout and mirror its output into the log."""
-    print(f"$ {' '.join(command)}", flush=True)
-    process = subprocess.Popen(
-        command,
-        cwd=REPO_REMOTE,
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        bufsize=1,
-    )
-    for line in process.stdout:
-        print(line.rstrip(), flush=True)
-    if process.wait() != 0:
-        raise RuntimeError(f"failed ({process.returncode}): {' '.join(command)}")
+def _log_tail(path, lines=20):
+    if not path.exists():
+        return ""
+    return "\n".join(path.read_text(errors="replace").splitlines()[-lines:])
 
 
-def _wait_for(label, url, ready, timeout_s, processes):
-    """Poll an endpoint until ready() accepts it, failing fast if a service dies."""
-    deadline = time.monotonic() + timeout_s
+def _wait_for_server(process, log_path, timeout=60):
+    deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        for name, process in processes:
-            if process.poll() is not None:
-                raise RuntimeError(f"{name} exited with {process.returncode}")
+        if process.poll() is not None:
+            raise RuntimeError(
+                "HTTP upload server exited before becoming ready:\n"
+                + _log_tail(log_path)
+            )
         try:
-            with urllib.request.urlopen(url, timeout=5) as response:
-                if ready(json.loads(response.read())):
-                    print(f"{label} ready", flush=True)
+            with urllib.request.urlopen(
+                "http://127.0.0.1:8080/health", timeout=1
+            ) as response:
+                if response.status == 200:
                     return
-        except Exception:  # not up yet
+        except OSError:
             pass
-        time.sleep(3)
-    raise TimeoutError(f"{label} not ready after {timeout_s}s")
+        time.sleep(0.1)
+    raise TimeoutError(
+        "HTTP upload server did not become ready:\n" + _log_tail(log_path)
+    )
 
 
-@app.function(image=image, gpu=GPU, cpu=4, memory=16 * 1024, timeout=20 * 60)
-def probe():
-    """Run the pod's own setup checks against a real GPU."""
-    _stream(["bash", "tools/setup_runpod.sh"], _fever_env())
+def _upload(arguments, output):
+    """Start the image's upload server and stream the uploaded action's log."""
+    env = {
+        **os.environ,
+        "PATH": "/opt/venv/bin:" + os.environ.get("PATH", ""),
+        "PYTHONUNBUFFERED": "1",
+        "KALYPSO_RUNS_DIR": "/tmp/kalypso-projects",
+        "KALYPSO_UPLOAD_TOKEN": secrets.token_hex(32),
+        "KALYPSO_STARTUP_ARGS": json.dumps(arguments),
+        "FEVER_ROOT": FEVER_ROOT,
+        "KALYPSO_RESULTS_DIR": RESULTS_ROOT,
+        "HF_HOME": f"{VOLUME_PATH}/.cache/huggingface",
+        "VLLM_CACHE_ROOT": f"{VOLUME_PATH}/.cache/vllm",
+        "XDG_CACHE_HOME": f"{VOLUME_PATH}/.cache",
+        "NO_PROXY": "localhost,127.0.0.1",
+        "no_proxy": "localhost,127.0.0.1",
+    }
+    command = [
+        "/opt/venv/bin/python",
+        "-u",
+        "/kalypso-upload/upload_project.py",
+        "http://127.0.0.1:8080",
+        "--archive",
+        "/kalypso-upload/project.tar.gz",
+    ]
+    server_log = output / "server.log"
+    with server_log.open("w", encoding="utf-8") as server_output:
+        server = subprocess.Popen(
+            ["/opt/venv/bin/python", "-u", "/opt/kalypso/upload_server.py"],
+            env=env,
+            stdout=server_output,
+            stderr=subprocess.STDOUT,
+        )
+        try:
+            _wait_for_server(server, server_log)
+            with (output / "console.log").open("w", encoding="utf-8") as log:
+                with subprocess.Popen(
+                    command,
+                    env=env,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                ) as process:
+                    for line in process.stdout:
+                        print(line, end="", flush=True)
+                        log.write(line)
+                        log.flush()
+                    returncode = process.wait()
+            if returncode:
+                raise subprocess.CalledProcessError(returncode, command)
+        finally:
+            server.terminate()
+            try:
+                server.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                server.kill()
+            server.wait()
+
+
+def _action(arguments, run_id, action, gpu):
+    """Run one action, preserve its log, then commit and publish completion."""
+    if not re.fullmatch(RUN_PATTERN, run_id):
+        raise ValueError("Invalid run ID")
+    output = Path(RESULTS_ROOT) / "modal" / run_id
+    output.mkdir(parents=True, exist_ok=True)
+    metadata = {
+        "run_id": run_id,
+        "action": action,
+        "image": IMAGE_TAG,
+        "gpu": gpu,
+        "arguments": arguments,
+        "status": "running",
+        "started_at": datetime.now(timezone.utc).isoformat(),
+    }
+    _write(output / "run.json", metadata)
+    print(f"Image: {IMAGE_TAG}\nResults volume: {VOLUME_NAME}/results/modal/{run_id}")
+    print(
+        f"Download: modal volume get {VOLUME_NAME} "
+        f"results/modal/{run_id} ./results/modal",
+        flush=True,
+    )
+    status, error = "completed", None
+    try:
+        _upload(arguments, output)
+    except BaseException as exc:
+        status, error = "failed", str(exc)
+        raise
+    finally:
+        metadata.update(
+            status=status,
+            error=error,
+            finished_at=datetime.now(timezone.utc).isoformat(),
+        )
+        _write(output / "run.json", metadata)
+        volume.commit()
+        # Publish completion only after the run files are on the volume.
+        _write(
+            output / "completion.json",
+            {
+                "run_id": run_id,
+                "status": status,
+                "results_committed": True,
+                "finished_at": metadata["finished_at"],
+            },
+        )
+        volume.commit()
+    return str(output)
+
+
+@app.function(
+    image=image,
+    gpu=GPU,
+    cpu=4,
+    memory=16 * 1024,
+    volumes={VOLUME_PATH: volume},
+    timeout=20 * 60,
+)
+def probe(run_id, gpu):
+    """Check the image, CUDA, and the imports FEVER needs on a real GPU."""
+    return _action(["probe"], run_id, "probe", gpu)
 
 
 @app.function(
@@ -128,24 +238,12 @@ def probe():
     gpu=GPU,
     cpu=8,
     memory=32 * 1024,
-    volumes={"/workspace": volume},
+    volumes={VOLUME_PATH: volume},
     timeout=12 * 60 * 60,
 )
-def build_index():
+def build_index(run_id, gpu):
     """Download FEVER and build the ColBERT index; reruns resume the work."""
-    index = Path(
-        FEVER_ROOT, "indexes/wikipedia/indexes/fever_factool_wikipedia_colbert"
-    )
-    existed = index.exists()
-    try:
-        _stream(["bash", "tools/build_fever_icp.sh"], _fever_env())
-    except BaseException:
-        if not existed and index.exists():
-            # build_fever_icp.sh treats any index directory as complete.
-            shutil.rmtree(index)
-        raise
-    finally:
-        volume.commit()
+    return _action(["build"], run_id, "build", gpu)
 
 
 @app.function(
@@ -153,91 +251,12 @@ def build_index():
     gpu=f"{GPU}:3",
     cpu=16,
     memory=64 * 1024,
-    volumes={"/workspace": volume},
-    timeout=6 * 60 * 60,
+    volumes={VOLUME_PATH: volume},
+    timeout=8 * 60 * 60,
 )
-def benchmark(
-    sample=True,
-    scenarios=("single_gpu", "cluster_1w"),
-    repeats=1,
-    cascade_model=DEFAULT_CASCADE,
-    cascade_memory=DEFAULT_CASCADE_MEMORY,
-    total_timeout=None,
-    engine_memory=None,
-    startup_timeout=1800,
-):
+def benchmark(run_id, arguments, gpu):
     """Start ColBERT and the cascade on GPU 2, then drive runpod.py unchanged."""
-    env = dict(_fever_env(), FEVER_CASCADE_MODEL=cascade_model)
-    service_env = dict(env, CUDA_VISIBLE_DEVICES=SERVICE_GPU)
-    Path(RESULTS_REMOTE).mkdir(parents=True, exist_ok=True)
-    services = [
-        (
-            "colbert",
-            ["bash", "tools/serve_fever_icp.sh"],
-            service_env,
-            f"http://127.0.0.1:{ICP_PORT}/health",
-            lambda payload: payload.get("backend") == "colbert",
-        ),
-        (
-            "cascade",
-            ["bash", "tools/serve_gpu.sh", "--model", cascade_model],
-            dict(
-                service_env,
-                PORT=str(CASCADE_PORT),
-                GPU_MEMORY_UTILIZATION=cascade_memory,
-            ),
-            f"http://127.0.0.1:{CASCADE_PORT}/v1/models",
-            lambda payload: cascade_model
-            in {item["id"] for item in payload.get("data", [])},
-        ),
-    ]
-    processes = []
-    try:
-        for name, command, process_env, url, ready in services:
-            processes.append(
-                (
-                    name,
-                    subprocess.Popen(
-                        command,
-                        cwd=REPO_REMOTE,
-                        env=process_env,
-                        stdout=sys.stdout,
-                        stderr=subprocess.STDOUT,
-                        start_new_session=True,
-                    ),
-                )
-            )
-            _wait_for(name, url, ready, startup_timeout, processes)
-
-        command = [
-            sys.executable,
-            "runpod.py",
-            "--benchmarks", "fever",
-            "--scenarios", *scenarios,
-            "--repeats", str(repeats),
-            "--startup-timeout", str(startup_timeout),
-            "--output-dir", RESULTS_REMOTE,
-        ]
-        if sample:
-            command.append("--sample")
-        if total_timeout:
-            command += ["--total-timeout", str(total_timeout)]
-        if engine_memory:
-            command += ["--gpu-memory-utilization", str(engine_memory)]
-        _stream(command, env)
-    finally:
-        # Signal the group: vLLM and the ColBERT searcher leave CUDA children.
-        for _, process in processes:
-            if process.poll() is None:
-                os.killpg(process.pid, signal.SIGTERM)
-                try:
-                    process.wait(timeout=60)
-                except subprocess.TimeoutExpired:
-                    os.killpg(process.pid, signal.SIGKILL)
-        volume.commit()
-
-    newest = max(Path(RESULTS_REMOTE).glob("runpod-*"), key=os.path.getmtime)
-    return {"results_dir": str(newest)}
+    return _action(arguments, run_id, "benchmark", gpu)
 
 
 @app.local_entrypoint()
@@ -245,11 +264,12 @@ def main(
     action: str = "probe",
     repeats: int = 1,
     scenarios: str = "single_gpu,cluster_1w",
-    cascade_model: str = DEFAULT_CASCADE,
-    cascade_memory: str = DEFAULT_CASCADE_MEMORY,
+    cascade_model: str = "Qwen/Qwen2.5-7B-Instruct",
+    cascade_memory: str = "0.45",
     total_timeout: float = 0,
     startup_timeout: int = 1800,
     engine_memory: float = 0,
+    run_id: str = "",
 ):
     """action: probe | build | sample | full; scenarios is comma-separated."""
     selected = tuple(part.strip() for part in scenarios.split(",") if part.strip())
@@ -257,21 +277,44 @@ def main(
         part not in ("single_gpu", "cluster_1w") for part in selected
     ):
         raise SystemExit(f"bad scenarios {scenarios!r}")
+    if repeats < 1:
+        raise SystemExit("--repeats must be positive")
+    if not run_id:
+        run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        run_id += "-" + uuid4().hex[:8]
+    if not re.fullmatch(RUN_PATTERN, run_id):
+        raise SystemExit("bad --run-id; expected YYYYMMDDTHHMMSSZ-xxxxxxxx")
 
     if action == "probe":
-        probe.remote()
+        probe.remote(run_id, GPU)
     elif action == "build":
-        build_index.remote()
+        build_index.remote(run_id, GPU)
     elif action in ("sample", "full"):
-        benchmark.with_options(secrets=_hf_secret()).remote(
-            sample=action == "sample",
-            scenarios=selected,
-            repeats=repeats,
-            cascade_model=cascade_model,
-            cascade_memory=cascade_memory,
-            total_timeout=total_timeout or None,
-            startup_timeout=startup_timeout,
-            engine_memory=engine_memory or None,
-        )
+        arguments = [
+            "benchmark",
+            "--repeats",
+            str(repeats),
+            "--scenarios",
+            *selected,
+            "--cascade-model",
+            cascade_model,
+            "--cascade-memory",
+            cascade_memory,
+            "--startup-timeout",
+            str(startup_timeout),
+        ]
+        if action == "sample":
+            arguments.append("--sample")
+        if total_timeout:
+            arguments += ["--total-timeout", str(total_timeout)]
+        if engine_memory:
+            arguments += ["--engine-memory", str(engine_memory)]
+        benchmark.with_options(secrets=_hf_secret()).remote(run_id, arguments, GPU)
     else:
         raise SystemExit(f"unknown action {action!r}; use probe|build|sample|full")
+    print(f"Run ID: {run_id}", flush=True)
+    print(
+        f"Download: modal volume get {VOLUME_NAME} "
+        f"results/modal/{run_id} ./results/modal",
+        flush=True,
+    )

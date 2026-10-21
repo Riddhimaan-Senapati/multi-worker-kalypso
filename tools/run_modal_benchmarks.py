@@ -239,7 +239,13 @@ def main(
         raise ValueError("--benchmark must be biodex or medec")
     if runs < 1:
         raise ValueError("--runs must be positive")
-    choices = {"round_robin", "affinity_hash", "cost_aware", "single_worker"}
+    choices = {
+        "round_robin",
+        "affinity_hash",
+        "anti_affinity",
+        "cost_aware",
+        "single_worker",
+    }
     if coordinators:
         coordinators = ",".join(name.strip() for name in coordinators.split(","))
         if not set(coordinators.split(",")) <= choices:

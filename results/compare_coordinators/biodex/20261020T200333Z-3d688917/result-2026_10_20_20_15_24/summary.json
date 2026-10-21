@@ -1,0 +1,18 @@
+{
+  "affinity_hash": {
+    "median_sec": 359.10014045900004,
+    "avg_sec": 358.7974225413334
+  },
+  "round_robin": {
+    "median_sec": 360.9323096809999,
+    "avg_sec": 361.247157006
+  },
+  "cost_aware": {
+    "median_sec": 427.4994845010001,
+    "avg_sec": 432.566933591
+  },
+  "single_worker": {
+    "median_sec": 479.8263229839995,
+    "avg_sec": 479.5790862713334
+  }
+}

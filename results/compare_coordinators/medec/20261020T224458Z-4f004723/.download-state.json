@@ -1,0 +1,426 @@
+{
+  "result-2026_10_20_22_45_10/round_robin/worker.log": [
+    1792536528,
+    272029
+  ],
+  "result-2026_10_20_22_45_10/round_robin/leader.log": [
+    1792536527,
+    105228
+  ],
+  "result-2026_10_20_22_45_10/round_robin/workers.log": [
+    1792536526,
+    9543
+  ],
+  "result-2026_10_20_22_45_10/round_robin/run_3_scheduler.jsonl": [
+    1792536526,
+    38692
+  ],
+  "result-2026_10_20_22_45_10/round_robin/run_3_metrics_after.json": [
+    1792536526,
+    11295
+  ],
+  "result-2026_10_20_22_45_10/round_robin/run_3_metrics.json": [
+    1792536526,
+    50550
+  ],
+  "result-2026_10_20_22_45_10/round_robin/run_3.log": [
+    1792536526,
+    1621
+  ],
+  "result-2026_10_20_22_45_10/round_robin/run_3.json": [
+    1792536526,
+    1640004
+  ],
+  "result-2026_10_20_22_45_10/round_robin/result.json": [
+    1792536526,
+    297
+  ],
+  "result-2026_10_20_22_45_10/round_robin/run_3_metrics_before.json": [
+    1792536497,
+    11291
+  ],
+  "result-2026_10_20_22_45_10/round_robin/run_2_scheduler.jsonl": [
+    1792536497,
+    51293
+  ],
+  "result-2026_10_20_22_45_10/round_robin/run_2_metrics_after.json": [
+    1792536497,
+    11291
+  ],
+  "result-2026_10_20_22_45_10/round_robin/run_2_metrics.json": [
+    1792536497,
+    66651
+  ],
+  "result-2026_10_20_22_45_10/round_robin/run_2.log": [
+    1792536497,
+    1621
+  ],
+  "result-2026_10_20_22_45_10/round_robin/run_2.json": [
+    1792536497,
+    1642442
+  ],
+  "result-2026_10_20_22_45_10/round_robin/run_2_metrics_before.json": [
+    1792536462,
+    11235
+  ],
+  "result-2026_10_20_22_45_10/round_robin/run_1_scheduler.jsonl": [
+    1792536462,
+    90348
+  ],
+  "result-2026_10_20_22_45_10/round_robin/run_1_metrics_after.json": [
+    1792536462,
+    11235
+  ],
+  "result-2026_10_20_22_45_10/round_robin/run_1_metrics.json": [
+    1792536462,
+    116956
+  ],
+  "result-2026_10_20_22_45_10/round_robin/run_1.log": [
+    1792536462,
+    1621
+  ],
+  "result-2026_10_20_22_45_10/round_robin/run_1.json": [
+    1792536462,
+    1652713
+  ],
+  "result-2026_10_20_22_45_10/round_robin/run_1_metrics_before.json": [
+    1792536405,
+    9470
+  ],
+  "result-2026_10_20_22_45_10/config.json": [
+    1792536310,
+    433
+  ],
+  "run.json": [
+    1792537210,
+    372
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/run_2_metrics_before.json": [
+    1792536871,
+    11244
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/run_1_scheduler.jsonl": [
+    1792536871,
+    82740
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/run_1_metrics_after.json": [
+    1792536871,
+    11244
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/run_1_metrics.json": [
+    1792536871,
+    107097
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/run_1.log": [
+    1792536870,
+    1621
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/run_1.json": [
+    1792536870,
+    1648098
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/result.json": [
+    1792536941,
+    297
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/run_1_metrics_before.json": [
+    1792536814,
+    9477
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/workers.log": [
+    1792536728,
+    9141
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/worker.log": [
+    1792536730,
+    278707
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/leader.log": [
+    1792536729,
+    93890
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/run_3_scheduler.jsonl": [
+    1792536728,
+    56712
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/run_3_metrics_after.json": [
+    1792536728,
+    11291
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/run_3_metrics.json": [
+    1792536728,
+    73572
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/run_3.log": [
+    1792536728,
+    1621
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/run_3.json": [
+    1792536728,
+    1647595
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/result.json": [
+    1792536728,
+    292
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/run_3_metrics_before.json": [
+    1792536690,
+    11294
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/run_2_scheduler.jsonl": [
+    1792536690,
+    31946
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/run_2_metrics_after.json": [
+    1792536690,
+    11294
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/run_2_metrics.json": [
+    1792536690,
+    41927
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/run_2.log": [
+    1792536690,
+    1621
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/run_2.json": [
+    1792536690,
+    1651872
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/run_2_metrics_before.json": [
+    1792536664,
+    11234
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/run_1_scheduler.jsonl": [
+    1792536664,
+    79502
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/run_1_metrics_after.json": [
+    1792536664,
+    11234
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/run_1_metrics.json": [
+    1792536664,
+    102987
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/run_1.log": [
+    1792536664,
+    1621
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/run_1.json": [
+    1792536664,
+    1645610
+  ],
+  "result-2026_10_20_22_45_10/affinity_hash/run_1_metrics_before.json": [
+    1792536613,
+    9469
+  ],
+  "completion.json": [
+    1792537211,
+    150
+  ],
+  "result-2026_10_20_22_45_10/task_wait_time.png": [
+    1792537209,
+    45685
+  ],
+  "result-2026_10_20_22_45_10/task_queue_timeline.png": [
+    1792537209,
+    212419
+  ],
+  "result-2026_10_20_22_45_10/task_counts.png": [
+    1792537208,
+    44682
+  ],
+  "result-2026_10_20_22_45_10/summary.md": [
+    1792537208,
+    1676
+  ],
+  "result-2026_10_20_22_45_10/scheduler.csv": [
+    1792537208,
+    2100
+  ],
+  "result-2026_10_20_22_45_10/queue_peak.png": [
+    1792537208,
+    47363
+  ],
+  "result-2026_10_20_22_45_10/http_retries.png": [
+    1792537208,
+    48142
+  ],
+  "result-2026_10_20_22_45_10/engine_load.png": [
+    1792537208,
+    54770
+  ],
+  "console.log": [
+    1792537209,
+    1674774
+  ],
+  "result-2026_10_20_22_45_10/worker_metrics.json": [
+    1792537208,
+    1241185
+  ],
+  "result-2026_10_20_22_45_10/summary.json": [
+    1792537207,
+    383
+  ],
+  "result-2026_10_20_22_45_10/single_worker/workers.log": [
+    1792537206,
+    12188
+  ],
+  "result-2026_10_20_22_45_10/single_worker/run_3_scheduler.jsonl": [
+    1792537206,
+    118910
+  ],
+  "result-2026_10_20_22_45_10/single_worker/run_3_metrics_after.json": [
+    1792537206,
+    6288
+  ],
+  "result-2026_10_20_22_45_10/single_worker/run_3_metrics.json": [
+    1792537206,
+    152763
+  ],
+  "result-2026_10_20_22_45_10/single_worker/run_3.log": [
+    1792537206,
+    1663
+  ],
+  "result-2026_10_20_22_45_10/single_worker/run_3.json": [
+    1792537206,
+    1643354
+  ],
+  "result-2026_10_20_22_45_10/single_worker/result.json": [
+    1792537206,
+    291
+  ],
+  "result-2026_10_20_22_45_10/single_worker/leader.log": [
+    1792537207,
+    153654
+  ],
+  "result-2026_10_20_22_45_10/runtime_comparison.svg": [
+    1792537208,
+    43982
+  ],
+  "result-2026_10_20_22_45_10/runtime_comparison.png": [
+    1792537207,
+    65638
+  ],
+  "result-2026_10_20_22_45_10/per_engine.csv": [
+    1792537208,
+    1664
+  ],
+  "result-2026_10_20_22_45_10/latency.png": [
+    1792537208,
+    39726
+  ],
+  "result-2026_10_20_22_45_10/cache_hit_rate.png": [
+    1792537208,
+    39593
+  ],
+  "result-2026_10_20_22_45_10/single_worker/run_3_metrics_before.json": [
+    1792537136,
+    6286
+  ],
+  "result-2026_10_20_22_45_10/single_worker/run_2_scheduler.jsonl": [
+    1792537136,
+    117789
+  ],
+  "result-2026_10_20_22_45_10/single_worker/run_2_metrics_after.json": [
+    1792537136,
+    6286
+  ],
+  "result-2026_10_20_22_45_10/single_worker/run_2_metrics.json": [
+    1792537136,
+    151386
+  ],
+  "result-2026_10_20_22_45_10/single_worker/run_2.log": [
+    1792537136,
+    1663
+  ],
+  "result-2026_10_20_22_45_10/single_worker/run_2.json": [
+    1792537136,
+    1649484
+  ],
+  "result-2026_10_20_22_45_10/single_worker/run_2_metrics_before.json": [
+    1792537067,
+    6279
+  ],
+  "result-2026_10_20_22_45_10/single_worker/run_1_scheduler.jsonl": [
+    1792537067,
+    131704
+  ],
+  "result-2026_10_20_22_45_10/single_worker/run_1_metrics_after.json": [
+    1792537067,
+    6279
+  ],
+  "result-2026_10_20_22_45_10/single_worker/run_1_metrics.json": [
+    1792537067,
+    169557
+  ],
+  "result-2026_10_20_22_45_10/single_worker/run_1.log": [
+    1792537067,
+    1663
+  ],
+  "result-2026_10_20_22_45_10/single_worker/run_1.json": [
+    1792537067,
+    1656034
+  ],
+  "result-2026_10_20_22_45_10/single_worker/run_1_metrics_before.json": [
+    1792536989,
+    4739
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/workers.log": [
+    1792536941,
+    9945
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/worker.log": [
+    1792536942,
+    258772
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/run_3_scheduler.jsonl": [
+    1792536941,
+    36768
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/run_3_metrics_after.json": [
+    1792536941,
+    11297
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/run_3_metrics.json": [
+    1792536941,
+    48128
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/run_3.log": [
+    1792536941,
+    1621
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/run_3.json": [
+    1792536941,
+    1657149
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/leader.log": [
+    1792536941,
+    97782
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/run_3_metrics_before.json": [
+    1792536910,
+    11299
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/run_2_scheduler.jsonl": [
+    1792536910,
+    57454
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/run_2_metrics_after.json": [
+    1792536910,
+    11299
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/run_2_metrics.json": [
+    1792536910,
+    74559
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/run_2.log": [
+    1792536910,
+    1621
+  ],
+  "result-2026_10_20_22_45_10/cost_aware/run_2.json": [
+    1792536910,
+    1650379
+  ]
+}

@@ -1,0 +1,254 @@
+{
+  "result-2026_10_20_23_46_14/affinity_hash/workers.log": [
+    1792540215,
+    7533
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/worker.log": [
+    1792540217,
+    268005
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/run_3_scheduler.jsonl": [
+    1792540215,
+    29675
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/run_3_metrics_after.json": [
+    1792540215,
+    11290
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/run_3_metrics.json": [
+    1792540215,
+    39036
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/run_3.log": [
+    1792540215,
+    1621
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/run_3.json": [
+    1792540215,
+    1658348
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/result.json": [
+    1792540215,
+    293
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/leader.log": [
+    1792540216,
+    83790
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/run_3_metrics_before.json": [
+    1792540190,
+    11284
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/run_2_scheduler.jsonl": [
+    1792540190,
+    29180
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/run_2_metrics_after.json": [
+    1792540190,
+    11284
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/run_2_metrics.json": [
+    1792540190,
+    38409
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/run_2.log": [
+    1792540190,
+    1621
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/run_2.json": [
+    1792540190,
+    1649440
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/run_2_metrics_before.json": [
+    1792540164,
+    11229
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/run_1_scheduler.jsonl": [
+    1792540164,
+    64739
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/run_1_metrics_after.json": [
+    1792540164,
+    11229
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/run_1_metrics.json": [
+    1792540164,
+    84101
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/run_1.log": [
+    1792540164,
+    1621
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/run_1.json": [
+    1792540164,
+    1648474
+  ],
+  "result-2026_10_20_23_46_14/affinity_hash/run_1_metrics_before.json": [
+    1792540118,
+    9464
+  ],
+  "result-2026_10_20_23_46_14/config.json": [
+    1792539974,
+    396
+  ],
+  "run.json": [
+    1792540447,
+    399
+  ],
+  "completion.json": [
+    1792540448,
+    150
+  ],
+  "result-2026_10_20_23_46_14/worker_metrics.json": [
+    1792540445,
+    367246
+  ],
+  "result-2026_10_20_23_46_14/task_wait_time.png": [
+    1792540446,
+    40324
+  ],
+  "result-2026_10_20_23_46_14/task_queue_timeline.png": [
+    1792540446,
+    132739
+  ],
+  "result-2026_10_20_23_46_14/task_counts.png": [
+    1792540446,
+    38402
+  ],
+  "result-2026_10_20_23_46_14/summary.md": [
+    1792540445,
+    1499
+  ],
+  "result-2026_10_20_23_46_14/summary.json": [
+    1792540445,
+    190
+  ],
+  "result-2026_10_20_23_46_14/scheduler.csv": [
+    1792540445,
+    1193
+  ],
+  "result-2026_10_20_23_46_14/runtime_comparison.svg": [
+    1792540445,
+    38168
+  ],
+  "result-2026_10_20_23_46_14/runtime_comparison.png": [
+    1792540445,
+    52830
+  ],
+  "result-2026_10_20_23_46_14/queue_peak.png": [
+    1792540446,
+    39353
+  ],
+  "result-2026_10_20_23_46_14/per_engine.csv": [
+    1792540445,
+    1011
+  ],
+  "result-2026_10_20_23_46_14/latency.png": [
+    1792540445,
+    30484
+  ],
+  "result-2026_10_20_23_46_14/http_retries.png": [
+    1792540445,
+    42005
+  ],
+  "result-2026_10_20_23_46_14/engine_load.png": [
+    1792540445,
+    48712
+  ],
+  "result-2026_10_20_23_46_14/cache_hit_rate.png": [
+    1792540445,
+    33296
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/worker.log": [
+    1792540444,
+    276973
+  ],
+  "console.log": [
+    1792540446,
+    969382
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/workers.log": [
+    1792540443,
+    8232
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/run_3_scheduler.jsonl": [
+    1792540442,
+    30137
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/run_3_metrics_after.json": [
+    1792540442,
+    11282
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/run_3_metrics.json": [
+    1792540442,
+    39620
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/run_3.log": [
+    1792540442,
+    1621
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/run_3.json": [
+    1792540442,
+    1655287
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/result.json": [
+    1792540442,
+    298
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/leader.log": [
+    1792540443,
+    91511
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/run_3_metrics_before.json": [
+    1792540413,
+    11281
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/run_2_scheduler.jsonl": [
+    1792540413,
+    29189
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/run_2_metrics_after.json": [
+    1792540413,
+    11281
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/run_2_metrics.json": [
+    1792540413,
+    38424
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/run_2.log": [
+    1792540413,
+    1621
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/run_2.json": [
+    1792540413,
+    1653073
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/run_2_metrics_before.json": [
+    1792540385,
+    11224
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/run_1_scheduler.jsonl": [
+    1792540385,
+    79039
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/run_1_metrics_after.json": [
+    1792540385,
+    11224
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/run_1_metrics.json": [
+    1792540385,
+    102400
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/run_1.log": [
+    1792540385,
+    1621
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/run_1.json": [
+    1792540385,
+    1645815
+  ],
+  "result-2026_10_20_23_46_14/anti_affinity/run_1_metrics_before.json": [
+    1792540332,
+    9461
+  ]
+}

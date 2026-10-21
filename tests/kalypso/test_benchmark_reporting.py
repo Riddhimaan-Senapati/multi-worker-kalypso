@@ -14,6 +14,13 @@ from tools import run_and_report_benchmarks as bench
 
 
 class BenchmarkReportingTests(unittest.TestCase):
+    def test_anti_affinity_is_available_and_included_by_default(self):
+        self.assertIn("anti_affinity", bench.parse_args([]).coordinators)
+        args = bench.parse_args(
+            ["--benchmark", "medec", "--coordinators", "affinity_hash", "anti_affinity"]
+        )
+        self.assertEqual(args.coordinators, ["affinity_hash", "anti_affinity"])
+
     def test_benchmark_selection_and_sample(self):
         self.assertEqual(bench.parse_args([]).benchmark, "biodex")
         args = bench.parse_args(["--benchmark", "medec", "--sample", "--runs", "1"])

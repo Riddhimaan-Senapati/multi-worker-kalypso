@@ -29,7 +29,13 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 
 # Edit these constants to configure the experiment.
-COORDINATORS = ["round_robin", "affinity_hash", "cost_aware", "single_worker"]
+COORDINATORS = [
+    "round_robin",
+    "affinity_hash",
+    "anti_affinity",
+    "cost_aware",
+    "single_worker",
+]
 RUNS = 5
 BENCHMARKS = {
     "biodex": {"label": "BioDEX", "client": "client_biodex_map_icp.py", "icp": True},
@@ -594,6 +600,54 @@ def worker_monitor(folder, ports):
         thread.join()
 
 
+def prefix_cache_hit_rate(record):
+    engines = record["engines"]
+    if not engines or any(
+        e[k] is None for e in engines for k in ("cache_hits", "cache_queries")
+    ):
+        return None
+    queries = sum(e["cache_queries"] for e in engines)
+    return 100 * sum(e["cache_hits"] for e in engines) / queries if queries else None
+
+
+def report_cache_hits_by_run(output, records):
+    series = {}
+    for record in records:
+        if record["status"] != "ok":
+            continue
+        rate = prefix_cache_hit_rate(record)
+        if rate is not None:
+            series.setdefault(record["coordinator"], {})[record["run_id"]] = rate
+    if not series:
+        return
+    run_ids = sorted({run_id for runs in series.values() for run_id in runs})
+    positions = {run_id: index for index, run_id in enumerate(run_ids)}
+    width = 0.8 / len(series)
+    fig = Figure(figsize=(max(10, len(run_ids) * 2), 5), layout="constrained")
+    ax = fig.subplots()
+    for index, (name, runs) in enumerate(series.items()):
+        offset = (index - (len(series) - 1) / 2) * width
+        bars = ax.bar(
+            [positions[run_id] + offset for run_id in runs],
+            list(runs.values()),
+            width=width,
+            label=name,
+        )
+        ax.bar_label(bars, fmt="%.1f%%", padding=3, fontsize=9)
+    ax.set(
+        title="Prefix-cache hit rate by run (higher is better)\n"
+        "Caches are retained between runs within each coordinator",
+        ylabel="% of queried tokens",
+        xticks=list(range(len(run_ids))),
+        xticklabels=[f"Run {run_id}" for run_id in run_ids],
+        ylim=(0, 105),
+        yticks=list(range(0, 101, 20)),
+    )
+    ax.legend(loc="upper left", bbox_to_anchor=(1, 1))
+    fig.savefig(output / "cache_hit_rate_by_run.png", dpi=150)
+    fig.savefig(output / "cache_hit_rate_by_run.svg")
+
+
 def report_workers(output, records, benchmark="biodex"):
     (output / "worker_metrics.json").write_text(json.dumps(records, indent=2))
     engine_rows = [
@@ -611,16 +665,7 @@ def report_workers(output, records, benchmark="biodex"):
         if record["status"] == "ok":
             groups.setdefault(record["coordinator"], []).append(record)
 
-    def hit_rate(record):
-        engines = record["engines"]
-        if not engines or any(
-            e[k] is None for e in engines for k in ("cache_hits", "cache_queries")
-        ):
-            return None
-        queries = sum(e["cache_queries"] for e in engines)
-        return (
-            100 * sum(e["cache_hits"] for e in engines) / queries if queries else None
-        )
+    hit_rate = prefix_cache_hit_rate
 
     lines = [
         f"# {BENCHMARKS[benchmark]['label']} run summary",
@@ -644,6 +689,7 @@ def report_workers(output, records, benchmark="biodex"):
         "Query latency is the server response latency; "
         "runtime_comparison includes client startup.",
         "Charts show means with sample standard deviations across successful repeats.",
+        "cache_hit_rate_by_run.png shows individual repeats without averaging.",
         "Engine load ranks prompt-token deltas within each query, "
         "then averages each rank.",
         "Missing metrics are shown as n/a and omitted from charts.",
@@ -687,6 +733,8 @@ def report_workers(output, records, benchmark="biodex"):
         if filename == "cache_hit_rate.png":
             ax.set_ylim(0, 100)
         fig.savefig(output / filename, dpi=150)
+
+    report_cache_hits_by_run(output, records)
 
     loads = {
         name: [

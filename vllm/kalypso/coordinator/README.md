@@ -31,6 +31,33 @@ The default `round_robin` policy cycles through workers for every request.
 `cost_aware` tracks outstanding work and previous affinity assignments to balance
 estimated cost, and can move an affinity key to another worker under load.
 
+`anti_affinity` starts each root on `hash(root_task_id) % worker_count`, just
+like affinity hashing, then sends its next inference submission to the next
+worker. With two GPUs this alternates 0 -> 1 -> 0. Each root advances
+independently; operations, retries and join children all count. State updates
+before dispatch, so concurrent submissions alternate even when completions
+arrive out of order. Failed attempts still advance the rotation. One worker
+receives all calls when it is the only worker. Keyless calls use independent
+round robin. The coordinator stores only the last worker per root and releases
+query state on completion, failure or cancellation.
+
+This policy tests the effect of breaking consecutive placement locality. It
+keeps prefix caching enabled; returning to a GPU can reuse an earlier prefix,
+so a lower cache-hit rate is an experimental outcome, not a guarantee.
+
+The benchmark defaults include all five policies. To run MedEC with two GPUs:
+
+```bash
+./run_modal.sh --gpu L40S:2 --runs 3 --benchmark medec
+```
+
+To compare only affinity and anti-affinity:
+
+```bash
+./run_modal.sh --gpu L40S:2 --runs 3 --benchmark medec \
+    --coordinators affinity_hash,anti_affinity
+```
+
 In benchmark results, `cache_hit_rate.png` measures actual prefix reuse (higher
 is better). `latency.png` measures server query latency and
 `runtime_comparison.png` includes client startup (lower is better for both).

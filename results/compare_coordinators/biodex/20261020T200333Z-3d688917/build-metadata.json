@@ -1,0 +1,67 @@
+{
+  "buildx.build.provenance": {
+    "builder": {
+      "id": ""
+    },
+    "buildType": "https://mobyproject.org/buildkit@v1",
+    "materials": [
+      {
+        "uri": "pkg:docker/docker/dockerfile@1",
+        "digest": {
+          "sha256": "4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e"
+        }
+      },
+      {
+        "uri": "pkg:docker/viniciuscsreis/kalypso-runpod@v5-slim?platform=linux%2Famd64",
+        "digest": {
+          "sha256": "1858265c8b6cd888eec8470b6c4e5f940f9df0378a23abe2e7990b7d44e56b36"
+        }
+      }
+    ],
+    "invocation": {
+      "configSource": {
+        "entryPoint": "Dockerfile.modal"
+      },
+      "parameters": {
+        "frontend": "gateway.v0",
+        "args": {
+          "cmdline": "docker/dockerfile:1",
+          "source": "docker/dockerfile:1"
+        },
+        "locals": [
+          {
+            "name": "context"
+          },
+          {
+            "name": "dockerfile"
+          }
+        ],
+        "root": {
+          "configSource": {
+            "path": "Dockerfile.modal"
+          },
+          "request": {
+            "args": {
+              "vcs:localdir:context": ".",
+              "vcs:localdir:dockerfile": "docker",
+              "vcs:revision": "a61cf0f1783208f00976c9830636a817c9a7b5a2",
+              "vcs:source": "https://github.com/Riddhimaan-Senapati/multi-worker-kalypso.git"
+            }
+          }
+        },
+        "compatibilityVersion": 30
+      },
+      "environment": {
+        "platform": "linux/arm64"
+      }
+    }
+  },
+  "buildx.build.ref": "desktop-linux/desktop-linux/ufsrspivbykafx62z3bz7vfzs",
+  "containerimage.descriptor": {
+    "mediaType": "application/vnd.oci.image.index.v1+json",
+    "digest": "sha256:355629ccd398345d7b64c9d846cae738df3f4d76c1b05a2ec992585574ed52c3",
+    "size": 856
+  },
+  "containerimage.digest": "sha256:355629ccd398345d7b64c9d846cae738df3f4d76c1b05a2ec992585574ed52c3",
+  "image.name": "docker.io/viniciuscsreis/kalypso-runpod:latest"
+}

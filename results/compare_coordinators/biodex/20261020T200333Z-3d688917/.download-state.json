@@ -1,0 +1,430 @@
+{
+  "result-2026_10_20_20_15_24/affinity_hash/workers.log": [
+    1792528542,
+    75363
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/run_1_scheduler.jsonl": [
+    1792527818,
+    355323
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/run_1_metrics_before.json": [
+    1792527465,
+    9471
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/run_1.log": [
+    1792527817,
+    1474
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/leader.log": [
+    1792528544,
+    534206
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/worker.log": [
+    1792528546,
+    2903135
+  ],
+  "result-2026_10_20_20_15_24/icp.log": [
+    1792532704,
+    349973
+  ],
+  "result-2026_10_20_20_15_24/config.json": [
+    1792527324,
+    409
+  ],
+  "run.json": [
+    1792532707,
+    398
+  ],
+  "console.log": [
+    1792532706,
+    14835644
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/run_2_scheduler.jsonl": [
+    1792528177,
+    363827
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/run_2_metrics_before.json": [
+    1792527818,
+    11354
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/run_2.log": [
+    1792528177,
+    1474
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/run_1_metrics_after.json": [
+    1792527818,
+    11354
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/run_1_metrics.json": [
+    1792527818,
+    454800
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/run_1.json": [
+    1792527817,
+    1010
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/result.json": [
+    1792528542,
+    347
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/run_3_scheduler.jsonl": [
+    1792528542,
+    370100
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/run_3_metrics_before.json": [
+    1792528177,
+    11366
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/run_3.log": [
+    1792528542,
+    1517
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/run_2_metrics_after.json": [
+    1792528177,
+    11366
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/run_2_metrics.json": [
+    1792528177,
+    464933
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/run_2.json": [
+    1792528177,
+    1010
+  ],
+  "result-2026_10_20_20_15_24/round_robin/workers.log": [
+    1792529760,
+    75345
+  ],
+  "result-2026_10_20_20_15_24/round_robin/run_1_scheduler.jsonl": [
+    1792529040,
+    374653
+  ],
+  "result-2026_10_20_20_15_24/round_robin/run_1_metrics_before.json": [
+    1792528675,
+    9469
+  ],
+  "result-2026_10_20_20_15_24/round_robin/run_1.log": [
+    1792529040,
+    1517
+  ],
+  "result-2026_10_20_20_15_24/round_robin/leader.log": [
+    1792529761,
+    548825
+  ],
+  "result-2026_10_20_20_15_24/round_robin/worker.log": [
+    1792529762,
+    2970302
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/run_3_metrics_after.json": [
+    1792528542,
+    11370
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/run_3_metrics.json": [
+    1792528542,
+    472455
+  ],
+  "result-2026_10_20_20_15_24/affinity_hash/run_3.json": [
+    1792528542,
+    1010
+  ],
+  "result-2026_10_20_20_15_24/round_robin/run_2_scheduler.jsonl": [
+    1792529401,
+    370562
+  ],
+  "result-2026_10_20_20_15_24/round_robin/run_2_metrics_before.json": [
+    1792529040,
+    11364
+  ],
+  "result-2026_10_20_20_15_24/round_robin/run_2.log": [
+    1792529401,
+    1517
+  ],
+  "result-2026_10_20_20_15_24/round_robin/run_1_metrics_after.json": [
+    1792529040,
+    11364
+  ],
+  "result-2026_10_20_20_15_24/round_robin/run_1_metrics.json": [
+    1792529040,
+    479127
+  ],
+  "result-2026_10_20_20_15_24/round_robin/run_1.json": [
+    1792529040,
+    1010
+  ],
+  "result-2026_10_20_20_15_24/round_robin/result.json": [
+    1792529759,
+    346
+  ],
+  "result-2026_10_20_20_15_24/round_robin/run_3_scheduler.jsonl": [
+    1792529759,
+    373132
+  ],
+  "result-2026_10_20_20_15_24/round_robin/run_3_metrics_before.json": [
+    1792529401,
+    11363
+  ],
+  "result-2026_10_20_20_15_24/round_robin/run_3.log": [
+    1792529759,
+    1474
+  ],
+  "result-2026_10_20_20_15_24/round_robin/run_2_metrics_after.json": [
+    1792529401,
+    11363
+  ],
+  "result-2026_10_20_20_15_24/round_robin/run_2_metrics.json": [
+    1792529401,
+    473290
+  ],
+  "result-2026_10_20_20_15_24/round_robin/run_2.json": [
+    1792529401,
+    1010
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/workers.log": [
+    1792531191,
+    82716
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/run_1_scheduler.jsonl": [
+    1792530320,
+    318747
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/run_1_metrics_before.json": [
+    1792529893,
+    9468
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/run_1.log": [
+    1792530320,
+    1560
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/leader.log": [
+    1792531192,
+    580034
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/worker.log": [
+    1792531194,
+    2786936
+  ],
+  "result-2026_10_20_20_15_24/round_robin/run_3_metrics_after.json": [
+    1792529759,
+    11371
+  ],
+  "result-2026_10_20_20_15_24/round_robin/run_3_metrics.json": [
+    1792529759,
+    476236
+  ],
+  "result-2026_10_20_20_15_24/round_robin/run_3.json": [
+    1792529759,
+    1010
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/run_2_scheduler.jsonl": [
+    1792530771,
+    318907
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/run_2_metrics_before.json": [
+    1792530320,
+    11465
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/run_2.log": [
+    1792530771,
+    1560
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/run_1_metrics_after.json": [
+    1792530320,
+    11465
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/run_1_metrics.json": [
+    1792530320,
+    407599
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/run_1.json": [
+    1792530320,
+    1010
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/result.json": [
+    1792531191,
+    342
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/run_3_scheduler.jsonl": [
+    1792531191,
+    307629
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/run_3_metrics_before.json": [
+    1792530771,
+    11488
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/run_3.log": [
+    1792531191,
+    1517
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/run_2_metrics_after.json": [
+    1792530771,
+    11488
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/run_2_metrics.json": [
+    1792530771,
+    407006
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/run_2.json": [
+    1792530771,
+    1010
+  ],
+  "result-2026_10_20_20_15_24/single_worker/workers.log": [
+    1792532702,
+    73101
+  ],
+  "result-2026_10_20_20_15_24/single_worker/run_1_scheduler.jsonl": [
+    1792531748,
+    614391
+  ],
+  "result-2026_10_20_20_15_24/single_worker/run_1_metrics_before.json": [
+    1792531263,
+    4733
+  ],
+  "result-2026_10_20_20_15_24/single_worker/run_1.log": [
+    1792531748,
+    1603
+  ],
+  "result-2026_10_20_20_15_24/single_worker/leader.log": [
+    1792532703,
+    699967
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/run_3_metrics_after.json": [
+    1792531191,
+    11497
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/run_3_metrics.json": [
+    1792531191,
+    392354
+  ],
+  "result-2026_10_20_20_15_24/cost_aware/run_3.json": [
+    1792531191,
+    1010
+  ],
+  "result-2026_10_20_20_15_24/single_worker/run_2_scheduler.jsonl": [
+    1792532222,
+    610172
+  ],
+  "result-2026_10_20_20_15_24/single_worker/run_2_metrics_before.json": [
+    1792531748,
+    6315
+  ],
+  "result-2026_10_20_20_15_24/single_worker/run_2.log": [
+    1792532222,
+    1560
+  ],
+  "result-2026_10_20_20_15_24/single_worker/run_1_metrics_after.json": [
+    1792531748,
+    6315
+  ],
+  "result-2026_10_20_20_15_24/single_worker/run_1_metrics.json": [
+    1792531748,
+    784976
+  ],
+  "result-2026_10_20_20_15_24/single_worker/run_1.json": [
+    1792531748,
+    1010
+  ],
+  "result-2026_10_20_20_15_24/single_worker/result.json": [
+    1792532702,
+    351
+  ],
+  "result-2026_10_20_20_15_24/single_worker/run_3_scheduler.jsonl": [
+    1792532702,
+    618740
+  ],
+  "result-2026_10_20_20_15_24/single_worker/run_3_metrics_before.json": [
+    1792532222,
+    6325
+  ],
+  "result-2026_10_20_20_15_24/single_worker/run_3.log": [
+    1792532702,
+    1560
+  ],
+  "result-2026_10_20_20_15_24/single_worker/run_2_metrics_after.json": [
+    1792532222,
+    6325
+  ],
+  "result-2026_10_20_20_15_24/single_worker/run_2_metrics.json": [
+    1792532222,
+    778759
+  ],
+  "result-2026_10_20_20_15_24/single_worker/run_2.json": [
+    1792532222,
+    1010
+  ],
+  "completion.json": [
+    1792532714,
+    150
+  ],
+  "result-2026_10_20_20_15_24/worker_metrics.json": [
+    1792532705,
+    6842882
+  ],
+  "result-2026_10_20_20_15_24/task_wait_time.png": [
+    1792532706,
+    47309
+  ],
+  "result-2026_10_20_20_15_24/task_queue_timeline.png": [
+    1792532706,
+    537127
+  ],
+  "result-2026_10_20_20_15_24/task_counts.png": [
+    1792532705,
+    49197
+  ],
+  "result-2026_10_20_20_15_24/summary.md": [
+    1792532705,
+    1689
+  ],
+  "result-2026_10_20_20_15_24/summary.json": [
+    1792532704,
+    374
+  ],
+  "result-2026_10_20_20_15_24/single_worker/run_3_metrics_after.json": [
+    1792532702,
+    6334
+  ],
+  "result-2026_10_20_20_15_24/single_worker/run_3_metrics.json": [
+    1792532702,
+    789201
+  ],
+  "result-2026_10_20_20_15_24/single_worker/run_3.json": [
+    1792532702,
+    1010
+  ],
+  "result-2026_10_20_20_15_24/scheduler.csv": [
+    1792532705,
+    2173
+  ],
+  "result-2026_10_20_20_15_24/runtime_comparison.svg": [
+    1792532704,
+    43122
+  ],
+  "result-2026_10_20_20_15_24/runtime_comparison.png": [
+    1792532704,
+    65904
+  ],
+  "result-2026_10_20_20_15_24/queue_peak.png": [
+    1792532705,
+    48351
+  ],
+  "result-2026_10_20_20_15_24/per_engine.csv": [
+    1792532705,
+    1825
+  ],
+  "result-2026_10_20_20_15_24/latency.png": [
+    1792532705,
+    36707
+  ],
+  "result-2026_10_20_20_15_24/http_retries.png": [
+    1792532705,
+    52648
+  ],
+  "result-2026_10_20_20_15_24/engine_load.png": [
+    1792532705,
+    51966
+  ],
+  "result-2026_10_20_20_15_24/cache_hit_rate.png": [
+    1792532705,
+    39039
+  ]
+}

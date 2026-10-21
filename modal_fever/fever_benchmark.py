@@ -118,6 +118,7 @@ def _upload(arguments, output):
         "KALYPSO_RUNS_DIR": "/tmp/kalypso-projects",
         "KALYPSO_UPLOAD_TOKEN": secrets.token_hex(32),
         "KALYPSO_STARTUP_ARGS": json.dumps(arguments),
+        "KALYPSO_RUN_ID": output.name,
         "FEVER_ROOT": FEVER_ROOT,
         "KALYPSO_RESULTS_DIR": RESULTS_ROOT,
         "HF_HOME": f"{VOLUME_PATH}/.cache/huggingface",

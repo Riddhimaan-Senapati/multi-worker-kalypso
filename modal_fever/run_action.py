@@ -114,7 +114,9 @@ def benchmark(args):
     """Start the two services on GPU 2, then drive runpod.py unchanged."""
     env = dict(environment(), FEVER_CASCADE_MODEL=args.cascade_model)
     service_env = dict(env, CUDA_VISIBLE_DEVICES=SERVICE_GPU)
-    RESULTS_ROOT.mkdir(parents=True, exist_ok=True)
+    run_id = os.environ.get("KALYPSO_RUN_ID")
+    output_root = RESULTS_ROOT / "modal" / run_id if run_id else RESULTS_ROOT
+    output_root.mkdir(parents=True, exist_ok=True)
     services = [
         (
             "colbert",
@@ -166,7 +168,7 @@ def benchmark(args):
             "--startup-timeout",
             str(args.startup_timeout),
             "--output-dir",
-            str(RESULTS_ROOT),
+            str(output_root),
         ]
         if args.sample:
             command.append("--sample")
@@ -185,9 +187,9 @@ def benchmark(args):
                 except subprocess.TimeoutExpired:
                     os.killpg(process.pid, signal.SIGKILL)
     # runpod.py writes both runpod-<stamp>/ and runpod-<stamp>.tar.gz.
-    runs = [path for path in RESULTS_ROOT.glob("runpod-*") if path.is_dir()]
+    runs = [path for path in output_root.glob("runpod-*") if path.is_dir()]
     if not runs:
-        raise RuntimeError(f"runpod.py wrote no results under {RESULTS_ROOT}")
+        raise RuntimeError(f"runpod.py wrote no results under {output_root}")
     newest = max(runs, key=os.path.getmtime)
     print(f"KALYPSO_RESULTS_DIR={newest}", flush=True)
 

@@ -113,12 +113,12 @@ The `kalypso-fever` volume is mounted at `/fever`:
   .cache/huggingface/         # model and ColBERT checkpoint cache
   .cache/vllm/
   results/
-    runpod-<stamp>/           # runpod.py output, same shape as the pod
     modal/<run-id>/
       console.log
       server.log
       run.json
       completion.json
+      runpod-<stamp>/         # runpod.py output, same shape as the pod
 ```
 
 The volume is created on first use. Every action commits it in a `finally`,
@@ -232,9 +232,10 @@ the environment.
   files are included; `.git`, `.venv`, `results`, and model caches are not.
   Set `KALYPSO_PROJECT_ARCHIVE` to a saved tarball to reuse it; the launcher
   creates it only when the file is missing.
-- **Results land on the volume**, at `/fever/results/runpod-<stamp>/`, so a
-  detached run can be inspected after it exits:
-  `modal volume ls kalypso-fever results`.
+- **Results land on the volume**, under
+  `/fever/results/modal/<run-id>/runpod-<stamp>/`, so a detached run can be
+  inspected or downloaded as one directory:
+  `modal volume get kalypso-fever results/modal/<run-id> ./results/modal`.
 
 ## Status
 

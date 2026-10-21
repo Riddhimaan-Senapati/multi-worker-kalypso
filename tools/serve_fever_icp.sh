@@ -18,6 +18,9 @@ fi
 echo "runpod.py env:"
 echo "  export FEVER_ICP_ADDRESS=127.0.0.1 FEVER_ICP_PORT=$port"
 echo "  export FEVER_CASCADE_API_BASE=http://127.0.0.1:8004/v1 FEVER_CASCADE_MODEL=meta-llama/Llama-3.1-8B-Instruct"
+# ColBERT compiles a C++ extension on first import and looks for `ninja` on
+# PATH, so the venv's bin directory has to come first.
+export PATH="$venv/bin:$PATH"
 exec "$venv/bin/python" "$repo_root/vllm/kalypso/icp/vector_service.py" \
     --backend colbert \
     --host 127.0.0.1 \

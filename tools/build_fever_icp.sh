@@ -24,14 +24,20 @@ if [ ! -x "$venv/bin/python" ]; then
     python3 -m venv "$venv"
 fi
 PIP="$venv/bin/pip"
+# ColBERT compiles a C++ extension on first import and looks for `ninja` on
+# PATH, so the venv's bin directory has to come first.
+export PATH="$venv/bin:$PATH"
 echo "== installing torch ($torch_platform)"
 "$PIP" install --quiet "torch==2.9.0" \
     --extra-index-url "https://download.pytorch.org/whl/$torch_platform"
 echo "== installing ColBERT $colbert_commit and runtime deps"
 # The explicit set is what `import colbert` and vector_service.py need
 # locally; installed from the git tree without its frozen cosmetic pins.
-"$PIP" install --quiet tqdm ujson datasets transformers numpy faiss-cpu \
-    GitPython sentencepiece scipy fastapi uvicorn pydantic requests
+# transformers is pinned: 5.x renames the tied-weights API and ColBERT
+# 0.2.22 fails to load its checkpoint against it.
+"$PIP" install --quiet tqdm ujson datasets "transformers==4.46.3" numpy \
+    faiss-cpu GitPython sentencepiece scipy fastapi uvicorn pydantic \
+    requests ninja python-dotenv bitarray flask
 "$PIP" install --quiet --no-deps \
     "git+https://github.com/stanford-futuredata/ColBERT.git@$colbert_commit"
 "$venv/bin/python" -c "import colbert, faiss; print('ColBERT import OK')"

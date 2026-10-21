@@ -47,7 +47,7 @@ BENCHMARKS = {
 }
 FULL_DATASET = True  # False uses the selected benchmark's bundled sample.
 REPO_ROOT = Path(__file__).resolve().parents[1]
-OUTPUT_ROOT = REPO_ROOT / "results"
+OUTPUT_ROOT = Path(os.environ.get("KALYPSO_RESULTS_DIR", REPO_ROOT / "results"))
 PYTHON = sys.executable
 HOST = "127.0.0.1"
 ICP_PORT = 8000

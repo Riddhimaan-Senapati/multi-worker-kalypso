@@ -1,36 +1,24 @@
 #!/usr/bin/env bash
-# Build/publish the reusable Python/CUDA/ICP base only when dependencies change.
+# Build the reusable dependency image locally and print the manual push command.
 set -euo pipefail
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-if [[ -x "$repo_root/.venv/bin/python" ]]; then
-    runner_python="$repo_root/.venv/bin/python"
-else
-    runner_python="${PYTHON:-python3}"
-fi
 if [[ "${1:-}" == --help ]]; then
     echo "Usage: ./build_modal_docker.sh [docker buildx build options]"
-    echo "Publishes KALYPSO_MODAL_BASE_TAG (default: viniciuscsreis/kalypso-runpod:modal-base)."
+    echo "Builds KALYPSO_MODAL_BASE_TAG locally (default: viniciuscsreis/kalypso-runpod:modal-base)."
+    echo "Prints the docker push command; does not publish the image."
     exit 0
 fi
 cd "$repo_root"
 mkdir -p .cache/modal
 image_tag="${KALYPSO_MODAL_BASE_TAG:-viniciuscsreis/kalypso-runpod:modal-base}"
-docker buildx build --platform linux/amd64 --file docker/Dockerfile.modal \
-    --tag "$image_tag" --push --progress plain \
+docker buildx build --platform linux/amd64 --file docker/Dockerfile.waiting_http_server \
+    --tag "$image_tag" --load --progress plain \
     --metadata-file .cache/modal/image-build.json "$@" .
-"$runner_python" - "$image_tag" <<'PY'
-import json
-import re
-import sys
-from pathlib import Path
-metadata = json.loads(Path('.cache/modal/image-build.json').read_text())
-digest = metadata['containerimage.digest']
-assert re.fullmatch(r'sha256:[0-9a-f]{64}', digest), digest
-repository = sys.argv[1].rsplit(':', 1)[0]
-reference = repository + '@' + digest
-path = Path('.cache/modal/image-ref.txt')
-path.with_suffix('.tmp').write_text(reference + '\n')
-path.with_suffix('.tmp').replace(path)
-print(f'Base publicada: {reference}')
-print('Próximas execuções: ./run_modal.sh --sample --model-fast --runs 1')
-PY
+# A local build digest may differ from the registry manifest digest. Save the
+# tag so subsequent runs select the image after it has been pushed manually.
+printf '%s\n' "$image_tag" > .cache/modal/image-ref.tmp
+mv .cache/modal/image-ref.tmp .cache/modal/image-ref.txt
+printf 'Built locally: %s\n' "$image_tag"
+printf '\nRun this command to publish the image:\n'
+printf 'docker push %q\n' "$image_tag"
+printf '\nAfter pushing: ./run_modal.sh --sample --model-fast --runs 1\n'

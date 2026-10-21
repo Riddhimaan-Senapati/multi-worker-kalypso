@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Upload current project, run detached, and sync results every five minutes.
+# Package the current project for the HTTP uploader, run detached on Modal,
+# and sync results every five minutes.
 set -euo pipefail
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 if [[ -x "$repo_root/.venv/bin/python" ]]; then

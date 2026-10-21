@@ -239,7 +239,7 @@ class ModalRunManagerTests(unittest.TestCase):
             self.assertIn("--sample", command)
             self.assertEqual(
                 popen.call_args.kwargs["env"]["KALYPSO_PROJECT_ARCHIVE"],
-                str(destination / "project.zip"),
+                str(destination / "project.tar.gz"),
             )
             self.assertEqual(
                 popen.call_args.kwargs["env"]["KALYPSO_MODAL_IMAGE"], metadata["image"]

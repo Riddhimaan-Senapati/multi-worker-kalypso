@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the published Kalypso image: modal run tools/run_modal_benchmarks.py.
 
-Uploads a compressed snapshot of the current project onto a reusable base.
+Uploads the current project through the image's HTTP server on port 8080.
 Build dependencies separately with ./build_modal_docker.sh.
 Override its tag locally with
 KALYPSO_MODAL_IMAGE=viniciuscsreis/kalypso-runpod:your-tag.
@@ -10,11 +10,14 @@ KALYPSO_MODAL_IMAGE=viniciuscsreis/kalypso-runpod:your-tag.
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.request import urlopen
 from uuid import uuid4
 
 import modal
@@ -24,12 +27,13 @@ IMAGE_TAG = os.environ.get(
 )
 if modal.is_local():
     try:
-        from .modal_project import create_archive, image_reference
+        from .modal_project import image_reference
+        from .upload_project import create_archive
     except ImportError:
-        from modal_project import create_archive, image_reference
+        from modal_project import image_reference
+        from upload_project import create_archive
     IMAGE_TAG = image_reference(Path(__file__).resolve().parents[1])
 LOCAL_ROOT = Path(__file__).resolve().parents[1]
-REPO_ROOT = Path("/kalypso-project")
 RESULTS_ROOT = Path("/kalypso-results")
 CACHE_ROOT = Path("/kalypso-cache")
 RESULTS_VOLUME_NAME = "kalypso-benchmark-results"
@@ -46,56 +50,31 @@ if modal.is_local():
         project_archive = Path(os.environ["KALYPSO_PROJECT_ARCHIVE"])
     else:
         _archive_directory = tempfile.TemporaryDirectory(prefix="kalypso-modal-")
-        project_archive = Path(_archive_directory.name) / "project.zip"
+        project_archive = Path(_archive_directory.name) / "project.tar.gz"
         create_archive(LOCAL_ROOT, project_archive)
-    image = image.add_local_file(project_archive, "/kalypso-upload/project.zip")
+    image = image.add_local_file(project_archive, "/kalypso-upload/project.tar.gz")
     image = image.add_local_file(
-        LOCAL_ROOT / "tools/modal_project.py", "/kalypso-upload/modal_project.py"
+        LOCAL_ROOT / "tools/upload_project.py", "/kalypso-upload/upload_project.py"
     )
 
 results_volume = modal.Volume.from_name(RESULTS_VOLUME_NAME, create_if_missing=True)
 cache_volume = modal.Volume.from_name("kalypso-model-cache", create_if_missing=True)
 app = modal.App("kalypso-benchmarks")
 
-# The subprocess uses the image's original venv, including its CUDA extensions.
-# Override the report location in the uploaded benchmark runner.
-BENCHMARK_CODE = """
-import os
-import sys
-from pathlib import Path
-import vllm
 
-assert Path(vllm.__file__).resolve().parent == Path.cwd() / "vllm", vllm.__file__
-
-sys.path.insert(0, str(Path.cwd() / "tools"))
-import run_and_report_benchmarks as benchmark
-
-benchmark.OUTPUT_ROOT = Path(os.environ["KALYPSO_RESULTS_DIR"])
-benchmark.main()
-"""
-
-SMOKE_TEST_CODE = """
-from pathlib import Path
-import torch
-import vllm
-import vllm._C
-import vllm.entrypoints.openai.api_server
-import vllm.v1.worker.gpu_worker
-from vllm.vllm_flash_attn import flash_attn_varlen_func, get_scheduler_metadata
-import faiss
-from matplotlib.figure import Figure
-
-assert Path(vllm.__file__).resolve().parent == Path.cwd() / "vllm", vllm.__file__
-assert torch.cuda.is_available(), "No CUDA GPU visible"
-print("Torch:", torch.__version__, "CUDA:", torch.version.cuda)
-print("Kalypso:", vllm.__file__)
-for index in range(torch.cuda.device_count()):
-    print("GPU", index, torch.cuda.get_device_name(index))
-    with torch.cuda.device(index):
-        value = torch.ones(2, 2, device="cuda")
-        assert (value @ value).sum().item() == 8
-print("GPU/import smoke test: OK")
-"""
+def wait_for_server(process, timeout=30):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError("HTTP upload server exited before becoming ready")
+        try:
+            with urlopen("http://127.0.0.1:8080/health", timeout=1) as response:
+                if response.status == 200:
+                    return
+        except OSError:
+            pass
+        time.sleep(0.1)
+    raise TimeoutError("HTTP upload server did not become ready")
 
 
 @app.function(
@@ -127,22 +106,30 @@ def run_benchmarks(
         **os.environ,
         "PATH": "/opt/venv/bin:" + os.environ.get("PATH", ""),
         "PYTHONUNBUFFERED": "1",
-        "PYTHONPATH": str(REPO_ROOT) + os.pathsep + os.environ.get("PYTHONPATH", ""),
         "KALYPSO_RESULTS_DIR": str(output),
+        "KALYPSO_RUNS_DIR": "/tmp/kalypso-projects",
+        "KALYPSO_SMOKE_TEST": "1" if smoke_test else "0",
+        "KALYPSO_UPLOAD_TOKEN": secrets.token_hex(32),
         "HF_HOME": str(CACHE_ROOT / "huggingface"),
         "VLLM_CACHE_ROOT": str(CACHE_ROOT / "vllm"),
         "XDG_CACHE_HOME": str(CACHE_ROOT),
     }
-    code = SMOKE_TEST_CODE if smoke_test else BENCHMARK_CODE
-    command = ["/opt/venv/bin/python", "-u", "-c", code]
-    if not smoke_test:
-        if model_fast:
-            command.append("--model-fast")
-        if sample:
-            command.append("--sample")
-        command.extend(["--runs", str(runs), "--benchmark", benchmark])
-        if coordinators:
-            command.extend(["--coordinators", *coordinators.split(",")])
+    arguments = ["--runs", str(runs), "--benchmark", benchmark]
+    if model_fast:
+        arguments.append("--model-fast")
+    if sample:
+        arguments.append("--sample")
+    if coordinators:
+        arguments.extend(["--coordinators", *coordinators.split(",")])
+    env["KALYPSO_STARTUP_ARGS"] = json.dumps(arguments)
+    command = [
+        "/opt/venv/bin/python",
+        "-u",
+        "/kalypso-upload/upload_project.py",
+        "http://127.0.0.1:8080",
+        "--archive",
+        "/kalypso-upload/project.tar.gz",
+    ]
 
     print(f"Image: {IMAGE_TAG}\nResults volume: {RESULTS_VOLUME_NAME}/{run_id}")
     print(
@@ -161,23 +148,20 @@ def run_benchmarks(
         "started_at": datetime.now(timezone.utc).isoformat(),
     }
     (output / "run.json").write_text(json.dumps(metadata, indent=2))
+    server = None
     try:
-        # Extract fresh Python sources; native extensions stay in the base checkout.
-        subprocess.run(
-            [
-                "/opt/venv/bin/python",
-                "/kalypso-upload/modal_project.py",
-                "/kalypso-upload/project.zip",
-                str(REPO_ROOT),
-            ],
-            check=True,
+        # Modal clears the Docker entrypoint, so start the same HTTP server
+        # explicitly. The uploader uses it just like an external HTTP client.
+        server = subprocess.Popen(
+            ["/opt/venv/bin/python", "-u", "/opt/kalypso/upload_server.py"],
+            env=env,
         )
+        wait_for_server(server)
         # Tee the complete console output while the benchmark saves its own
         # per-service logs, JSON reports, and plots beneath this run directory.
         with (output / "console.log").open("w", encoding="utf-8") as log:
             with subprocess.Popen(
                 command,
-                cwd=REPO_ROOT,
                 env=env,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
@@ -198,6 +182,13 @@ def run_benchmarks(
     else:
         metadata["status"] = "completed"
     finally:
+        if server is not None:
+            server.terminate()
+            try:
+                server.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                server.kill()
+                server.wait()
         metadata["finished_at"] = datetime.now(timezone.utc).isoformat()
         (output / "run.json").write_text(json.dumps(metadata, indent=2))
         # Preserve partial logs on ordinary failures as well as successful runs.

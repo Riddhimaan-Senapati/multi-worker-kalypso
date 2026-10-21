@@ -243,4 +243,7 @@ vllm/kalypso/data/json
 
 results/modal
 results/coordinator-investigation-*
+results/results
+results/contract-nli-mac
+results/result-2026_10_19_16_54_29
 

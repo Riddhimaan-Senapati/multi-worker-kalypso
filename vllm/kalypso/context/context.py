@@ -1,7 +1,6 @@
 
 from typing import Any, Dict, List
 from dataclasses import dataclass, field, replace
-from itertools import count
 from vllm.kalypso.coordinator import Coordinator
 from vllm.kalypso.sem_ops.prompt_utils import get_data_prompt
 
@@ -27,10 +26,6 @@ class _RetrySignal:
 
 RETRY_TASK = _RetrySignal()
 
-# Lineage IDs are independent of scheduler task IDs: planning, retries and
-# stage transitions may create new Task objects without creating a new root.
-_ROOT_TASK_IDS = count()
-
 
 @dataclass
 class RetryTaskResult:
@@ -50,9 +45,8 @@ class ExecutionState:
     stage_id: int = -1
     retry_op_position: int = -1
     retry_max_tokens: int = 0
-    # One input task and its descendants share a routing identity. New queries
-    # create new roots; this is not a persistent identity for cached content.
-    root_task_id: int = field(default_factory=lambda: next(_ROOT_TASK_IDS))
+    # Requests with the same key share a prompt prefix (see CostAwareCoordinator).
+    affinity_key: Any = None
 
 
 @dataclass

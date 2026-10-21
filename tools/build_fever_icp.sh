@@ -34,9 +34,11 @@ echo "== installing ColBERT $colbert_commit and runtime deps"
 # The explicit set is what `import colbert` and vector_service.py need
 # locally; installed from the git tree without its frozen cosmetic pins.
 # transformers is pinned: 5.x renames the tied-weights API and ColBERT
-# 0.2.22 fails to load its checkpoint against it.
+# 0.2.22 fails to load its checkpoint against it. faiss-gpu is required for
+# indexing: ColBERT's kmeans falls back to CPU with faiss-cpu and then takes
+# hours instead of minutes.
 "$PIP" install --quiet tqdm ujson datasets "transformers==4.46.3" numpy \
-    faiss-cpu GitPython sentencepiece scipy fastapi uvicorn pydantic \
+    faiss-gpu-cu12 GitPython sentencepiece scipy fastapi uvicorn pydantic \
     requests ninja python-dotenv bitarray flask
 "$PIP" install --quiet --no-deps \
     "git+https://github.com/stanford-futuredata/ColBERT.git@$colbert_commit"

@@ -262,5 +262,3 @@ If you use Kalypso, please cite our [paper](https://arxiv.org/abs/2607.23815):
 - Huy Gia Cao <hcao@umass.edu>
 - Hui Guan <huiguan@cs.umass.edu>
 - Marco Serafini <marco@cs.umass.edu>
-
- modal run tools/run_modal_benchmarks.py --smoke-test

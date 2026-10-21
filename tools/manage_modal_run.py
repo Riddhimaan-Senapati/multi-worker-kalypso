@@ -52,12 +52,12 @@ def resolve_run(reference):
         return reference, None
     match = re.search(APP_PATTERN, reference)
     if not match:
-        raise ValueError("Informe um run ID, um app ID ap-... ou o link do Modal.")
+        raise ValueError("Provide a run ID, an app ID ap-..., or a Modal URL.")
     app_id = match.group()
     logs = cli("app", "logs", app_id, "--search", "Results volume:", "--tail", "50")
     match = re.search(rf"Results volume:\s*{VOLUME}/({RUN_PATTERN})", logs)
     if not match:
-        raise ValueError(f"Run ID não encontrado nos logs de {app_id}.")
+        raise ValueError(f"Run ID not found in the logs for {app_id}.")
     return match.group(1), app_id
 
 
@@ -74,11 +74,11 @@ def download_run(run_id, volume=None):
     updated = 0
     entries = volume.listdir(run_id, recursive=True)
     if not entries:
-        raise FileNotFoundError(f"Resultados ainda não disponíveis: {run_id}")
+        raise FileNotFoundError(f"Results are not available yet: {run_id}")
     for entry in entries:
         relative = PurePosixPath(entry.path).relative_to(run_id)
         if ".." in relative.parts:
-            raise ValueError(f"Caminho remoto inválido: {entry.path}")
+            raise ValueError(f"Invalid remote path: {entry.path}")
         target = destination.joinpath(*relative.parts)
         if entry.type == FileEntryType.DIRECTORY:
             target.mkdir(parents=True, exist_ok=True)
@@ -117,7 +117,7 @@ def download_run(run_id, volume=None):
         write_json(state_path, state)
         updated += 1
     print(
-        f"[{datetime.now():%H:%M:%S}] {updated} arquivo(s) atualizado(s): "
+        f"[{datetime.now():%H:%M:%S}] {updated} file(s) updated: "
         f"{destination}",
         flush=True,
     )
@@ -144,16 +144,16 @@ def completion_status(run_id, volume=None):
         and record.get("status") in {"completed", "failed"}
     ):
         return record["status"]
-    raise ValueError("Confirmação remota de conclusão inválida")
+    raise ValueError("Invalid remote completion confirmation")
 
 
 def stop_app(app_id):
     if app_state(app_id) != "stopped":
-        print(f"Encerrando app {app_id} após salvar os resultados...", flush=True)
+        print(f"Stopping app {app_id} after saving the results...", flush=True)
         cli("app", "stop", "--yes", app_id)
     if app_state(app_id) != "stopped":
         raise RuntimeError(
-            f"App {app_id} ainda está encerrando; vou verificar novamente."
+            f"App {app_id} is still stopping; will check again."
         )
     print(f"App {app_id}: stopped", flush=True)
 
@@ -207,7 +207,7 @@ def recover_summary(destination):
                 "are excluded.\n"
             )
         write_json(marker, {"source": "saved per-query records", "partial": True})
-        print(f"Resumo parcial recuperado: {folder / 'summary.md'}", flush=True)
+        print(f"Partial summary recovered: {folder / 'summary.md'}", flush=True)
 
 
 def launch(run_id, arguments, destination, wake, metadata):
@@ -263,29 +263,29 @@ def main(argv=None):
     group.add_argument(
         "--download-only",
         metavar="ID_OR_URL",
-        help="Baixar uma execução existente e sair.",
+        help="Download an existing run and exit.",
     )
     group.add_argument(
         "--watch",
         metavar="ID_OR_URL",
-        help="Retomar downloads de uma execução existente.",
+        help="Resume downloads for an existing run.",
     )
     parser.add_argument(
         "--interval",
         type=float,
         default=300,
-        help="Intervalo entre downloads, em segundos (300).",
+        help="Interval between downloads in seconds (300).",
     )
     args, forwarded = parser.parse_known_args(argv)
     if args.interval <= 0:
-        parser.error("--interval precisa ser positivo")
+        parser.error("--interval must be positive")
     if (args.download_only or args.watch) and forwarded:
-        parser.error("Opções do benchmark só podem ser usadas ao iniciar uma execução.")
+        parser.error("Benchmark options can only be used when starting a run.")
     if any(
         arg.split("=", 1)[0] in {"--run-id", "--download", "--no-download"}
         for arg in forwarded
     ):
-        parser.error("O script gerencia --run-id e --download automaticamente.")
+        parser.error("The script manages --run-id and --download automatically.")
     reference = args.download_only or args.watch
     run_id, app_id = (
         resolve_run(reference)
@@ -305,7 +305,7 @@ def main(argv=None):
         metadata["app_id"] = app_id
     metadata["run_id"] = run_id
     write_json(metadata_path, metadata)
-    print(f"Run ID: {run_id}\nResultados: {destination}", flush=True)
+    print(f"Run ID: {run_id}\nResults: {destination}", flush=True)
     if args.download_only:
         download_run(run_id)
         recover_summary(destination)
@@ -323,10 +323,10 @@ def main(argv=None):
         else launch(run_id, forwarded, destination, wake, metadata)
     )
     print(
-        f"Downloads a cada {args.interval:g}s. Ctrl+C encerra o acompanhamento local.",
+        f"Downloads every {args.interval:g}s. Ctrl+C stops local monitoring.",
         flush=True,
     )
-    print(f"Para retomar: ./run_modal.sh --watch {run_id}", flush=True)
+    print(f"To resume: ./run_modal.sh --watch {run_id}", flush=True)
     next_download = 0.0
     try:
         while True:
@@ -334,7 +334,7 @@ def main(argv=None):
             try:
                 completion = completion_status(run_id)
             except Exception as exc:
-                print(f"Confirmação de conclusão indisponível: {exc}", flush=True)
+                print(f"Completion confirmation unavailable: {exc}", flush=True)
             launcher_exited = process is not None and process.poll() is not None
             stopped = False
             if (
@@ -345,7 +345,7 @@ def main(argv=None):
                 try:
                     stopped = app_state(metadata["app_id"]) == "stopped"
                 except Exception as exc:
-                    print(f"Estado do app indisponível: {exc}", flush=True)
+                    print(f"App state unavailable: {exc}", flush=True)
             downloaded = False
             missing = False
             if (
@@ -360,9 +360,9 @@ def main(argv=None):
                 except Exception as exc:
                     missing = isinstance(exc, (FileNotFoundError, NotFoundError))
                     print(
-                        "Aguardando resultados no volume..."
+                        "Waiting for results in the volume..."
                         if missing
-                        else f"Download indisponível; vou tentar novamente: {exc}",
+                        else f"Download unavailable; will retry: {exc}",
                         flush=True,
                     )
                 next_download = time.monotonic() + args.interval
@@ -372,13 +372,13 @@ def main(argv=None):
             launcher_succeeded = launcher_exited and process.returncode == 0
             terminal = completion or (status if launcher_succeeded else None)
             if stopped and missing:
-                print("App encerrado sem arquivos disponíveis no volume.", flush=True)
+                print("App stopped with no files available in the volume.", flush=True)
                 return 1
             if downloaded and (terminal in {"completed", "failed"} or stopped):
                 if not metadata.get("app_id"):
                     print(
-                        "App ID indisponível; use --watch com o link do app "
-                        "para encerrá-lo.",
+                        "App ID unavailable; use --watch with the app URL "
+                        "to stop it.",
                         flush=True,
                     )
                     return 1
@@ -386,12 +386,12 @@ def main(argv=None):
                     stop_app(metadata["app_id"])
                 except Exception as exc:
                     print(
-                        f"Não foi possível confirmar o encerramento: {exc}", flush=True
+                        f"Could not confirm shutdown: {exc}", flush=True
                     )
                 else:
                     recover_summary(destination)
                     print(
-                        f"Execução encerrada; resultados baixados em {destination}",
+                        f"Run finished; results downloaded to {destination}",
                         flush=True,
                     )
                     return 0 if (terminal or status) == "completed" else 1
@@ -402,7 +402,7 @@ def main(argv=None):
             wake.clear()
     except KeyboardInterrupt:
         print(
-            "\nAcompanhamento encerrado. Para retomar: "
+            "\nMonitoring stopped. To resume: "
             f"./run_modal.sh --watch {run_id}",
             flush=True,
         )
@@ -424,5 +424,5 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except Exception as exc:
-        print(f"Erro: {exc}", file=sys.stderr)
+        print(f"Error: {exc}", file=sys.stderr)
         raise SystemExit(1) from None

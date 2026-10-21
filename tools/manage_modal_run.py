@@ -19,10 +19,10 @@ from modal.exception import NotFoundError
 ROOT = Path(__file__).resolve().parents[1]
 VOLUME = "kalypso-benchmark-results"
 try:
-    from .modal_project import image_reference
+    from .modal_project import BASE_IMAGE
     from .upload_project import create_archive
 except ImportError:
-    from modal_project import image_reference
+    from modal_project import BASE_IMAGE
     from upload_project import create_archive
 RUN_PATTERN = r"\d{8}T\d{6}Z-[0-9a-f]{8}"
 APP_PATTERN = r"ap-[A-Za-z0-9]+"
@@ -230,7 +230,6 @@ def launch(run_id, arguments, destination, wake, metadata):
         start_new_session=True,
         env={
             **os.environ,
-            "KALYPSO_MODAL_IMAGE": metadata.get("image", image_reference(ROOT)),
             "KALYPSO_PROJECT_ARCHIVE": str(destination / "project.tar.gz"),
         },
     )
@@ -312,7 +311,7 @@ def main(argv=None):
         return 0
 
     if not args.watch:
-        metadata["image"] = image_reference(ROOT)
+        metadata["image"] = BASE_IMAGE
         metadata["source_sha256"] = create_archive(ROOT, destination / "project.tar.gz")
         write_json(metadata_path, metadata)
 

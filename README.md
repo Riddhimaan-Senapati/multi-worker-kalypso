@@ -153,8 +153,8 @@ docker push viniciuscsreis/kalypso-runpod:modal-base
 ./run_modal.sh --sample --model-fast --runs 1
 ```
 
-The build script uses `docker/Dockerfile.waiting_http_server` and saves the
-image tag in `.cache/modal/image-ref.txt`. It only builds locally and prints
+The build script uses `docker/Dockerfile.waiting_http_server` and always builds
+`viniciuscsreis/kalypso-runpod:modal-base`. It only builds locally and prints
 the push command; publish the image manually before starting a Modal run. Each run creates a
 `project.tar.gz` snapshot using `tools/upload_project.py`. Modal mounts that
 snapshot and the Python upload client at container startup, starts the image's
@@ -178,7 +178,7 @@ persistent Modal Volumes. To resume downloads after closing the terminal:
 ```
 
 Direct `modal run tools/run_modal_benchmarks.py ...` uses the same HTTP upload
-path. Set `KALYPSO_MODAL_IMAGE` to override the saved image reference.
+path and the fixed `viniciuscsreis/kalypso-runpod:modal-base` image.
 Source changes require a new upload; dependency changes require rebuilding
 and publishing the dependency image. See the
 [launcher instructions](tools/kalypso_bench/README.md#detached-runs-with-periodic-downloads)

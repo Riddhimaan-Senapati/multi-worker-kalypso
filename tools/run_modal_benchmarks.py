@@ -3,8 +3,6 @@
 
 Uploads the current project through the image's HTTP server on port 8080.
 Build dependencies separately with ./build_modal_docker.sh.
-Override its tag locally with
-KALYPSO_MODAL_IMAGE=viniciuscsreis/kalypso-runpod:your-tag.
 """
 
 import json
@@ -22,27 +20,21 @@ from uuid import uuid4
 
 import modal
 
-IMAGE_TAG = os.environ.get(
-    "KALYPSO_MODAL_IMAGE", "viniciuscsreis/kalypso-runpod:modal-base"
-)
+IMAGE_TAG = "viniciuscsreis/kalypso-runpod:modal-base"
 if modal.is_local():
     try:
-        from .modal_project import image_reference
+        from .modal_project import BASE_IMAGE
         from .upload_project import create_archive
     except ImportError:
-        from modal_project import image_reference
+        from modal_project import BASE_IMAGE
         from upload_project import create_archive
-    IMAGE_TAG = image_reference(Path(__file__).resolve().parents[1])
+    IMAGE_TAG = BASE_IMAGE
 LOCAL_ROOT = Path(__file__).resolve().parents[1]
 RESULTS_ROOT = Path("/kalypso-results")
 CACHE_ROOT = Path("/kalypso-cache")
 RESULTS_VOLUME_NAME = "kalypso-benchmark-results"
 
-image = (
-    modal.Image.from_registry(IMAGE_TAG)
-    .entrypoint([])
-    .env({"KALYPSO_MODAL_IMAGE": IMAGE_TAG})
-)
+image = modal.Image.from_registry(IMAGE_TAG).entrypoint([])
 
 # copy=False mounts these inputs without rebuilding the dependency image.
 if modal.is_local():

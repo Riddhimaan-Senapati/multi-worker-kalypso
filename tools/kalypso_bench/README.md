@@ -179,9 +179,8 @@ prints the push command and does not publish automatically. It starts from
 `nvidia/cuda:12.9.1-runtime-ubuntu24.04` and installs Python 3.12, Torch cu129,
 the precompiled vLLM wheel, ICP requirements, and plotting dependencies.
 The image contains dependency manifests and the HTTP server; project sources
-are uploaded separately. The image tag is saved in
-`.cache/modal/image-ref.txt` for use after the manual push. Build metadata stays in
-`.cache/modal/image-build.json`.
+are uploaded separately. Builds and Modal runs always use
+`viniciuscsreis/kalypso-runpod:modal-base`.
 
 `run_modal.sh` does not run Docker. Each new run packages the current project
 using `tools/upload_project.py`, including uncommitted/untracked edits and
@@ -205,7 +204,7 @@ persistent results Volume through `KALYPSO_RESULTS_DIR`.
 Other benchmark flags are forwarded to `tools/run_modal_benchmarks.py`.
 `--watch` and `--download-only` neither package nor upload the project.
 Direct `modal run tools/run_modal_benchmarks.py ...` uses the same HTTP upload
-path. Override the dependency image with `KALYPSO_MODAL_IMAGE=...` (tag or digest).
+path and the fixed `viniciuscsreis/kalypso-runpod:modal-base` image.
 Image builds belong to `build_modal_docker.sh`.
 
 Source edits require another upload. Changing dependencies requires rebuilding

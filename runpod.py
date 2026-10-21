@@ -118,6 +118,52 @@ def fetch(url):
         return response.read()
 
 
+METRIC_PREFIXES = ("kalypso:", "vllm:")
+
+
+def parse_metrics(text):
+    """Sum every sample of one metric name across its label sets."""
+    values = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        try:
+            sample, raw = line.rsplit(" ", 1)
+            value = float(raw)
+        except ValueError:
+            continue
+        name = sample.split("{", 1)[0]
+        values[name] = values.get(name, 0.0) + value
+    return values
+
+
+def snapshot_metrics(ports):
+    """Read /metrics from each engine; a failure is kept per port, not raised."""
+    snapshot = {}
+    for port in ports:
+        try:
+            snapshot[str(port)] = parse_metrics(
+                fetch(f"http://127.0.0.1:{port}/metrics").decode("utf-8", "replace"))
+        except Exception as exc:
+            snapshot[str(port)] = {"error": str(exc)}
+    return snapshot
+
+
+def metric_deltas(before, after):
+    """Counter changes for one repeat. A restarted engine has no useful delta."""
+    deltas = {}
+    for port, values in after.items():
+        previous = before.get(port, {})
+        if "error" in values or "error" in previous:
+            deltas[port] = {"error": values.get("error") or previous.get("error")}
+            continue
+        deltas[port] = {name: value - previous.get(name, 0.0)
+                        for name, value in values.items()
+                        if name.startswith(METRIC_PREFIXES)}
+    return deltas
+
+
 def free_port(port):
     with socket.socket() as sock:
         # A stopped HTTP server can leave TIME_WAIT sockets on this port.
@@ -248,6 +294,46 @@ def report(directory, rows, config):
     for row in rows:
         if row.get("error"):
             lines.extend(["", f"- {row['benchmark']} ({row['repeat']}): {row['error']}"])
+    metric_rows, metric_errors = [], []
+    for row in rows:
+        for port, values in (row.get("metrics") or {}).items():
+            if "error" in values:
+                metric_errors.append(
+                    f"- {row['scenario']} {row['benchmark']} ({row['repeat']}) "
+                    f"port {port}: {values['error']}")
+                continue
+            engine = "leader" if port == str(config.get("port")) else f"worker:{port}"
+            queries = values.get("vllm:prefix_cache_queries_total", 0.0)
+            hits = values.get("vllm:prefix_cache_hits_total", 0.0)
+            metric_rows.append(
+                "| " + " | ".join(str(value) for value in (
+                    row["scenario"], row["repeat"], engine,
+                    f"{values.get('kalypso:tasks_started_total', 0.0):g}",
+                    f"{values.get('kalypso:tasks_completed_total', 0.0):g}",
+                    f"{values.get('kalypso:task_retries_total', 0.0):g}",
+                    f"{values.get('kalypso:tasks_failed_total', 0.0):g}",
+                    f"{values.get('kalypso:forced_admissions_total', 0.0):g}",
+                    f"{values.get('kalypso:task_queue_wait_seconds_count', 0.0):g}",
+                    f"{values.get('kalypso:task_queue_wait_seconds_sum', 0.0):.3f}",
+                    f"{values.get('kalypso:task_execution_seconds_sum', 0.0):.3f}",
+                    f"{values.get('vllm:request_success_total', 0.0):g}",
+                    f"{values.get('vllm:prompt_tokens_total', 0.0):g}",
+                    f"{values.get('vllm:generation_tokens_total', 0.0):g}",
+                    f"{100 * hits / queries:.1f}%" if queries else "—",
+                )) + " |"
+            )
+    if metric_rows:
+        lines += ["", "## Pipeline metrics", "",
+                  "Counter changes for each repeat, summed over label sets. "
+                  "The worker runs plain vLLM, so kalypso:* counters appear on the leader only.", "",
+                  "| Scenario | Repeat | Engine | Tasks | Completed | Retried | Failed | "
+                  "Forced | Queue waits | Queue wait s | Exec s | Requests | Prompt tok | "
+                  "Gen tok | Cache hit |",
+                  "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | "
+                  "--- | --- | --- | --- |"]
+        lines += metric_rows
+    if metric_errors:
+        lines += ["", "Metrics unavailable:"] + metric_errors
     (directory / "report.md").write_text("\n".join(lines) + "\n")
 
 
@@ -490,6 +576,8 @@ def main():
                         else:
                             ensure_engines()
                             row["engine_generation"] = engine_generation
+                            ports = [args.port] + ([args.worker_port] if scenario == "cluster_1w" else [])
+                            metrics_before = snapshot_metrics(ports)
                             run_dir = directory / f"{name}-{repeat:02}"
                             run_dir.mkdir()
                             print(f"[{scenario}] {name} {repeat}/{args.repeats}", flush=True)
@@ -526,6 +614,10 @@ def main():
                                     scenario_error = "Scenario stopped after a failed benchmark (--fail-fast)"
                             finally:
                                 row["elapsed_sec"] = round(time.monotonic() - started, 3)
+                                metrics_after = snapshot_metrics(ports)
+                                save(run_dir / "metrics_before.json", metrics_before)
+                                save(run_dir / "metrics_after.json", metrics_after)
+                                row["metrics"] = metric_deltas(metrics_before, metrics_after)
                                 process.stop()
                                 if (run_dir / "input.json").exists():
                                     row.update(json.loads((run_dir / "input.json").read_text()))

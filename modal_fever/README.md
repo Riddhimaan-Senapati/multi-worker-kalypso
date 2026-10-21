@@ -137,6 +137,35 @@ Storage bills at $0.09/GiB/month, so around $9/month for 100 GiB while it
 exists, whether or not a container runs. Delete it with
 `modal volume rm kalypso-fever`.
 
+## Pipeline metrics
+
+Every engine exposes Prometheus metrics on `/metrics`. The leader adds the
+Kalypso scheduler series registered by `vllm/kalypso/metrics.py`:
+
+| Metric | Meaning |
+| --- | --- |
+| `kalypso:tasks_started_total` | Task attempts admitted, including forced admissions |
+| `kalypso:tasks_completed_total` | Attempts that finished without a retry |
+| `kalypso:task_retries_total` | Attempts requeued after `RetryTaskResult` |
+| `kalypso:tasks_failed_total` | Attempts that raised |
+| `kalypso:tasks_cancelled_total` | Started attempts abandoned at pipeline exit |
+| `kalypso:forced_admissions_total` | Attempts admitted beyond the stage budget |
+| `kalypso:tasks_queued`, `tasks_running` | Live queue and running gauges |
+| `kalypso:task_queue_wait_seconds` | Queue wait histogram per attempt |
+| `kalypso:task_execution_seconds` | Attempt duration histogram |
+| `kalypso:remote_transport_retries_total` | Additional remote attempts after transport errors |
+| `kalypso:remote_transport_failures_total` | Remote calls that failed after the retry policy |
+
+`runpod.py` snapshots `/metrics` before and after every repeat, writes
+`metrics_before.json` and `metrics_after.json` into the repeat directory, and
+adds per-engine counter deltas to `report.md` and `report.json`. The worker
+engine is plain vLLM, so `kalypso:*` series appear on the leader only.
+`vllm:*` series appear on both engines.
+
+Gauges are point-in-time values, so a delta is not meaningful. Read them from
+the after snapshot. A repeat whose engine restarted records an error for that
+port instead of a delta.
+
 ## Choosing a GPU
 
 `KALYPSO_MODAL_GPU` sets the type for every action; the benchmark function

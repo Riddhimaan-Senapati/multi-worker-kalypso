@@ -1,13 +1,28 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 
+import asyncio
+import math
+import random
 from urllib.parse import ParseResult, SplitResult
 
 import httpx
 from fastapi import Request
 
+from vllm.kalypso.metrics import scheduler_metrics
+from vllm.logger import init_logger
+
 from .executor import CompletionResult
 from .vllm_executor import VLLMExecutor
+
+logger = init_logger(__name__)
+RETRYABLE_ERRORS = (
+    httpx.ConnectError,
+    httpx.ConnectTimeout,
+    httpx.ReadError,
+    httpx.WriteError,
+    httpx.RemoteProtocolError,
+)
 
 
 class RemoteExecutor(VLLMExecutor):
@@ -16,6 +31,10 @@ class RemoteExecutor(VLLMExecutor):
     The caller supplies a parsed server URL, optionally ending in /v1, and
     the model name served by that endpoint. Call aclose() when finished;
     an injected HTTP client remains owned by the caller.
+
+    Virtual-pinning inference calls retry selected transport errors on the same
+    worker. A lost response can result in duplicate GPU work; this is not an
+    exactly-once protocol. HTTP error statuses and read/pool timeouts propagate.
     """
 
     def __init__(
@@ -24,8 +43,16 @@ class RemoteExecutor(VLLMExecutor):
         url: ParseResult | SplitResult | httpx.URL,
         *,
         client: httpx.AsyncClient | None = None,
+        max_retries: int = 2,
+        retry_backoff: float = 0.5,
     ):
         super().__init__(model)
+        if not isinstance(max_retries, int) or max_retries < 0:
+            raise ValueError("max_retries must be a nonnegative integer")
+        if not math.isfinite(retry_backoff) or retry_backoff < 0:
+            raise ValueError("retry_backoff must be finite and nonnegative")
+        self.max_retries = max_retries
+        self.retry_backoff = retry_backoff
         if isinstance(url, (ParseResult, SplitResult)):
             url = httpx.URL(url.geturl())
         elif not isinstance(url, httpx.URL):
@@ -45,8 +72,48 @@ class RemoteExecutor(VLLMExecutor):
         self._client = (
             client
             if client is not None
-            else httpx.AsyncClient(timeout=httpx.Timeout(None, connect=10.0))
+            else httpx.AsyncClient(timeout=httpx.Timeout(None, connect=120.0))
         )
+
+    async def _post_with_retry(self, endpoint, body, headers):
+        for attempt in range(self.max_retries + 1):
+            try:
+                return await self._client.post(
+                    self.base_url.join(endpoint),
+                    json=body,
+                    headers=headers,
+                )
+            except httpx.TransportError as exc:
+                error = type(exc).__name__
+                metrics = scheduler_metrics()
+                if not isinstance(exc, RETRYABLE_ERRORS) or attempt == self.max_retries:
+                    metrics.transport_failures.labels(endpoint, error).inc()
+                    logger.error(
+                        "Remote inference failed after %d attempt(s): "
+                        "worker=%s:%s endpoint=%s error=%s",
+                        attempt + 1,
+                        self.base_url.host,
+                        self.base_url.port,
+                        endpoint,
+                        error,
+                    )
+                    raise
+                delay = min(30.0, self.retry_backoff * 2**attempt)
+                delay *= random.uniform(0.8, 1.2)
+                logger.warning(
+                    "Retrying remote inference after %s: worker=%s:%s "
+                    "endpoint=%s retry=%d/%d delay=%.3fs",
+                    error,
+                    self.base_url.host,
+                    self.base_url.port,
+                    endpoint,
+                    attempt + 1,
+                    self.max_retries,
+                    delay,
+                )
+                # Cancellation during backoff must not schedule another request.
+                await asyncio.sleep(delay)
+                metrics.transport_retries.labels(endpoint, error).inc()
 
     async def _complete(
         self,
@@ -64,10 +131,10 @@ class RemoteExecutor(VLLMExecutor):
         request = build(prompt, max_tokens, pin, priority)
         endpoint = "chat/completions" if chat else "completions"
         authorization = raw_request.headers.get("authorization")
-        response = await self._client.post(
-            self.base_url.join(endpoint),
-            json=request.model_dump(mode="json", exclude_none=True, exclude_unset=True),
-            headers={"Authorization": authorization} if authorization else {},
+        response = await self._post_with_retry(
+            endpoint,
+            request.model_dump(mode="json", exclude_none=True, exclude_unset=True),
+            {"Authorization": authorization} if authorization else {},
         )
         response.raise_for_status()
         data = response.json()

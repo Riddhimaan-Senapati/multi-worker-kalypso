@@ -1,9 +1,8 @@
-from pathlib import Path
 import asyncio
+from pathlib import Path
 from time import monotonic
 
 from vllm.kalypso.budget import KVMemoryManager
-from vllm.kalypso.query import Query
 from vllm.kalypso.controller import SemanticPlan
 from vllm.kalypso.coordinator import (
     AffinityHashCoordinator,
@@ -12,7 +11,9 @@ from vllm.kalypso.coordinator import (
 )
 from vllm.kalypso.coordinator.round_robin_coordinator import RoundRobinCoordinator
 from vllm.kalypso.execution.vllm_executor import VLLMExecutor
+from vllm.kalypso.metrics import scheduler_metrics
 from vllm.kalypso.pin_registry import PinnedRequestRegistry
+from vllm.kalypso.query import Query
 from vllm.kalypso.worker import Worker
 
 
@@ -28,6 +29,7 @@ class QueryProcessor:
     ):
         if workers is not None and not virtual_pinning:
             raise ValueError("Multi-worker coordinators require virtual pinning")
+        scheduler_metrics()  # Publish availability before the first query.
         self.model_name = model_name
         self.virtual_pinning = virtual_pinning
         KVMemoryManager.init(model_name, budget)

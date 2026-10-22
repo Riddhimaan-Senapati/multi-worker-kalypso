@@ -1,0 +1,65 @@
+# syntax=docker/dockerfile:1
+# Build from the repository root:
+# docker build --platform linux/amd64 -f tools/modal/docker/Dockerfile.modal -t viniciuscsreis/kalypso-runpod:latest .
+FROM nvidia/cuda:12.9.1-runtime-ubuntu24.04
+
+ARG TARGETARCH
+RUN test "$TARGETARCH" = amd64
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    VIRTUAL_ENV=/opt/venv \
+    PATH=/opt/venv/bin:$PATH \
+    PYTHONUNBUFFERED=1 \
+    HF_HUB_ENABLE_HF_TRANSFER=0 \
+    HF_HOME=/workspace/.cache/huggingface \
+    VLLM_CACHE_ROOT=/workspace/.cache/vllm \
+    XDG_CACHE_HOME=/workspace/.cache \
+    VLLM_ENABLE_V1_MULTIPROCESSING=0 \
+    KALYPSO_VENV=/opt/venv \
+    HOST=0.0.0.0 \
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        python3.12 python3.12-venv python3.12-dev git curl ca-certificates bc \
+        libnuma1 libgomp1 libibverbs1 gcc g++ tini \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3.12 -m venv /opt/venv \
+    && python -m pip install --upgrade pip
+
+COPY requirements/build.txt requirements/common.txt requirements/cuda.txt requirements/kalypso-icp.txt /opt/kalypso/requirements/
+COPY tools/modal/docker/constraints.txt /opt/kalypso/constraints.txt
+
+RUN --mount=type=cache,target=/root/.cache/pip python -m pip install \
+        torch==2.9.0+cu129 torchvision==0.24.0+cu129 torchaudio==2.9.0+cu129 \
+        --index-url https://download.pytorch.org/whl/cu129
+
+RUN --mount=type=cache,target=/root/.cache/pip mkdir -p /opt/vllm-wheel \
+    && curl --fail --location --retry 5 \
+        https://wheels.vllm.ai/55f1fc1b1b4044e5b5055c968cf6d956a865476f/vllm-0.13.0rc4-cp38-abi3-manylinux_2_31_x86_64.whl \
+        -o /opt/vllm-wheel/vllm-0.13.0rc4-cp38-abi3-manylinux_2_31_x86_64.whl \
+    && python -m pip install -c /opt/kalypso/constraints.txt \
+        -r /opt/kalypso/requirements/build.txt \
+        -r /opt/kalypso/requirements/cuda.txt \
+        -r /opt/kalypso/requirements/kalypso-icp.txt \
+        /opt/vllm-wheel/*.whl datasets matplotlib \
+    && python -m pip check \
+    && python -c "import torch; from importlib.metadata import version; assert torch.__version__ == '2.9.0+cu129'; assert torch.version.cuda == '12.9'; assert version('vllm') == '0.13.0rc4'" \
+    && python -m pip freeze > /opt/kalypso/image-packages.txt
+
+# Install the fork once at the same path used by the runtime source overlay.
+# Keep this after dependencies so Python edits reuse the expensive image layers.
+COPY . /opt/kalypso-project/
+WORKDIR /opt/kalypso-project
+RUN python -c "import json; from pathlib import Path; Path('/opt/kalypso/source-files.json').write_text(json.dumps([str(p) for p in Path('.').rglob('*') if p.is_file()]))" \
+    && VLLM_VERSION_OVERRIDE=0.13.0rc4 VLLM_TARGET_DEVICE=cuda \
+    VLLM_USE_PRECOMPILED=1 \
+    VLLM_PRECOMPILED_WHEEL_LOCATION=/opt/vllm-wheel/vllm-0.13.0rc4-cp38-abi3-manylinux_2_31_x86_64.whl \
+    python -m pip install -e . --no-build-isolation --no-deps \
+    && python -m pip check \
+    && python -m compileall -q vllm tools \
+    && touch /opt/kalypso/fork-installed
+
+# Modal overlays the source archive without reinstalling the fork.
+
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["python", "--version"]

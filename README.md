@@ -122,66 +122,84 @@ Each dataset's path can still be overridden directly with `MEDEC_CSV`,
 The full datasets are sized for GPU servers; on a CPU-only machine expect
 minutes per 10 records (see `docs/getting_started/kalypso_macos.md`).
 
-### HTTP upload benchmark image
+### Run benchmarks on Modal
 
-Build the dependency image without copying the project source:
+Build and publish the reusable image, then submit the current project:
 
-```bash
-docker build --platform linux/amd64 \
-  -f docker/Dockerfile.waiting_http_server -t kalypso-upload:cu129 .
-```
-
-The container listens on HTTP port 8080. Send the current project with
-`python3 tools/upload_project.py URL`. The server extracts the uploaded
-`.tar.gz`, executes `container_startup.sh`, and streams the logs back to the
-client. The startup script installs the uploaded fork using the image's
-precompiled vLLM wheel, validates GPU access, and starts the benchmarks.
-
-See [HTTP upload instructions](docker/upload/README.md) for container startup,
-authentication, RunPod configuration, and persistent results.
-
-### Run the HTTP upload image on Modal
-
-Build the reusable dependency image, run the printed push command, then submit the current
-project through the HTTP upload flow:
+The Modal CLI asks questions by default. Flags prefill answers. For automation,
+add `--non-interactive` and optionally `--config path/to/run.json` (or inline JSON).
+Use `tools/modal/cli/example-run.json` as a starting configuration.
 
 ```bash
 python -m pip install modal
 modal setup
-./build_modal_docker.sh
-docker push viniciuscsreis/kalypso-runpod:modal-base
-./run_modal.sh --sample --model-fast --runs 1
+./tools/modal/docker/build_modal_docker.sh
+python tools/modal/cli/run_cli.py --sample --model-fast --runs 1
 ```
 
-The build script uses `docker/Dockerfile.waiting_http_server` and always builds
-`viniciuscsreis/kalypso-runpod:modal-base`. It only builds locally and prints
-the push command; publish the image manually before starting a Modal run. Each run creates a
-`project.tar.gz` snapshot using `tools/upload_project.py`. Modal mounts that
-snapshot and the Python upload client at container startup, starts the image's
-HTTP server on port 8080, and calls the client against `http://127.0.0.1:8080`.
-The server executes the uploaded `container_startup.sh`, including local fork
-installation from the saved wheel. No public HTTP endpoint is required.
+The build script uses `tools/modal/docker/Dockerfile.modal` and builds
+and pushes `viniciuscsreis/kalypso-runpod:latest` for `linux/amd64`.
+Each run creates a reproducible `project.tar.gz` snapshot
+using `tools/modal/cli/project_archive.py`. Modal mounts this file in every GPU container
+with `Image.add_local_file(..., copy=False)`, so source changes do not rebuild the
+image. The fork is installed against the precompiled vLLM wheel during image
+build. Each GPU function overlays the current source at the stable
+`/opt/kalypso-project` path and runs `tools/modal/docker/container_startup.sh` without reinstalling.
+Rebuild and publish after changing dependencies, packaging, or native code;
+ordinary Python source edits still use the mounted archive.
+
+Compilation caches persist across trials with identical source archives and GPU/
+PyTorch/CUDA stacks. Leader and worker use separate cache directories. These
+compiler artifacts do not preserve request prefix caches: servers still restart
+for every trial.
+
+All benchmark runs always use `--enforce-eager`, skipping compilation and CUDA
+graph capture for faster startup. No extra flag is needed; the positive
+`--enforce-eager` flag remains accepted by `run_cli.py` for compatibility.
+Eager mode can reduce inference throughput. Run configurations record
+`enforce_eager: true` and an empty CUDA graph capture-size list.
 
 Benchmark options such as `--benchmark medec`, `--model-fast`, `--sample`,
 `--runs 1`, `--coordinators single_worker`, and `--gpu H100:2` are preserved.
-Use `./run_modal.sh --smoke-test` to validate GPU access and imports without
-running benchmarks. The default allocation is two L40S GPUs, 8 CPU cores,
+Trials default to two L40S GPUs, except `single_worker`,
+which automatically requests one GPU of the same type. Each trial has 8 CPU cores,
 32 GiB RAM, and a 24-hour timeout. GPU runs use your Modal account's credits.
 
-The launcher keeps the remote execution detached and syncs results every five
-minutes into `results/modal/<run-id>/`. Results and model caches use separate
-persistent Modal Volumes. To resume downloads after closing the terminal:
+Modal automatically submits one independent GPU job per coordinator and repeat.
+No parallelism flag is needed: `python tools/modal/cli/run_cli.py --runs 3` submits 15 trials
+(all five configurations), while
+`python tools/modal/cli/run_cli.py --runs 1 --coordinators round_robin,affinity_hash` submits two.
+The default `--runs 5` submits 25 trials. Actual overlap depends on account GPU
+limits and capacity. Each job keeps its benchmark client, leader, worker, and
+BioDEX ICP on localhost; `single_worker` omits the worker and MedEC omits ICP.
+Required services start concurrently, and the benchmark waits for all of them
+to become healthy. Every trial uses a fresh container and fresh prefix caches.
+No Docker rebuild is needed for this change.
+
+The laptop submits and polls GPU jobs directly; there is no remote CPU function.
+Each GPU container owns its full benchmark lifecycle through the mounted
+`tools/modal/docker/container_startup.sh` and Python runner. After saving results and stopping its
+services, the function returns and Modal releases its single-use container.
+Trial files are saved under `trials/<coordinator>/run_<repeat>/`; combined charts
+and summaries are generated locally under `result-parallel/` after download.
+
+`run_cli.py` stays attached and downloads completed trial files immediately,
+with an additional sync every five minutes into `results/modal/<run-id>/`.
+Keep the laptop awake and connected. Ctrl+C cancels unfinished jobs, allows
+up to 45 seconds for cleanup and result commits, force-stops any stragglers,
+confirms that the run's app is stopped, and then downloads saved partial files.
+Repeated Ctrl+C does not interrupt this cleanup. Results and model caches stay
+in persistent Modal Volumes. To retry a download later:
 
 ```bash
-./run_modal.sh --watch RUN_ID
-./run_modal.sh --download-only RUN_ID
+python tools/modal/cli/run_cli.py --download-only RUN_ID
 ```
 
-Direct `modal run tools/run_modal_benchmarks.py ...` uses the same HTTP upload
-path and the fixed `viniciuscsreis/kalypso-runpod:modal-base` image.
+Direct `modal run tools/modal/cli/run_modal_benchmarks.py ...` uses the same mounted archive
+and `viniciuscsreis/kalypso-runpod:latest` image.
 Source changes require a new upload; dependency changes require rebuilding
 and publishing the dependency image. See the
-[launcher instructions](tools/kalypso_bench/README.md#detached-runs-with-periodic-downloads)
+[launcher instructions](tools/kalypso_bench/README.md#parallel-runs-with-periodic-downloads)
 for download recovery and completion behavior.
 
 ### Compare coordinators on GPUs or CPU
@@ -202,23 +220,52 @@ always selects the 0.5B model, with `CPU_MODEL` settings: 2 sequences, 512 batch
 tokens, and an 8192-token context. `FULL_DATASET = False` uses the 10-record
 sample; set it to `True` for the full BioDEX dataset.
 
+For the official Qwen2.5-7B model with AWQ 4-bit weights on smaller GPUs such
+as the T4, use `--model-awq` (mutually exclusive with `--model-fast`):
+
+```bash
+python tools/modal/cli/run_cli.py --model-awq --minimal-kv-cache --gpu T4:2 --runs 3 --benchmark medec
+```
+
+The same model flag works with `tools/run_and_report_benchmarks.py`. It explicitly
+uses the `awq` quantization backend supported by Turing in this repository and
+`TRITON_ATTN` attention, avoiding FlashInfer JIT compilation that requires `nvcc`
+in the runtime image. Activations and KV cache stay in FP16; quantization can
+change model outputs and benchmark quality.
+
+For a smaller context and lower concurrency on GPUs:
+
+```bash
+.venv/bin/python tools/run_and_report_benchmarks.py --minimal-kv-cache
+```
+
+This uses an 8192-token context (input plus output), up to 4 concurrent sequences
+per server, and a 512-token prefill batch. It also works with `--model-fast`.
+CPU mode keeps its smaller preset. The flag preserves the GPU memory utilization
+fraction: vLLM still sizes its KV pool from available memory, so this is not a
+fixed VRAM cap and does not guarantee that the 7B FP16 model fits on a 16 GB GPU.
+
 GPU selection respects `CUDA_VISIBLE_DEVICES`; CPU mode uses the local CPU installation.
 Both modes assume installed dependencies, including
 `faiss-cpu`, `sentence-transformers`, and `matplotlib`. The ports are 8000 for
 ICP, 8001 for the worker, and 8002 for the leader. With two or more visible GPUs,
 the leader uses the first and the worker uses the second. With one visible GPU,
-both share it with 0.5 GPU memory utilization each. CPU mode runs both on the CPU. ICP starts once.
-Both vLLM servers restart between coordinators and stay running for all five
-repeats. `single_worker` uses only the leader's engine; the other server is idle.
+both share it with 0.5 GPU memory utilization each. CPU mode runs both on the CPU.
+ICP starts only for BioDEX and restarts with each trial. MedEC automatically
+skips ICP, with no extra flag. Startup logs list the services actually launched.
+Both vLLM servers restart before every repeat, so each run starts with an empty
+prefix cache. Model loading and server startup happen before query timing begins.
+`single_worker` starts only the leader's engine.
 
 All subprocess logs stream to the terminal with source labels: cyan for ICP,
 yellow for the worker, magenta for the leader, and green for benchmark runs.
 The same logs are saved to files without the runner's color codes.
 
-Each `result-YYYY_MM_DD_HH_MM_SS/` directory contains `icp.log`, `summary.json`,
+Each `result-YYYY_MM_DD_HH_MM_SS/` directory contains `summary.json`,
 and median/average charts (`runtime_comparison.png` and `.svg`). Each coordinator
-subdirectory contains separate `worker.log` and `leader.log` files, client logs
-and complete responses (`run_N.log` and `run_N.json`), and `result.json`:
+subdirectory contains server and monitoring logs in `run_N_servers/`
+(`worker.log`, `leader.log`, `workers.log`, and `icp.log` when required), client logs and complete responses
+(`run_N.log` and `run_N.json`), and `result.json`:
 
 ```json
 [

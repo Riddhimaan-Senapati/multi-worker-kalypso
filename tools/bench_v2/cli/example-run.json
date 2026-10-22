@@ -1,0 +1,12 @@
+{
+  "benchmark": "biodex",
+  "gpu": "L40S:2",
+  "runs": 1,
+  "coordinators": "round_robin,affinity_hash",
+  "model_fast": true,
+  "model_awq": false,
+  "sample": true,
+  "minimal_kv_cache": false,
+  "timeout_hours": 24,
+  "provider": "modal"
+}

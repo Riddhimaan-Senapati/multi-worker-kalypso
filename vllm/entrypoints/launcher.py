@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 
 import asyncio
+import logging
 import signal
 import socket
 from http import HTTPStatus
@@ -22,6 +23,24 @@ from vllm.utils.network_utils import find_process_using_port
 from vllm.v1.engine.exceptions import EngineDeadError, EngineGenerateError
 
 logger = init_logger(__name__)
+
+
+class RoutineAccessLogFilter(logging.Filter):
+    """Suppress successful polling and inference access logs."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        # Uvicorn access records contain client, method, path, version, status.
+        args = record.args
+        if not isinstance(args, tuple) or len(args) != 5:
+            return True
+        _, method, path, _, status = args
+        if not isinstance(path, str) or not isinstance(status, int):
+            return True
+        endpoint = (method, path.split("?", 1)[0])
+        return not (
+            200 <= status < 300
+            and endpoint in {("GET", "/metrics"), ("POST", "/v1/chat/completions")}
+        )
 
 
 async def serve_http(
@@ -62,6 +81,9 @@ async def serve_http(
     config.h11_max_incomplete_event_size = h11_max_incomplete_event_size
     config.h11_max_header_count = h11_max_header_count
     config.load()
+    access_logger = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, RoutineAccessLogFilter) for f in access_logger.filters):
+        access_logger.addFilter(RoutineAccessLogFilter())
     server = uvicorn.Server(config)
     _add_shutdown_handlers(app, server)
 

@@ -99,7 +99,7 @@ class FrontendArgs:
         "debug", "info", "warning", "error", "critical", "trace"
     ] = "info"
     """Log level for uvicorn."""
-    disable_uvicorn_access_log: bool = False
+    disable_uvicorn_access_log: bool = True
     """Disable uvicorn access log."""
     allow_credentials: bool = False
     """Allow credentials."""

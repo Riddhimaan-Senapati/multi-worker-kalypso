@@ -460,7 +460,7 @@ def main():
         colbert_collection=args.colbert_collection,
         colbert_root=args.colbert_root,
     )
-    uvicorn.run(app, host=args.host, port=args.port)
+    uvicorn.run(app, host=args.host, port=args.port, access_log=False)
 
 
 if __name__ == "__main__":

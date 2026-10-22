@@ -3,12 +3,11 @@ import os
 import threading
 import time
 from contextlib import contextmanager
+from pathlib import Path
 
 import requests
-
 import scenarios
 from cli_utils import dataset_path, parse_query_args
-
 
 DEFAULT_ICP_ADDRESS = "127.0.0.1"
 DEFAULT_ICP_PORT = 8080
@@ -184,8 +183,13 @@ if __name__ == "__main__":
         )
     )
 
-
     result, latency = query.execute(endpoint)
+
+    # Preserve the full response for repeatability checks by the benchmark runner.
+    if result_path := os.environ.get(
+        "KALYPSO_RESULT_PATH", os.environ.get("BIODEX_RESULT_PATH")
+    ):
+        Path(result_path).write_text(json.dumps(result, indent=2), encoding="utf-8")
 
     print("\nResponse Summary:")
     print(json.dumps(_response_summary(result), indent=2))

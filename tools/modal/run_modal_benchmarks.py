@@ -52,6 +52,7 @@ PROJECT_ARCHIVE = Path("/kalypso-input/project.tar.gz")
 COORDINATORS = (
     "round_robin",
     "affinity_hash",
+    "anti_affinity",
     "cost_aware",
     "single_worker",
 )

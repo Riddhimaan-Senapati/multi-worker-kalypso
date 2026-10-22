@@ -190,7 +190,7 @@ which automatically requests one GPU of the same type. Each trial has 8 CPU core
 32 GiB RAM, and a 24-hour timeout. GPU runs use your Modal account's credits.
 
 Modal automatically submits one independent GPU job per coordinator and repeat.
-No parallelism flag is needed: `python tools/bench_v2/cli/run_cli.py --runs 3` submits 12 trials
+No parallelism flag is needed: `python tools/bench_v2/cli/run_cli.py --runs 3` submits 15 trials
 (all five configurations), while
 `python tools/bench_v2/cli/run_cli.py --runs 1 --coordinators round_robin,affinity_hash` submits two.
 The default `--runs 5` submits 25 trials. Actual overlap depends on account GPU

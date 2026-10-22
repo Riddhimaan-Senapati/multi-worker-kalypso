@@ -40,8 +40,8 @@ gpu: T4:2
 runs: 1
 
 # Comma-separated coordinator names; use "" to run all.
-# Available: round_robin, affinity_hash, cost_aware, single_worker
-coordinators: round_robin, affinity_hash, cost_aware, single_worker
+# Available: round_robin, affinity_hash, anti_affinity, cost_aware, single_worker
+coordinators: round_robin, affinity_hash, anti_affinity, cost_aware, single_worker
 
 # Fraction of the full dataset: 0.1 = 10%, 0.2 = 20%, 1 = all.
 # Any value greater than 0 and at most 1; record counts round up.

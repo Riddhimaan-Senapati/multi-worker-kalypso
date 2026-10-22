@@ -42,6 +42,10 @@ class Coordinator(ABC):
                 f"{type(self).__name__} supports virtual pinning only"
             )
 
+    def finish_query(self, raw_request: Request) -> None:
+        """Release query-scoped routing state after inference tasks stop."""
+        return None
+
     async def unpin(self, raw_request: Request, request_id: str):
         raise NotImplementedError(f"{type(self).__name__} does not support unpin")
 

@@ -170,11 +170,11 @@ python tools/modal/cli/run_cli.py --sample --model-fast --runs 1
 ```
 
 The Modal launcher runs the selected matrix in parallel automatically: one fresh
-GPU container per coordinator × repeat. `python tools/modal/cli/run_cli.py --runs 3` submits 12
+GPU container per coordinator × repeat. `python tools/modal/cli/run_cli.py --runs 3` submits 15
 trials; `python tools/modal/cli/run_cli.py --runs 1 --coordinators round_robin,affinity_hash`
 submits two. There is no `--parallel-trials` flag. Modal GPU capacity and account
 limits determine how many can actually run at once. The default five repeats
-across all four configurations submit 20 trials, each with the requested GPU
+across all five configurations submit 25 trials, each with the requested GPU
 allocation (two L40S GPUs by default). `single_worker` automatically requests
 one GPU of the selected type: `--gpu T4:2` uses `T4:1` for the baseline and
 `T4:2` for other coordinators. The baseline uses the model preset's normal GPU

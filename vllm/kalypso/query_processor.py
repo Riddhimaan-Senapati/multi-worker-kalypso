@@ -6,6 +6,7 @@ from vllm.kalypso.budget import KVMemoryManager
 from vllm.kalypso.controller import SemanticPlan
 from vllm.kalypso.coordinator import (
     AffinityHashCoordinator,
+    AntiAffinityCoordinator,
     CostAwareCoordinator,
     SingleWorkerCoordinator,
 )
@@ -44,6 +45,8 @@ class QueryProcessor:
             )
         elif coordinator == "affinity_hash":
             self.coordinator = AffinityHashCoordinator(workers)
+        elif coordinator == "anti_affinity":
+            self.coordinator = AntiAffinityCoordinator(workers)
         elif coordinator == "round_robin":
             self.coordinator = RoundRobinCoordinator(workers)
         else:
@@ -79,6 +82,7 @@ class QueryProcessor:
         try:
             return await plan.execute(raw_request, query)
         finally:
+            self.coordinator.finish_query(raw_request)
             await self._cleanup_query_pins(raw_request, owner_key)
 
     def start_stuck_monitor(self, engine_client):

@@ -5,6 +5,7 @@ from pathlib import Path
 COORDINATORS = [
     "round_robin",
     "affinity_hash",
+    "anti_affinity",
     "cost_aware",
     "single_worker",
 ]

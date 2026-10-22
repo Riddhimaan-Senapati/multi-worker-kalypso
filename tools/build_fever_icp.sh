@@ -44,6 +44,21 @@ echo "== installing ColBERT $colbert_commit and runtime deps"
     "git+https://github.com/stanford-futuredata/ColBERT.git@$colbert_commit"
 "$venv/bin/python" -c "import colbert, faiss; print('ColBERT import OK')"
 
+# ColBERT compiles decompress_residuals.cu during training. Runtime CUDA
+# images ship the libraries without nvcc, which fails only after the kmeans
+# finishes, so install the compiler here and prove it works before the build.
+if ! command -v nvcc >/dev/null 2>&1 && [ ! -x /usr/local/cuda/bin/nvcc ]; then
+    echo "== installing nvcc for ColBERT's CUDA extension"
+    apt-get update -qq
+    apt-get install -y -qq --no-install-recommends \
+        cuda-nvcc-12-9 cuda-cudart-dev-12-9
+fi
+"$venv/bin/python" - <<'PY'
+from colbert.indexing.codecs.residual import ResidualCodec
+ResidualCodec.try_load_torch_extensions(True)
+print('ColBERT CUDA extension OK')
+PY
+
 if [ ! -f "$collection" ]; then
     if [ ! -f "$wiki_zip" ]; then
         echo "== downloading FEVER wiki-pages (~1.7 GB)"

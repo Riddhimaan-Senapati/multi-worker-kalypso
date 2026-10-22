@@ -43,7 +43,18 @@ RESULTS_ROOT = f"{VOLUME_PATH}/results"
 GPU = os.environ.get("KALYPSO_MODAL_GPU", "L40S")
 RUN_PATTERN = r"\d{8}T\d{6}Z-[0-9a-f]{8}"
 
-image = modal.Image.from_registry(IMAGE_TAG).entrypoint([])
+# The base image is a CUDA *runtime* image: it has the libraries but no nvcc.
+# ColBERT compiles decompress_residuals.cu during training, so the compiler has
+# to be added. This is a cached layer on top of the registry image.
+image = (
+    modal.Image.from_registry(IMAGE_TAG)
+    .run_commands(
+        "apt-get update && apt-get install -y --no-install-recommends "
+        "cuda-nvcc-12-9 cuda-cudart-dev-12-9 "
+        "&& rm -rf /var/lib/apt/lists/*"
+    )
+    .entrypoint([])
+)
 
 # copy=False mounts the snapshot and the upload client at container start.
 # A detached run can outlive this process, so the archive must not live in a
@@ -124,6 +135,8 @@ def _upload(arguments, output):
         "HF_HOME": f"{VOLUME_PATH}/.cache/huggingface",
         "VLLM_CACHE_ROOT": f"{VOLUME_PATH}/.cache/vllm",
         "XDG_CACHE_HOME": f"{VOLUME_PATH}/.cache",
+        # Keep ColBERT's compiled CUDA extensions across cold starts.
+        "TORCH_EXTENSIONS_DIR": f"{VOLUME_PATH}/.cache/torch_extensions",
         "NO_PROXY": "localhost,127.0.0.1",
         "no_proxy": "localhost,127.0.0.1",
     }

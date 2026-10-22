@@ -87,6 +87,12 @@ def probe():
     """The startup script already ran tools/setup_runpod.sh on a real GPU."""
     import torch
 
+    nvcc = shutil.which("nvcc") or "/usr/local/cuda/bin/nvcc"
+    if not Path(nvcc).exists():
+        raise SystemExit("nvcc not found: ColBERT cannot build decompress_residuals_cpp")
+    version = subprocess.run([nvcc, "--version"], capture_output=True, text=True)
+    print(f"nvcc: {version.stdout.strip().splitlines()[-1]}")
+
     print(f"Torch: {torch.__version__} | CUDA: {torch.version.cuda}")
     print(f"Visible GPUs: {torch.cuda.device_count()}")
     if torch.cuda.device_count() < 1:
@@ -94,6 +100,20 @@ def probe():
     for name in FEVER_IMPORTS:
         __import__(name)
     print("FEVER runtime imports: OK")
+
+    fever_python = FEVER_ROOT / "venv/bin/python"
+    if fever_python.exists():
+        # Compile now rather than at the end of a long index build.
+        subprocess.run(
+            [
+                str(fever_python),
+                "-c",
+                "from colbert.indexing.codecs.residual import ResidualCodec;"
+                "ResidualCodec.try_load_torch_extensions(True);"
+                "print('ColBERT CUDA extension: OK')",
+            ],
+            check=True,
+        )
     state = "present" if INDEX.exists() else "missing"
     print(f"FEVER root: {FEVER_ROOT} (index {state})")
 

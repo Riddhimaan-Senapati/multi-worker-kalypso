@@ -37,6 +37,10 @@ rest for the ColBERT searcher.
   also bakes the upload server at `/opt/kalypso/upload_server.py`. Editing
   `docker/upload/server.py` therefore needs a new image, not just a new
   upload.
+- The launcher adds a cached layer that installs `cuda-nvcc-12-9` and
+  `cuda-cudart-dev-12-9`. The base image is a CUDA runtime image, which has
+  the libraries but no compiler, and ColBERT compiles
+  `decompress_residuals.cu` during index training.
 - `HF_TOKEN` in the shell only if you want the gated Llama cascade.
 
 ## Quick start
@@ -77,7 +81,7 @@ package in `requirements/`, needs a new image.
 
 | Action | What it does | Rough cost |
 | --- | --- | --- |
-| `probe` | One GPU for minutes. Checks CUDA, the visible device count, the FEVER runtime imports, and whether the index is present. The startup script also runs `tools/setup_runpod.sh`. | cents |
+| `probe` | One GPU for minutes. Checks nvcc, CUDA, the visible device count, the FEVER runtime imports, and whether the index is present. It also compiles ColBERT's CUDA extension, so a missing toolchain fails here instead of after k-means. The startup script also runs `tools/setup_runpod.sh`. | cents |
 | `build` | Downloads wiki-pages, converts the corpus, builds the ColBERT index on one GPU. Idempotent, so a rerun resumes the download and keeps the index. | hours on one GPU |
 | `sample` | Starts ColBERT and the cascade, then runs the 10-claim sample through `runpod.py`. | minutes |
 | `full` | Same as `sample` with the vendored 1000-claim set. | varies; uncalibrated |

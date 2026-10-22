@@ -196,16 +196,34 @@ def run():
         flush=True,
     )
     try:
-        for coordinator in config["coordinators"]:
-            for repeat in range(1, config["runs"] + 1):
+        coordinators = (
+            [os.environ["KALYPSO_COORDINATOR"]]
+            if os.environ.get("KALYPSO_TRIAL")
+            else config["coordinators"]
+        )
+        repeats = (
+            [int(os.environ["KALYPSO_REPEAT"])]
+            if os.environ.get("KALYPSO_TRIAL")
+            else range(1, config["runs"] + 1)
+        )
+        for coordinator in coordinators:
+            for repeat in repeats:
                 trial(config, output, coordinator, repeat, devices)
     finally:
-        records = [
-            json.loads(path.read_text())
-            for path in sorted(output.glob("*/run_*/result.json"))
-        ]
-        generate(output, records)
-    return 0 if all(r["status"] == "ok" for r in records) else 1
+        paths = (
+            [
+                output
+                / os.environ["KALYPSO_COORDINATOR"]
+                / f"run_{os.environ['KALYPSO_REPEAT']}"
+                / "result.json"
+            ]
+            if os.environ.get("KALYPSO_TRIAL")
+            else sorted(output.glob("*/run_*/result.json"))
+        )
+        records = [json.loads(path.read_text()) for path in paths if path.exists()]
+        if not os.environ.get("KALYPSO_TRIAL"):
+            generate(output, records)
+    return 0 if records and all(r["status"] == "ok" for r in records) else 1
 
 
 def interrupted(signum, frame):

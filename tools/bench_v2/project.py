@@ -113,20 +113,26 @@ def create_project(root, output, config):
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     (output / "project.sha256").write_text(f"{digest}  project.zip\n")
     project = output / "project"
-    with zipfile.ZipFile(archive) as bundle:
-        bundle.extractall(project)
-    # Native extensions are installed dependencies, not portable project sources.
-    # Reuse this machine's compiled libraries while executing the archived Python.
-    for library in (root / "vllm").rglob("*.so"):
-        target = project / library.relative_to(root)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        if not target.exists():
-            target.symlink_to(library.resolve())
-    with zipfile.ZipFile(project / dataset_name) as inputs:
-        inputs.extractall(project / "data/full")
+    extract_project(archive, project, root)
     print(
         f"Dataset: {counts['selected_records']}/{counts['total_records']} records",
         flush=True,
     )
     print(f"Results: {output}\nProject SHA256: {digest}", flush=True)
+    return project
+
+
+def extract_project(archive, project, native_root):
+    """Extract an already-selected snapshot without applying the fraction twice."""
+    with zipfile.ZipFile(archive) as bundle:
+        bundle.extractall(project)
+    # Native extensions are installed dependencies, not portable project sources.
+    for library in (native_root / "vllm").rglob("*.so"):
+        target = project / library.relative_to(native_root)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not target.exists():
+            target.symlink_to(library.resolve())
+    config = yaml.safe_load((project / "tools/bench_v2/config.yaml").read_text())
+    with zipfile.ZipFile(project / f"data/full/{config['benchmark']}.zip") as inputs:
+        inputs.extractall(project / "data/full")
     return project

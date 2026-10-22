@@ -20,3 +20,13 @@ dataset_percentage: 0.1
 startup_timeout: 1800
 benchmark_timeout: 3600
 sample_interval: 1
+
+# Local execution needs no Modal installation or credentials.
+provider: local
+modal:
+  image: viniciuscsreis/kalypso-runpod:latest
+  gpu: L40S:2
+  results_volume: kalypso-benchmark-results
+  cache_volume: kalypso-model-cache
+  timeout: 7200  # Seconds per trial, including startup and cleanup.
+  download_run: null  # Set a previous run ID to download without starting jobs.

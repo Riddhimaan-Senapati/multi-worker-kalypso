@@ -51,7 +51,9 @@ def load_config(path=CONFIG_PATH):
         "benchmark_timeout",
         "sample_interval",
     }
-    if set(config) - required - {"dataset"} or required - set(config):
+    if set(config) - required - {"dataset", "provider", "modal"} or required - set(
+        config
+    ):
         raise ValueError(f"Use these configuration keys: {sorted(required)}")
     if config["provider"] != "local":
         raise ValueError("provider must be local")
@@ -74,4 +76,34 @@ def load_config(path=CONFIG_PATH):
     fraction = config["dataset_percentage"]
     if type(fraction) not in (int, float) or not 0 < fraction <= 1:
         raise ValueError("dataset_percentage must be greater than 0 and at most 1")
+    provider = config.get("provider", "local")
+    if provider not in {"local", "modal"}:
+        raise ValueError("provider must be local or modal")
+    if provider == "modal":
+        settings = config.get("modal", {})
+        if not isinstance(settings, dict):
+            raise ValueError("modal must be a mapping")
+        for key in ["image", "gpu", "results_volume", "cache_volume"]:
+            if not isinstance(settings.get(key), str) or not settings[key].strip():
+                raise ValueError(f"modal.{key} must be a nonempty string")
+        timeout = settings.get("timeout")
+        if type(timeout) is not int or not 1 <= timeout <= 86400:
+            raise ValueError(
+                "modal.timeout must be an integer between 1 and 86400 seconds"
+            )
+        if timeout < config["startup_timeout"] + config["benchmark_timeout"] + 60:
+            raise ValueError("modal.timeout must allow startup, benchmark, and cleanup")
+        reference = settings.get("download_run")
+        if reference is not None and (
+            not isinstance(reference, str)
+            or not reference
+            or any(
+                c
+                not in (
+                    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"
+                )
+                for c in reference
+            )
+        ):
+            raise ValueError("modal.download_run must be a run ID or null")
     return config

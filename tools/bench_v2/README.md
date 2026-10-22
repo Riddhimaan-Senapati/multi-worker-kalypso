@@ -99,3 +99,41 @@ loads YAML and selects a provider; `providers/local.py` owns local process
 execution. `prepare_run` reserves the provider's next result folder and creates
 the common YAML/dataset/project snapshot. A new provider can reuse that
 preparation and implement its own execution without changing the entry point.
+
+## Modal execution
+
+Build/publish the [dependency image](../modal/docker/README.md), install `modal`
+in the local Python environment, and authenticate with `python -m modal setup`.
+Set `provider: modal` in the same `config.yaml`; configure the `modal` mapping
+for image, GPU allocation, result/model-cache Volume names, and trial timeout.
+Run the same command, without flags:
+
+```bash
+python tools/bench_v2/run_cli.py
+```
+
+The CLI creates the same selected dataset, YAML, and project ZIP as a local run.
+It mounts that ZIP into one single-use GPU container per coordinator/repeat,
+submits all trials before waiting, and downloads results after the attached app
+finishes. Each container runs the existing local startup/health/benchmark logic.
+There is no second implementation of the benchmark runner and no dataset
+resampling on the remote side. `single_worker` requests one GPU; other trials
+use the configured allocation. The required Volumes are created automatically.
+GPU availability and account limits determine actual concurrency.
+
+Results and the ZIP/YAML persist in the results Volume. Model/cache slots are
+separate per coordinator/repeat so parallel trials do not share writable cache
+files. `modal_run.json` records run/app/call IDs, allocations, status, and errors.
+Combined reports are generated on the laptop from downloaded per-trial files.
+Failure of one trial does not cancel its peers. Ctrl+C cancels unfinished calls,
+allows up to 45 seconds for service cleanup and result commits, then downloads
+whatever was saved. Account or hard container failures may prevent final commits.
+
+For download recovery, set `provider: modal` and `modal.download_run` to the run
+ID shown in `modal_run.json`, then run the same command. This only downloads
+committed files and regenerates reports; it does not package or launch a run.
+Set it back to `null` before starting another benchmark.
+
+References: [Modal Functions](https://modal.com/docs/guide/functions),
+[Volumes](https://modal.com/docs/guide/volumes), and
+[FunctionCall cancellation](https://modal.com/docs/reference/modal.FunctionCall).

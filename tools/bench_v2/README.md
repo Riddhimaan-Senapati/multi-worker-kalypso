@@ -7,7 +7,8 @@ from the repository root:
 python tools/bench_v2/run_cli.py
 ```
 
-The command always reads that YAML file and accepts no arguments. It supports
+The command always reads that YAML file and accepts no arguments.
+`provider: local` selects the local execution provider. It supports
 BioDEX and MedEC, the existing coordinators, and a `single_worker` baseline.
 Install `PyYAML`, `requests`, `prometheus-client`, and `matplotlib` in the same
 Python environment as vLLM. BioDEX also needs the existing ICP dependencies
@@ -21,8 +22,13 @@ records, preserving its header. BioDEX uses the first articles in numeric order
 and retains every reaction reference. The original files in `data/full` remain
 unchanged.
 
-Before starting services, the CLI creates `results/benchmarks/<UTC timestamp>/`
+Before starting services, the CLI creates `results/local/run001-medec/` (or `run001-biodex/`)
 with:
+
+Run IDs increase across benchmarks within each provider: `run001-medec`,
+`run002-biodex`, `run003-medec`. The next ID is the highest existing run
+folder number plus one, padded to at least three digits. Other directories
+and files are ignored; numbering starts at `001` for an empty provider folder.
 
 - `config.yaml`: the requested settings plus total and selected input counts.
 - `project.zip`: current project sources, including uncommitted and nonignored
@@ -84,3 +90,11 @@ use differences of sum/count; prefix-cache hit rate uses cache counter
 differences. Requests represent internal inference calls, not semantic queries;
 engine queue measurements describe vLLM queues, not Kalypso stage queues.
 No new server metrics or routing behavior are introduced.
+
+## Provider interface
+
+`providers.Provider.run(config, root)` is the execution interface. The CLI
+loads YAML and selects a provider; `providers/local.py` owns local process
+execution. `prepare_run` reserves the provider's next result folder and creates
+the common YAML/dataset/project snapshot. A new provider can reuse that
+preparation and implement its own execution without changing the entry point.

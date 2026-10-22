@@ -1,4 +1,5 @@
 # Edit this file, then run: python tools/bench_v2/run_cli.py
+provider: local
 benchmark: medec  # biodex needs ICP; medec does not.
 model: Qwen/Qwen2.5-0.5B-Instruct
 model_args:

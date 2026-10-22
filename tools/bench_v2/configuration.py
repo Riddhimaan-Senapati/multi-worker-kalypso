@@ -18,6 +18,7 @@ def load_config(path=CONFIG_PATH):
     if not isinstance(config, dict):
         raise ValueError("config.yaml must contain a mapping")
     required = {
+        "provider",
         "benchmark",
         "model",
         "model_args",
@@ -30,6 +31,8 @@ def load_config(path=CONFIG_PATH):
     }
     if set(config) - required - {"dataset"} or required - set(config):
         raise ValueError(f"Use these configuration keys: {sorted(required)}")
+    if config["provider"] != "local":
+        raise ValueError("provider must be local")
     if config["benchmark"] not in CLIENTS:
         raise ValueError("benchmark must be biodex or medec")
     if not isinstance(config["model"], str) or not config["model"].strip():

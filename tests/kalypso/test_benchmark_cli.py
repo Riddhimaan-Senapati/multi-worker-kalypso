@@ -12,9 +12,28 @@ import yaml
 
 from tools.bench_v2.measurements import deltas, parse_metrics
 from tools.bench_v2.project import create_project, select_dataset
+from tools.bench_v2.providers import Provider, get_provider, reserve_run
 
 
 class BenchmarkInputTests(unittest.TestCase):
+    def test_result_ids_follow_highest_directory_and_are_per_provider(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            first = reserve_run(root, "local", "medec")
+            second = reserve_run(root, "local", "biodex")
+            self.assertEqual(
+                first.relative_to(root).as_posix(), "results/local/run001-medec"
+            )
+            self.assertEqual(second.name, "run002-biodex")
+            (first.parent / "run009-medec").mkdir()
+            (first.parent / "unrelated").mkdir()
+            (first.parent / "run999-medec").write_text("not a directory")
+            self.assertEqual(reserve_run(root, "local", "medec").name, "run010-medec")
+            self.assertEqual(reserve_run(root, "modal", "medec").name, "run001-medec")
+        self.assertIsInstance(get_provider("local"), Provider)
+        with self.assertRaisesRegex(ValueError, "Unknown provider"):
+            get_provider("missing")
+
     def test_biodex_fraction_rounds_up_and_keeps_reaction_references(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "biodex.zip"

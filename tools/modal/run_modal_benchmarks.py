@@ -176,13 +176,12 @@ def run_project(archive, output, arguments, env):
     volumes={str(RESULTS_ROOT): results_volume, str(CACHE_ROOT): cache_volume},
 )
 def run_trial(
-    model_fast: bool = False,
-    model_awq: bool = False,
-    minimal_kv_cache: bool = False,
+    model: str = "Qwen/Qwen2.5-7B-Instruct",
+    model_args: dict | None = None,
     benchmark: str = "biodex",
     benchmark_file: str = "",
     icp_enabled: bool = True,
-    sample: bool = False,
+    dataset_percentage: float = 1.0,
     runs: int = 1,
     coordinators: str = "",
     run_id: str = "",
@@ -200,6 +199,7 @@ def run_trial(
         "PATH": "/opt/venv/bin:" + os.environ.get("PATH", ""),
         "PYTHONUNBUFFERED": "1",
         "KALYPSO_RESULTS_DIR": str(output),
+        "KALYPSO_TRIAL": "1",
         "HF_HOME": str(CACHE_ROOT / "huggingface"),
         "VLLM_CACHE_ROOT": str(CACHE_ROOT / "vllm" / source_hash),
         "XDG_CACHE_HOME": str(CACHE_ROOT),
@@ -216,16 +216,8 @@ def run_trial(
         arguments.extend(["--benchmark-file", benchmark_file])
     if not icp_enabled:
         arguments.append("--skip-icp")
-    if model_fast and model_awq:
-        raise ValueError("--model-fast and --model-awq are mutually exclusive")
-    if model_fast:
-        arguments.append("--model-fast")
-    if model_awq:
-        arguments.append("--model-awq")
-    if minimal_kv_cache:
-        arguments.append("--minimal-kv-cache")
-    if sample:
-        arguments.append("--sample")
+    arguments.extend(["--model", model, "--model-args", json.dumps(model_args or {})])
+    arguments.extend(["--dataset-percentage", str(dataset_percentage)])
     arguments.append("--enforce-eager")
     if coordinators:
         arguments.extend(["--coordinators", *coordinators.split(",")])
@@ -237,12 +229,11 @@ def run_trial(
     )
     metadata = {
         "image": IMAGE_TAG,
-        "model_fast": model_fast,
-        "model_awq": model_awq,
-        "minimal_kv_cache": minimal_kv_cache,
+        "model": model,
+        "model_args": model_args or {},
         "enforce_eager": True,
         "benchmark": benchmark,
-        "sample": sample,
+        "dataset_percentage": dataset_percentage,
         "runs": runs,
         "coordinators": coordinators,
         "repeat": repeat,
@@ -289,7 +280,7 @@ def run_trial(
     return run_id
 
 
-def publish_manifest(run_id, metadata):
+def publish_manifest(run_id, metadata, config_path=None):
     """Upload small run metadata directly from the laptop, without a Function."""
     import io
 
@@ -297,6 +288,8 @@ def publish_manifest(run_id, metadata):
         upload.put_file(
             io.BytesIO(json.dumps(metadata, indent=2).encode()), f"{run_id}/run.json"
         )
+        if config_path is not None:
+            upload.put_file(config_path, f"{run_id}/run.yaml")
 
 
 def cancel_trials(pending, grace_seconds=45):
@@ -330,13 +323,12 @@ def cancel_trials(pending, grace_seconds=45):
 
 
 def run_trials(
-    model_fast=False,
-    model_awq=False,
-    minimal_kv_cache=False,
+    model="Qwen/Qwen2.5-7B-Instruct",
+    model_args=None,
     benchmark="biodex",
     benchmark_file="",
     icp_enabled=True,
-    sample=False,
+    dataset_percentage=1.0,
     runs=5,
     coordinators="",
     run_id="",
@@ -354,6 +346,7 @@ def run_trials(
         )
     destination = destination or LOCAL_ROOT / "results/modal" / run_id
     destination.mkdir(parents=True, exist_ok=True)
+    (destination / "data").mkdir(exist_ok=True)
     stop = stop if stop is not None else Event()
     trials = trial_matrix(coordinators, runs)
     for trial in trials:
@@ -369,10 +362,9 @@ def run_trials(
         "runs": runs,
         "coordinators": coordinators or ",".join(COORDINATORS),
         "benchmark": benchmark,
-        "sample": sample,
-        "model_fast": model_fast,
-        "model_awq": model_awq,
-        "minimal_kv_cache": minimal_kv_cache,
+        "dataset_percentage": dataset_percentage,
+        "model": model,
+        "model_args": model_args or {},
         "enforce_eager": True,
         "trials": trials,
         "orchestration": "local",
@@ -381,9 +373,9 @@ def run_trials(
     }
 
     def save():
-        temporary = destination / ".run.json.tmp"
+        temporary = destination / "data/.run.json.tmp"
         temporary.write_text(json.dumps(metadata, indent=2))
-        temporary.replace(destination / "run.json")
+        temporary.replace(destination / "data/run.json")
 
     print(
         f"Image: {IMAGE_TAG}\nResults volume: {RESULTS_VOLUME_NAME}/{run_id}",
@@ -397,7 +389,7 @@ def run_trials(
     failed = False
     try:
         save()
-        publish_manifest(run_id, metadata)
+        publish_manifest(run_id, metadata, destination / "data/run.yaml")
         functions = {
             allocation: run_trial.with_options(gpu=allocation, timeout=trial_timeout)
             for allocation in dict.fromkeys(trial["gpu"] for trial in trials)
@@ -407,13 +399,12 @@ def run_trials(
                 break
             try:
                 call = functions[trial["gpu"]].spawn(
-                    model_fast=model_fast,
-                    model_awq=model_awq,
-                    minimal_kv_cache=minimal_kv_cache,
+                    model=model,
+                    model_args=model_args,
                     benchmark=benchmark,
                     benchmark_file=benchmark_file,
                     icp_enabled=icp_enabled,
-                    sample=sample,
+                    dataset_percentage=dataset_percentage,
                     runs=1,
                     coordinators=trial["coordinator"],
                     run_id=f"{run_id}/{trial['path']}",

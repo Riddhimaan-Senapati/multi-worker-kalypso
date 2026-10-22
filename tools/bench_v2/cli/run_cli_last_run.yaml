@@ -1,0 +1,56 @@
+# Last execution settings. Edit values, then run: python run_cli.py --rerun
+
+# Execution provider: modal or local.
+provider: modal
+
+# Benchmark: biodex or medec.
+benchmark: medec
+
+# Hugging Face model ID, e.g. Qwen/Qwen2.5-7B-Instruct-AWQ,
+# Qwen/Qwen2.5-7B-Instruct, or Qwen/Qwen2.5-0.5B-Instruct.
+model: Qwen/Qwen2.5-7B-Instruct-AWQ
+
+# vLLM server options (names use underscores).
+# max_model_len: total context tokens, including input and output.
+# max_num_seqs: maximum concurrent sequences per engine.
+# max_num_batched_tokens: maximum tokens per scheduler iteration.
+# gpu_memory_utilization: fraction of GPU memory per engine.
+# Lower batch sizes and memory fractions leave room for temporary tensors.
+# dtype: model activation type, e.g. float16 or bfloat16.
+# quantization: awq for the AWQ model; null for unquantized models.
+# attention_backend: TRITON_ATTN for the T4 AWQ setup; null for auto.
+model_args:
+  max_model_len: 8192
+  max_num_seqs: 8
+  max_num_batched_tokens: 1024
+  gpu_memory_utilization: 0.9
+  dtype: float16
+  quantization: awq
+  attention_backend: TRITON_ATTN
+
+# Modal GPU allocation: TYPE:COUNT, e.g. T4:2, L40S:2, H100:2.
+# IDs: T4, L4, A10, L40S, A100, A100-40GB, A100-80GB,
+# RTX-PRO-6000, H100, H100!, H200, B200, B200+, B300.
+# Choose GPUs compatible with the image; B300 requires CUDA 13.1+.
+# Use "" for the provider default. single_worker requests one GPU.
+# See https://modal.com/docs/guide/gpu
+gpu: T4:2
+
+# Positive number of repeats per coordinator.
+runs: 1
+
+# Comma-separated coordinator names; use "" to run all.
+# Available: round_robin, affinity_hash, anti_affinity, cost_aware, single_worker
+coordinators: round_robin, affinity_hash, anti_affinity, cost_aware, single_worker
+
+# Fraction of the full dataset: 0.1 = 10%, 0.2 = 20%, 1 = all.
+# Any value greater than 0 and at most 1; record counts round up.
+# Uses the first records in dataset order for repeatable comparisons.
+# BioDEX scales articles and keeps all reaction reference entries.
+dataset_percentage: 1.0
+
+# Trial timeout in hours; Modal accepts 1 through 24.
+timeout_hours: 24
+
+# Always true: skip compilation and CUDA graph capture.
+enforce_eager: true

@@ -5,6 +5,8 @@ import math
 
 from matplotlib.figure import Figure
 
+from .layout import data_path, image_path
+
 METRICS = ("requests", "prompt_tokens", "generation_tokens")
 TITLES = ("Inference requests", "Prompt tokens", "Generated tokens")
 
@@ -103,8 +105,8 @@ def report_throughput(output, records):
                     )
                 averages.append(row)
         timeline.extend({**identity, **sample} for sample in throughput_samples(record))
-    write_csv(output / "throughput.csv", averages)
-    write_csv(output / "throughput_timeline.csv", timeline)
+    write_csv(data_path(output, "throughput.csv"), averages)
+    write_csv(data_path(output, "throughput_timeline.csv"), timeline)
 
     def label(record):
         name = f"{record['coordinator']} / run {record['run_id']}"
@@ -144,8 +146,7 @@ def report_throughput(output, records):
             ax.set_axisbelow(True)
         axes[0].invert_yaxis()
         fig.suptitle("Trial-average throughput (blue: leader; orange: worker)")
-        fig.savefig(output / "throughput.png", dpi=150)
-        fig.savefig(output / "throughput.svg")
+        fig.savefig(image_path(output, "throughput.png"), dpi=150)
 
     for filename, field, title in (
         ("token_throughput_timeline", "per_sec", "Token throughput"),
@@ -192,25 +193,4 @@ def report_throughput(output, records):
             "Seconds since query monitoring started (each trial starts at 0)"
         )
         fig.suptitle(title + " — leader + worker")
-        fig.savefig(output / (filename + ".png"), dpi=150)
-        fig.savefig(output / (filename + ".svg"))
-
-    with (output / "summary.md").open("a") as handle:
-        handle.write("""
-## Throughput
-
-[Trial averages](throughput.png): engine counter deltas divided by client runtime
-(including client startup). Blue is leader; orange is worker. Failed or cancelled
-trials are labelled partial and shown individually. Missing counters are unavailable.
-
-New runs save [token rates over time](token_throughput_timeline.png) and
-[cumulative tokens](tokens_timeline.png), summing leader and worker. Counters are
-sampled with the scheduler monitor (250 ms plus scrape time). Rate windows span
-at least one second, except the final interval. Missing samples and counter resets
-break rate lines. Old results without sampled engine counters cannot produce
-these timelines.
-
-Requests are internal successful vLLM calls, not completed benchmark queries.
-Prompt tokens include prefix-cache reuse and do not measure uncached GPU work.
-CSV data: throughput.csv and throughput_timeline.csv. Figures also have SVG versions.
-""")
+        fig.savefig(image_path(output, filename + ".png"), dpi=150)

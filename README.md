@@ -127,20 +127,44 @@ minutes per 10 records (see `docs/getting_started/kalypso_macos.md`).
 Build and publish the reusable image, then submit the current project:
 
 The Modal CLI asks questions by default. Flags prefill answers. For automation,
-add `--non-interactive` and optionally `--config path/to/run.json` (or inline JSON).
-Use `tools/modal/cli/example-run.json` as a starting configuration.
+add `--non-interactive` and optionally `--config path/to/run.yaml` (or inline YAML/JSON).
+Each execution saves its resolved settings, including interactive answers, to
+`tools/bench_v2/cli/run_cli_last_run.yaml`. The YAML comments list coordinator names, GPU IDs, and option meanings. Repeat
+them without questions:
+
+```bash
+python tools/bench_v2/cli/run_cli.py --rerun
+```
+
+Set `dataset_percentage` to any fraction greater than 0 and at most 1:
+`0.1` uses 10%, `0.2` uses 20%, and `1` uses all input records. The CLI prepares
+that subset before uploading to Modal. Record counts round up, and selection
+uses the first records in dataset order so all coordinators/repeats receive the
+same inputs. BioDEX scales articles while retaining the complete reaction
+reference table; MedEC scales CSV rows. Original dataset ZIPs are unchanged.
+
+Additional CLI flags override saved settings, for example
+`--rerun --dataset-percentage 0.2`.
+Downloads and remote worker execution do not overwrite the last-run settings.
+Each result also saves the executed configuration, including CLI overrides, as
+`data/run.yaml`. Modal keeps this snapshot on the results volume for recovery.
+Reproduce a specific saved run with:
+
+```bash
+python tools/bench_v2/cli/run_cli.py --non-interactive --config results/modal/v2/r001_biodex/data/run.yaml
+```
 
 ```bash
 python -m pip install modal
 modal setup
 ./tools/modal/docker/build_modal_docker.sh
-python tools/modal/cli/run_cli.py --sample --model-fast --runs 1
+python tools/bench_v2/cli/run_cli.py --dataset-percentage 0.1 --model Qwen/Qwen2.5-0.5B-Instruct --runs 1
 ```
 
 The build script uses `tools/modal/docker/Dockerfile.modal` and builds
 and pushes `viniciuscsreis/kalypso-runpod:latest` for `linux/amd64`.
 Each run creates a reproducible `project.tar.gz` snapshot
-using `tools/modal/cli/project_archive.py`. Modal mounts this file in every GPU container
+using `tools/modal/project_archive.py`. Modal mounts this file in every GPU container
 with `Image.add_local_file(..., copy=False)`, so source changes do not rebuild the
 image. The fork is installed against the precompiled vLLM wheel during image
 build. Each GPU function overlays the current source at the stable
@@ -159,16 +183,16 @@ graph capture for faster startup. No extra flag is needed; the positive
 Eager mode can reduce inference throughput. Run configurations record
 `enforce_eager: true` and an empty CUDA graph capture-size list.
 
-Benchmark options such as `--benchmark medec`, `--model-fast`, `--sample`,
+Benchmark options such as `--benchmark medec`, `--model Qwen/Qwen2.5-0.5B-Instruct`, `--dataset-percentage 0.1`,
 `--runs 1`, `--coordinators single_worker`, and `--gpu H100:2` are preserved.
 Trials default to two L40S GPUs, except `single_worker`,
 which automatically requests one GPU of the same type. Each trial has 8 CPU cores,
 32 GiB RAM, and a 24-hour timeout. GPU runs use your Modal account's credits.
 
 Modal automatically submits one independent GPU job per coordinator and repeat.
-No parallelism flag is needed: `python tools/modal/cli/run_cli.py --runs 3` submits 15 trials
+No parallelism flag is needed: `python tools/bench_v2/cli/run_cli.py --runs 3` submits 15 trials
 (all five configurations), while
-`python tools/modal/cli/run_cli.py --runs 1 --coordinators round_robin,affinity_hash` submits two.
+`python tools/bench_v2/cli/run_cli.py --runs 1 --coordinators round_robin,affinity_hash` submits two.
 The default `--runs 5` submits 25 trials. Actual overlap depends on account GPU
 limits and capacity. Each job keeps its benchmark client, leader, worker, and
 BioDEX ICP on localhost; `single_worker` omits the worker and MedEC omits ICP.
@@ -180,11 +204,27 @@ The laptop submits and polls GPU jobs directly; there is no remote CPU function.
 Each GPU container owns its full benchmark lifecycle through the mounted
 `tools/modal/docker/container_startup.sh` and Python runner. After saving results and stopping its
 services, the function returns and Modal releases its single-use container.
-Trial files are saved under `trials/<coordinator>/run_<repeat>/`; combined charts
-and summaries are generated locally under `result-parallel/` after download.
+New runs are saved in `results/modal/v2/r001_biodex`, `r002_medec`, and so on.
+The counter is one greater than the highest existing run number across benchmarks,
+with at least three digits for sorting. The folder includes the benchmark name.
+Remote volume paths use unique timestamp/random IDs, so deleting a local folder
+cannot collide with an older remote run. `data/.local-run.json` stores the mapping;
+numbered names still work with `--download-only`.
 
-`run_cli.py` stays attached and downloads completed trial files immediately,
-with an additional sync every five minutes into `results/modal/<run-id>/`.
+```text
+results/modal/v2/r001_biodex/
+├── images/
+│   ├── final_report/   # Latency, cache hits, engine load, throughput, task totals
+│   └── by_time/        # Task queues, token progression/rates, GPU usage
+└── data/               # Config, JSON/CSV/JSONL, logs, source archive, raw trials
+```
+
+GPU trials save measurements only. Once the app stops, the laptop downloads the
+trial data and generates one combined set of PNG charts. SVG and `summary.md`
+files are not generated, and there is no duplicate `result-parallel` tree.
+`data/trials/<coordinator>/run_<repeat>/` retains the measurements needed to
+regenerate the report. Partial runs use the same layout.
+
 Keep the laptop awake and connected. Ctrl+C cancels unfinished jobs, allows
 up to 45 seconds for cleanup and result commits, force-stops any stragglers,
 confirms that the run's app is stopped, and then downloads saved partial files.
@@ -192,10 +232,10 @@ Repeated Ctrl+C does not interrupt this cleanup. Results and model caches stay
 in persistent Modal Volumes. To retry a download later:
 
 ```bash
-python tools/modal/cli/run_cli.py --download-only RUN_ID
+python tools/bench_v2/cli/run_cli.py --non-interactive --download-only v2/r001_biodex
 ```
 
-Direct `modal run tools/modal/cli/run_modal_benchmarks.py ...` uses the same mounted archive
+Direct `modal run tools/modal/run_modal_benchmarks.py ...` uses the same mounted archive
 and `viniciuscsreis/kalypso-runpod:latest` image.
 Source changes require a new upload; dependency changes require rebuilding
 and publishing the dependency image. See the
@@ -204,53 +244,41 @@ for download recovery and completion behavior.
 
 ### Compare coordinators on GPUs or CPU
 
-Run the Python script in the repository environment:
+Set the model ID and vLLM options directly in `run_cli_last_run.yaml`:
 
-```bash
-.venv/bin/python tools/run_and_report_benchmarks.py
-.venv/bin/python tools/run_and_report_benchmarks.py --model-fast
+```yaml
+model: Qwen/Qwen2.5-7B-Instruct-AWQ
+model_args:
+  max_model_len: 8192
+  max_num_seqs: 128
+  max_num_batched_tokens: 8192
+  gpu_memory_utilization: 0.95
+  dtype: float16
+  quantization: awq
+  attention_backend: TRITON_ATTN
 ```
 
-Edit the constants at the top of the script to change `COORDINATORS`, `RUNS`,
-`FULL_DATASET`, `OUTPUT_ROOT`, ports, or model settings. `--model-fast`
-selects `Qwen/Qwen2.5-0.5B-Instruct` instead of the default
-`Qwen/Qwen2.5-7B-Instruct`. When no CUDA GPUs are available, the script uses
-`serve_cpu.sh` for both servers and
-always selects the 0.5B model, with `CPU_MODEL` settings: 2 sequences, 512 batched
-tokens, and an 8192-token context. `FULL_DATASET = False` uses the 10-record
-sample; set it to `True` for the full BioDEX dataset.
+`max_model_len` includes input and output tokens. `max_num_seqs` controls concurrent
+sequences, and `max_num_batched_tokens` controls the scheduler token budget.
+Set `quantization: null` for unquantized models and `attention_backend: null`
+for automatic backend selection. The model and settings are passed to every
+Modal trial and saved in its metadata. Eager mode remains enabled.
 
-For the official Qwen2.5-7B model with AWQ 4-bit weights on smaller GPUs such
-as the T4, use `--model-awq` (mutually exclusive with `--model-fast`):
+Repeat the saved configuration with `python tools/bench_v2/cli/run_cli.py --rerun`.
+The CLI also accepts `--model MODEL_ID` and a YAML/JSON `--model-args` mapping.
+For example, `--rerun --model-args '{max_model_len: 4096}'` changes the context
+length while keeping the other saved model settings.
 
-```bash
-python tools/modal/cli/run_cli.py --model-awq --minimal-kv-cache --gpu T4:2 --runs 3 --benchmark medec
-```
-
-The same model flag works with `tools/run_and_report_benchmarks.py`. It explicitly
-uses the `awq` quantization backend supported by Turing in this repository and
-`TRITON_ATTN` attention, avoiding FlashInfer JIT compilation that requires `nvcc`
-in the runtime image. Activations and KV cache stay in FP16; quantization can
-change model outputs and benchmark quality.
-
-For a smaller context and lower concurrency on GPUs:
-
-```bash
-.venv/bin/python tools/run_and_report_benchmarks.py --minimal-kv-cache
-```
-
-This uses an 8192-token context (input plus output), up to 4 concurrent sequences
-per server, and a 512-token prefill batch. It also works with `--model-fast`.
-CPU mode keeps its smaller preset. The flag preserves the GPU memory utilization
-fraction: vLLM still sizes its KV pool from available memory, so this is not a
-fixed VRAM cap and does not guarantee that the 7B FP16 model fits on a 16 GB GPU.
+For CPU runs, choose `--provider local` and explicitly configure a suitable
+model and limits, such as the 0.5B model with `max_num_seqs: 2`,
+`max_num_batched_tokens: 512`, and `max_model_len: 8192`.
 
 GPU selection respects `CUDA_VISIBLE_DEVICES`; CPU mode uses the local CPU installation.
 Both modes assume installed dependencies, including
 `faiss-cpu`, `sentence-transformers`, and `matplotlib`. The ports are 8000 for
 ICP, 8001 for the worker, and 8002 for the leader. With two or more visible GPUs,
 the leader uses the first and the worker uses the second. With one visible GPU,
-both share it with 0.5 GPU memory utilization each. CPU mode runs both on the CPU.
+both share it with GPU memory utilization capped at 0.5 per engine. CPU mode runs both on the CPU.
 ICP starts only for BioDEX and restarts with each trial. MedEC automatically
 skips ICP, with no extra flag. Startup logs list the services actually launched.
 Both vLLM servers restart before every repeat, so each run starts with an empty
@@ -262,7 +290,7 @@ yellow for the worker, magenta for the leader, and green for benchmark runs.
 The same logs are saved to files without the runner's color codes.
 
 Each `result-YYYY_MM_DD_HH_MM_SS/` directory contains `summary.json`,
-and median/average charts (`runtime_comparison.png` and `.svg`). Each coordinator
+and median/average charts (`images/final_report/runtime_comparison.png`). Each coordinator
 subdirectory contains server and monitoring logs in `run_N_servers/`
 (`worker.log`, `leader.log`, `workers.log`, and `icp.log` when required), client logs and complete responses
 (`run_N.log` and `run_N.json`), and `result.json`:

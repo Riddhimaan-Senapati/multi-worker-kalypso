@@ -4,6 +4,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,7 @@ from threading import Event
 from uuid import uuid4
 
 from tools.bench_v2.cli.signals import stop_on_signals
+from tools.bench_v2.reports.layout import data_path, downloaded_path, reserve_run
 from tools.bench_v2.reports.recovery import recover_summary
 
 from .config import BASE_IMAGE, DEFAULT_GPU, RESULTS_VOLUME_NAME
@@ -21,7 +23,7 @@ from .project_archive import create_archive
 
 ROOT = Path(__file__).resolve().parents[2]
 VOLUME = RESULTS_VOLUME_NAME
-RUN_PATTERN = r"\d{8}T\d{6}Z-[0-9a-f]{8}"
+RUN_PATTERN = r"(?:v2/r\d{3,}_(?:biodex|medec)|\d{8}T\d{6}Z-[0-9a-f]{8})"
 APP_PATTERN = r"ap-[A-Za-z0-9]+"
 
 
@@ -45,6 +47,8 @@ def write_json(path, value):
 
 
 def resolve_run(reference):
+    if re.fullmatch(r"r\d{3,}_(?:biodex|medec)", reference):
+        reference = "v2/" + reference
     if re.fullmatch(RUN_PATTERN, reference):
         return reference, None
     match = re.search(APP_PATTERN, reference)
@@ -58,12 +62,11 @@ def resolve_run(reference):
     return match.group(1), app_id
 
 
-def download_run(run_id, volume=None):
+def download_run(run_id, destination, volume=None):
     """Replace individual files atomically; interrupted downloads keep old copies."""
     import modal
     from modal.types import FileEntryType
 
-    destination = ROOT / "results/modal" / run_id
     destination.mkdir(parents=True, exist_ok=True)
     volume = volume if volume is not None else modal.Volume.from_name(VOLUME)
     updated = 0
@@ -74,11 +77,10 @@ def download_run(run_id, volume=None):
         relative = PurePosixPath(entry.path).relative_to(run_id)
         if ".." in relative.parts:
             raise ValueError(f"Invalid remote path: {entry.path}")
-        target = destination.joinpath(*relative.parts)
-        if entry.type == FileEntryType.DIRECTORY:
-            target.mkdir(parents=True, exist_ok=True)
-            continue
         if entry.type != FileEntryType.FILE:
+            continue
+        target = downloaded_path(destination, relative)
+        if target is None:
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         temporary = None
@@ -92,8 +94,6 @@ def download_run(run_id, volume=None):
         finally:
             if temporary is not None:
                 temporary.unlink(missing_ok=True)
-        if target.name == "summary.md":
-            (target.parent / ".recovered-report.json").unlink(missing_ok=True)
         updated += 1
     print(
         f"[{datetime.now():%H:%M:%S}] {updated} file(s) updated: {destination}",
@@ -121,11 +121,11 @@ def stop_app(app_id):
 
 def final_download(run_id, destination, preserve_manifest=False):
     """Download committed files after shutdown; retain the newest local manifest."""
-    manifest = destination / "run.json"
+    manifest = data_path(destination, "run.json")
     saved = json.loads(manifest.read_text()) if manifest.exists() else None
     for attempt in range(3):
         try:
-            download_run(run_id)
+            download_run(run_id, destination)
             if preserve_manifest and saved is not None:
                 write_json(manifest, saved)
             recover_summary(destination)
@@ -149,7 +149,9 @@ def run_attached(run_id, destination, metadata, options):
 
     # Import only after the source archive exists, so the GPU image mounts the
     # exact snapshot recorded in .local-run.json.
-    os.environ["KALYPSO_PROJECT_ARCHIVE"] = str(destination / "project.tar.gz")
+    os.environ["KALYPSO_PROJECT_ARCHIVE"] = str(
+        data_path(destination, "project.tar.gz")
+    )
     from . import run_modal_benchmarks as launcher
 
     stop = Event()
@@ -160,7 +162,7 @@ def run_attached(run_id, destination, metadata, options):
         try:
             with modal.enable_output(), launcher.app.run(detach=False):
                 metadata["app_id"] = launcher.app.app_id
-                write_json(destination / ".local-run.json", metadata)
+                write_json(data_path(destination, ".local-run.json"), metadata)
                 result = launcher.run_trials(
                     **options,
                     run_id=run_id,
@@ -190,10 +192,27 @@ def run_attached(run_id, destination, metadata, options):
 
 
 def download(reference):
-    """Explicit recovery path; never package sources or start GPU jobs."""
+    """Download into v2, reusing a previously numbered local destination."""
     run_id, _ = resolve_run(reference)
-    destination = ROOT / "results/modal" / run_id
-    destination.mkdir(parents=True, exist_ok=True)
+    root = ROOT / "results/modal/v2"
+    if run_id.startswith("v2/"):
+        destination = ROOT / "results/modal" / run_id
+        metadata_path = destination / "data/.local-run.json"
+        if metadata_path.exists():
+            run_id = json.loads(metadata_path.read_text())["run_id"]
+    else:
+        destination = None
+        for metadata_path in root.glob("*/data/.local-run.json"):
+            if json.loads(metadata_path.read_text()).get("run_id") == run_id:
+                destination = metadata_path.parents[1]
+                break
+        if destination is None:
+            import modal
+
+            volume = modal.Volume.from_name(VOLUME)
+            manifest = json.loads(b"".join(volume.read_file(f"{run_id}/run.json")))
+            destination = reserve_run(root, manifest["benchmark"])
+            write_json(data_path(destination, ".local-run.json"), {"run_id": run_id})
     return 0 if final_download(run_id, destination) else 1
 
 
@@ -203,15 +222,24 @@ def run(options):
     if not 1 <= options["trial_timeout"] <= 24 * 3600:
         raise ValueError("Modal trial timeout must be between 1 and 24 hours")
     options["gpu"] = options.get("gpu") or DEFAULT_GPU
+    destination = reserve_run(ROOT / "results/modal/v2", options["benchmark"])
+    shutil.copyfile(
+        ROOT / "tools/bench_v2/cli/run_cli_last_run.yaml",
+        data_path(destination, "run.yaml"),
+    )
+    # Local counters can be reused after folders are deleted; remote IDs cannot.
     run_id = (
         datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8]
     )
-    destination = ROOT / "results/modal" / run_id
-    destination.mkdir(parents=True, exist_ok=True)
     metadata = {"run_id": run_id, "image": BASE_IMAGE}
     print(f"Run ID: {run_id}\nResults: {destination}", flush=True)
-    metadata["source_sha256"] = create_archive(ROOT, destination / "project.tar.gz")
-    write_json(destination / ".local-run.json", metadata)
+    metadata["source_sha256"] = create_archive(
+        ROOT,
+        data_path(destination, "project.tar.gz"),
+        benchmark=options["benchmark"],
+        dataset_percentage=options["dataset_percentage"],
+    )
+    write_json(data_path(destination, ".local-run.json"), metadata)
     print(
         "Results download when the run ends. "
         "Ctrl+C stops jobs and saves partial results.",

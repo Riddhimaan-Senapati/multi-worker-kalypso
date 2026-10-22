@@ -4,19 +4,24 @@ import argparse
 import importlib
 import json
 import os
+import shutil
 import signal
 import sys
 from datetime import datetime
 from pathlib import Path
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 
+from bench_v2.datasets import local_dataset_environment
 from bench_v2.executor import execute
 from bench_v2.executor.processes import engine_cache_environment
 from bench_v2.reports import Reports
 from bench_v2.reports.aggregate import aggregate_trials
+from bench_v2.reports.layout import data_path
 from bench_v2.settings import (
     HOST,
     ICP_PORT,
@@ -36,6 +41,9 @@ COORDINATORS = [
 ]
 
 
+LAST_RUN_PATH = Path(__file__).with_name("run_cli_last_run.yaml")
+
+
 RUNS = 5
 
 
@@ -49,79 +57,45 @@ BENCHMARKS = {
 }
 
 
-FULL_DATASET = True
-
-
-DEFAULT_MODEL = {
-    "model": "Qwen/Qwen2.5-7B-Instruct",
+DEFAULT_MODEL = "Qwen/Qwen2.5-7B-Instruct"
+DEFAULT_MODEL_ARGS = {
+    "max_model_len": 32768,
     "max_num_seqs": 128,
     "max_num_batched_tokens": 16384,
-    "max_model_len": 32768,
     "gpu_memory_utilization": 0.95,
+    "dtype": "float16",
+    "quantization": None,
+    "attention_backend": None,
 }
 
 
-AWQ_MODEL = {
-    **DEFAULT_MODEL,
-    "model": "Qwen/Qwen2.5-7B-Instruct-AWQ",
-    "quantization": "awq",
-    # FlashInfer may JIT-compile T4 kernels; the runtime image has no nvcc.
-    "attention_backend": "TRITON_ATTN",
-}
-
-
-FAST_MODEL = {
-    "model": "Qwen/Qwen2.5-0.5B-Instruct",
-    "max_num_seqs": 128,
-    "max_num_batched_tokens": 8192,
-    "max_model_len": 32768,
-    "gpu_memory_utilization": 0.9,
-}
-
-
-MINIMAL_KV_CACHE = {
-    "max_num_seqs": 128,
-    "max_num_batched_tokens": 8192,
-    "max_model_len": 8192,
-}
-
-
-CPU_MODEL = {
-    "model": "Qwen/Qwen2.5-0.5B-Instruct",
-    "max_num_seqs": 2,
-    "max_num_batched_tokens": 512,
-    "max_model_len": 8192,
-}
-
-
-def select_runtime(
-    model_fast=False, minimal_kv_cache=False, model_awq=False, single_worker=False
-):
+def select_runtime(model_name, model_args, single_worker=False):
     import torch
 
-    if model_fast and model_awq:
-        raise ValueError("--model-fast and --model-awq are mutually exclusive")
+    model = {**DEFAULT_MODEL_ARGS, **model_args, "model": model_name}
     count = torch.cuda.device_count() if torch.cuda.is_available() else 0
     if not count:
-        if model_awq:
-            raise ValueError("--model-awq requires a supported CUDA GPU")
-        return CPU_MODEL.copy(), "", ""
-
-    # Child processes need the original device IDs, not PyTorch's remapped IDs.
+        return model, "", ""
     visible = os.environ.get("CUDA_VISIBLE_DEVICES")
     devices = (
         [device.strip() for device in visible.split(",")][:count]
         if visible is not None
         else [str(index) for index in range(count)]
     )
-    preset = AWQ_MODEL if model_awq else FAST_MODEL if model_fast else DEFAULT_MODEL
-    model = preset.copy()
-    if minimal_kv_cache:
-        model.update(MINIMAL_KV_CACHE)
     if count == 1 and not single_worker:
-        # Two engines share this device only in multi-worker configurations.
-        model = {**model, "gpu_memory_utilization": 0.5}
+        # Two engines share one GPU; each can use at most half its memory.
+        model["gpu_memory_utilization"] = min(model["gpu_memory_utilization"], 0.5)
     return model, devices[min(count, 2) - 1], devices[0]
+
+
+def add_model_arguments(parser):
+    parser.add_argument("--model", default=DEFAULT_MODEL, help="Hugging Face model ID.")
+    parser.add_argument(
+        "--model-args",
+        type=yaml.safe_load,
+        default=DEFAULT_MODEL_ARGS.copy(),
+        help="YAML/JSON mapping of vLLM options: max_model_len, max_num_seqs, etc.",
+    )
 
 
 def prompt(label, default, convert=str):
@@ -134,7 +108,7 @@ def prompt(label, default, convert=str):
             print(f"Invalid value: {exc}")
         except EOFError:
             raise ValueError(
-                "Interactive input ended. Use --non-interactive --config run.json "
+                "Interactive input ended. Use --non-interactive --config run.yaml "
                 "for unattended runs."
             ) from None
 
@@ -150,9 +124,12 @@ def choice(*values):
 
 def ask_questions(args):
     args.benchmark = prompt("Benchmark", args.benchmark, choice("biodex", "medec"))
-    model = "fast" if args.model_fast else "awq" if args.model_awq else "default"
-    model = prompt("Model (default/fast/awq)", model, choice("default", "fast", "awq"))
-    args.model_fast, args.model_awq = model == "fast", model == "awq"
+    args.model = prompt("Hugging Face model ID", args.model)
+    args.model_args = prompt(
+        "Model args (YAML/JSON mapping)",
+        json.dumps(args.model_args),
+        yaml.safe_load,
+    )
 
     args.gpu = prompt(
         "GPU allocation per trial (blank uses provider default)", args.gpu
@@ -183,16 +160,16 @@ def ask_questions(args):
         args.coordinators or "all",
         coordinators,
     )
-    for name, label in (
-        ("sample", "Use sample data"),
-        ("minimal_kv_cache", "Use minimal KV cache"),
-    ):
-        answer = prompt(
-            label + " (yes/no)",
-            "yes" if getattr(args, name) else "no",
-            choice("yes", "no", "y", "n"),
-        )
-        setattr(args, name, answer in {"yes", "y"})
+
+    def percentage(value):
+        value = float(value)
+        if not 0 < value <= 1:
+            raise ValueError("must be greater than 0 and at most 1")
+        return value
+
+    args.dataset_percentage = prompt(
+        "Dataset fraction (0.1 = 10%, 1 = all)", args.dataset_percentage, percentage
+    )
 
     def hours(value):
         value = int(value)
@@ -204,11 +181,7 @@ def ask_questions(args):
 
 
 def add_benchmark_arguments(parser):
-    models = parser.add_mutually_exclusive_group()
-    for flag in ("--model-fast", "--model-awq"):
-        models.add_argument(flag, action=argparse.BooleanOptionalAction, default=False)
-    for flag in ("--minimal-kv-cache", "--sample"):
-        parser.add_argument(flag, action=argparse.BooleanOptionalAction, default=False)
+    add_model_arguments(parser)
     parser.add_argument(
         "--enforce-eager",
         action="store_true",
@@ -225,10 +198,21 @@ def add_benchmark_arguments(parser):
         "--coordinators", default="", help="Comma-separated coordinator names."
     )
     parser.add_argument("--benchmark", choices=BENCHMARKS, default="biodex")
+    parser.add_argument(
+        "--dataset-percentage",
+        type=float,
+        default=1.0,
+        help="Fraction of full input data: 0.1 = 10%%, 1 = all (0 < value <= 1).",
+    )
     parser.add_argument("--timeout-hours", type=int, default=24)
 
 
 def benchmark_options(args, parser):
+    if not isinstance(args.model_args, dict):
+        parser.error("--model-args must be a YAML/JSON mapping")
+    args.model_args = {**DEFAULT_MODEL_ARGS, **args.model_args}
+    if not 0 < args.dataset_percentage <= 1:
+        parser.error("--dataset-percentage must be greater than 0 and at most 1")
     if args.runs < 1:
         parser.error("--runs must be positive")
     if args.timeout_hours < 1:
@@ -248,10 +232,9 @@ def benchmark_options(args, parser):
             "gpu",
             "runs",
             "benchmark",
-            "model_fast",
-            "model_awq",
-            "minimal_kv_cache",
-            "sample",
+            "model",
+            "model_args",
+            "dataset_percentage",
         )
     } | {"coordinators": ",".join(names), "trial_timeout": args.timeout_hours * 3600}
 
@@ -264,12 +247,18 @@ def parse_args(argv=None):
     parser.add_argument(
         "--non-interactive",
         action="store_true",
-        help="Use JSON/CLI settings without asking questions.",
+        help="Use YAML/JSON/CLI settings without asking questions.",
     )
-    parser.add_argument(
+    saved_settings = parser.add_mutually_exclusive_group()
+    saved_settings.add_argument(
+        "--rerun",
+        action="store_true",
+        help="Run the last saved settings without asking questions.",
+    )
+    saved_settings.add_argument(
         "--config",
-        metavar="JSON_OR_FILE",
-        help="JSON object or path to a JSON file; CLI flags override its values.",
+        metavar="YAML_OR_FILE",
+        help="Path to a YAML/JSON file or inline mapping; CLI flags override values.",
     )
     parser.add_argument("--provider", choices=("modal", "local"), default="modal")
     parser.add_argument(
@@ -278,47 +267,61 @@ def parse_args(argv=None):
         help="Download an existing provider run and exit without launching jobs.",
     )
     add_benchmark_arguments(parser)
+    config = {}
     preliminary, _ = parser.parse_known_args(argv)
-    if preliminary.config:
+    if preliminary.config or preliminary.rerun:
         try:
-            source = preliminary.config
-            config = json.loads(
+            source = str(LAST_RUN_PATH) if preliminary.rerun else preliminary.config
+            config = yaml.safe_load(
                 source
                 if source.lstrip().startswith(("{", "["))
+                or "\n" in source
+                or ": " in source
                 else Path(source).read_text()
             )
             if not isinstance(config, dict):
-                raise ValueError("config must be a JSON object")
+                raise ValueError("config must be a YAML mapping")
             actions = {
                 action.dest: action
                 for action in parser._actions
-                if action.dest not in {"help", "config", "non_interactive"}
+                if action.dest not in {"help", "config", "rerun", "non_interactive"}
             }
             for key, value in config.items():
                 if key not in actions:
                     raise ValueError(f"unknown config key: {key}")
                 action = actions[key]
-                expected = action.type or (
-                    bool
-                    if isinstance(
-                        action,
-                        (argparse.BooleanOptionalAction, argparse._StoreTrueAction),
+                expected = (
+                    dict
+                    if key == "model_args"
+                    else action.type
+                    or (
+                        bool
+                        if isinstance(
+                            action,
+                            (argparse.BooleanOptionalAction, argparse._StoreTrueAction),
+                        )
+                        else str
                     )
-                    else str
                 )
-                valid = type(value) is expected
+                valid = (
+                    type(value) in (int, float)
+                    if expected is float
+                    else type(value) is expected
+                )
                 if not valid:
                     raise ValueError(f"{key} must be {expected.__name__}")
+                if expected is float:
+                    config[key] = float(value)
                 if action.choices and value not in action.choices:
                     raise ValueError(f"{key} must be one of {action.choices}")
             parser.set_defaults(**config)
-        except (OSError, ValueError) as exc:
-            parser.error(f"invalid --config: {exc}")
+        except (OSError, ValueError, yaml.YAMLError) as exc:
+            parser.error(f"cannot load run settings: {exc}")
     args = parser.parse_args(argv)
-    if not args.non_interactive and not args.download_only:
+    if isinstance(args.model_args, dict):
+        args.model_args = {**config.get("model_args", {}), **args.model_args}
+    if not args.non_interactive and not args.download_only and not args.rerun:
         ask_questions(args)
-    if args.model_fast and args.model_awq:
-        parser.error("--model-fast and --model-awq are mutually exclusive")
     if not args.enforce_eager:
         parser.error("enforce_eager must be true")
     options = benchmark_options(args, parser)
@@ -327,6 +330,58 @@ def parse_args(argv=None):
         icp_enabled=BENCHMARKS[args.benchmark]["icp"],
     )
     return args, options
+
+
+def save_last_run(settings):
+    comments = {
+        "provider": "Execution provider: modal or local.",
+        "benchmark": "Benchmark: biodex or medec.",
+        "gpu": (
+            "Modal GPU allocation: TYPE:COUNT, e.g. T4:2, L40S:2, H100:2.\n"
+            "IDs: T4, L4, A10, L40S, A100, A100-40GB, A100-80GB,\n"
+            "RTX-PRO-6000, H100, H100!, H200, B200, B200+, B300.\n"
+            "Choose GPUs compatible with the image; B300 requires CUDA 13.1+.\n"
+            'Use "" for the provider default. single_worker requests one GPU.\n'
+            "See https://modal.com/docs/guide/gpu"
+        ),
+        "runs": "Positive number of repeats per coordinator.",
+        "coordinators": (
+            'Comma-separated coordinator names; use "" to run all.\n'
+            "Available: " + ", ".join(COORDINATORS)
+        ),
+        "model": (
+            "Hugging Face model ID, e.g. Qwen/Qwen2.5-7B-Instruct-AWQ,\n"
+            "Qwen/Qwen2.5-7B-Instruct, or Qwen/Qwen2.5-0.5B-Instruct."
+        ),
+        "model_args": (
+            "vLLM server options (names use underscores).\n"
+            "max_model_len: total context tokens, including input and output.\n"
+            "max_num_seqs: maximum concurrent sequences per engine.\n"
+            "max_num_batched_tokens: maximum tokens per scheduler iteration.\n"
+            "gpu_memory_utilization: fraction of GPU memory per engine.\n"
+            "Lower batch sizes and memory fractions leave room for temporary tensors.\n"
+            "dtype: model activation type, e.g. float16 or bfloat16.\n"
+            "quantization: awq for the AWQ model; null for unquantized models.\n"
+            "attention_backend: TRITON_ATTN for the T4 AWQ setup; null for auto."
+        ),
+        "dataset_percentage": (
+            "Fraction of the full dataset: 0.1 = 10%, 0.2 = 20%, 1 = all.\n"
+            "Any value greater than 0 and at most 1; record counts round up.\n"
+            "Uses the first records in dataset order for repeatable comparisons.\n"
+            "BioDEX scales articles and keeps all reaction reference entries."
+        ),
+        "timeout_hours": "Trial timeout in hours; Modal accepts 1 through 24.",
+        "enforce_eager": "Always true: skip compilation and CUDA graph capture.",
+    }
+    sections = [
+        "# Last execution settings. Edit values, then run: python run_cli.py --rerun"
+    ]
+    for name, value in settings.items():
+        comment = "\n".join("# " + line for line in comments[name].splitlines())
+        sections.append(
+            comment + "\n" + yaml.safe_dump({name: value}, sort_keys=False).rstrip()
+        )
+    LAST_RUN_PATH.write_text("\n\n".join(sections) + "\n")
 
 
 def main(argv=None):
@@ -341,6 +396,23 @@ def main(argv=None):
         execute_benchmarks(argv)
         return 0
     args, options = parse_args(argv)
+    if not args.download_only:
+        settings = {
+            name: getattr(args, name)
+            for name in (
+                "provider",
+                "benchmark",
+                "model",
+                "model_args",
+                "gpu",
+                "runs",
+                "coordinators",
+                "dataset_percentage",
+                "timeout_hours",
+                "enforce_eager",
+            )
+        }
+        save_last_run(settings)
     if args.provider == "local":
         if args.download_only:
             raise ValueError("--download-only requires a remote provider")
@@ -361,22 +433,7 @@ def parse_execution_args(argv=None):
     parser = argparse.ArgumentParser(
         description="Execute a configured benchmark trial inside the runtime."
     )
-    models = parser.add_mutually_exclusive_group()
-    models.add_argument("--model-fast", action="store_true")
-    models.add_argument(
-        "--model-awq",
-        action="store_true",
-        help="Use the official Qwen2.5-7B-Instruct-AWQ 4-bit model on CUDA GPUs.",
-    )
-    parser.add_argument(
-        "--minimal-kv-cache",
-        action="store_true",
-        help=(
-            "Use an 8192-token context, 128 concurrent sequences, and an 8192-token "
-            "prefill batch on GPUs. Keeps the selected model and memory fraction; "
-            "CPU mode retains its smaller preset."
-        ),
-    )
+    add_model_arguments(parser)
     parser.add_argument(
         "--benchmark",
         choices=BENCHMARKS,
@@ -384,10 +441,10 @@ def parse_execution_args(argv=None):
         help="Benchmark workload (default: biodex).",
     )
     parser.add_argument(
-        "--sample",
-        action="store_true",
-        default=not FULL_DATASET,
-        help="Use the selected benchmark's bundled 10-record sample.",
+        "--dataset-percentage",
+        type=float,
+        default=1.0,
+        help="Fraction of full input data (0 < value <= 1).",
     )
     parser.add_argument(
         "--runs", type=int, default=RUNS, help="Repeats per coordinator (default: 5)."
@@ -406,6 +463,10 @@ def parse_execution_args(argv=None):
     parser.add_argument("--run-start", type=int, default=1, help=argparse.SUPPRESS)
     parser.add_argument("--aggregate", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if not isinstance(args.model_args, dict):
+        parser.error("--model-args must be a YAML/JSON mapping")
+    if not 0 < args.dataset_percentage <= 1:
+        parser.error("--dataset-percentage must be greater than 0 and at most 1")
     if args.runs < 1 or args.run_start < 1:
         parser.error("--runs and --run-start must be positive")
     args.benchmark_file = args.benchmark_file or (
@@ -420,16 +481,19 @@ def execute_benchmarks(argv=None, *, args=None):
     if args.aggregate:
         return aggregate_trials(args.aggregate)
     model, worker_gpu, leader_gpu = select_runtime(
-        args.model_fast,
-        args.minimal_kv_cache,
-        args.model_awq,
+        args.model,
+        args.model_args,
         single_worker=args.coordinators == ["single_worker"],
     )
     cpu = not leader_gpu
     output = (
-        OUTPUT_ROOT / datetime.now().strftime("result-%Y_%m_%d_%H_%M_%S")
+        OUTPUT_ROOT
+        if os.environ.get("KALYPSO_TRIAL")
+        else OUTPUT_ROOT / datetime.now().strftime("result-%Y_%m_%d_%H_%M_%S")
     ).resolve()
-    output.mkdir(parents=True)
+    output.mkdir(parents=True, exist_ok=True)
+    if not os.environ.get("KALYPSO_TRIAL"):
+        shutil.copyfile(LAST_RUN_PATH, data_path(output, "run.yaml"))
     print(
         f"Results: {output}\nBenchmark: {args.benchmark}\nModel: {model['model']}",
         flush=True,
@@ -461,11 +525,24 @@ def execute_benchmarks(argv=None, *, args=None):
         os.environ["VLLM_CACHE_ROOT"] = str(Path(cache_root) / stack.replace("/", "_"))
 
     serve_command = ["bash", serve_script, "--host", HOST]
-    serve_command.append("--enforce-eager")
     for key, value in model.items():
-        if key != "model":
-            serve_command.extend(["--" + key.replace("_", "-"), str(value)])
+        if key == "model" or value is None:
+            continue
+        flag = "--" + key.replace("_", "-")
+        if isinstance(value, bool):
+            serve_command.append(flag if value else "--no-" + key.replace("_", "-"))
+        else:
+            value = json.dumps(value) if isinstance(value, (dict, list)) else str(value)
+            serve_command.extend([flag, value])
+    serve_command.append("--enforce-eager")
 
+    dataset_env = (
+        {}
+        if os.environ.get("KALYPSO_TRIAL")
+        else local_dataset_environment(
+            REPO_ROOT, output, args.benchmark, args.dataset_percentage
+        )
+    )
     reports = Reports(output, model, args.benchmark)
     icp_enabled = args.icp_enabled
     benchmark_label = BENCHMARKS[args.benchmark]["label"]
@@ -475,15 +552,14 @@ def execute_benchmarks(argv=None, *, args=None):
         else f"ICP: skipped ({benchmark_label} does not require it)",
         flush=True,
     )
-    (output / "config.json").write_text(
+    data_path(output, "config.json").write_text(
         json.dumps(
             {
                 "model": model,
                 "benchmark": args.benchmark,
                 "benchmark_file": str(args.benchmark_file),
                 "icp_enabled": icp_enabled,
-                "sample": args.sample,
-                "minimal_kv_cache": args.minimal_kv_cache,
+                "dataset_percentage": args.dataset_percentage,
                 "enforce_eager": True,
                 "cudagraph_capture_sizes": [],
                 "runs": args.runs,
@@ -508,8 +584,7 @@ def execute_benchmarks(argv=None, *, args=None):
     ]
     try:
         for name in args.coordinators:
-            folder = output / name
-            folder.mkdir()
+            folder = data_path(output, f"coordinators/{name}/result.json").parent
             leader_command = serve_command.copy()
             # Without --workers, the leader uses its local engine only.
             if name != "single_worker":
@@ -583,7 +658,8 @@ def execute_benchmarks(argv=None, *, args=None):
                     folder / f"run_{run_id}.log",
                     {
                         "CUDA_VISIBLE_DEVICES": "",
-                        "FINAL_BENCHMARK": str(int(not args.sample)),
+                        "FINAL_BENCHMARK": "1",
+                        **dataset_env,
                         "BIODEX_ICP_ADDRESS": HOST,
                         "BIODEX_ICP_PORT": str(ICP_PORT),
                         "KALYPSO_RESULT_PATH": str(folder / f"run_{run_id}.json"),
@@ -592,9 +668,10 @@ def execute_benchmarks(argv=None, *, args=None):
                 )
 
     finally:
-        reports.generate()
+        if not os.environ.get("KALYPSO_TRIAL"):
+            reports.generate()
 
-    print(f"Done. Report: {output / 'runtime_comparison.png'}")
+    print(f"Done. Results: {output}")
     return output
 
 

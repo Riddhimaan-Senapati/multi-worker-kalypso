@@ -1,32 +1,33 @@
-"""Combine independent Modal trials using their saved measurements."""
+"""Generate one combined report from independent Modal trial measurements."""
 
 import json
-import shutil
 
 from .gpu import report_gpu
+from .layout import data_path
 from .runtime import report, save_results
 from .scheduler import report_scheduler
 from .workers import report_workers
 
 
 def aggregate_trials(root):
-    """Merge independent trials into the same report layout as a local matrix."""
-    manifest = json.loads((root / "run.json").read_text())
-    output = root / "result-parallel"
-    output.mkdir(exist_ok=True)
+    manifest_path = root / "data/run.json"
+    if not manifest_path.exists():
+        manifest_path = root / "run.json"  # Older downloaded runs.
+    manifest = json.loads(manifest_path.read_text())
     records, configs, missing = [], [], []
-    successes = {}
-    trial_models = {}
+    successes, trial_models = {}, {}
     for trial in manifest["trials"]:
         name, repeat = trial["coordinator"], trial["repeat"]
-        sources = sorted((root / trial["path"]).glob("result-*/config.json"))
-        if not sources:
-            missing.append(trial["path"])
-            continue
-        source = sources[0].parent
-        config = json.loads(sources[0].read_text())
-        # A dedicated baseline GPU uses the normal memory fraction, while a
-        # user-requested shared GPU divides memory between the two engines.
+        folder = root / "data" / trial["path"]
+        config_path = folder / "config.json"
+        if not config_path.exists():
+            sources = sorted((root / trial["path"]).glob("result-*/config.json"))
+            if not sources:
+                missing.append(trial["path"])
+                continue
+            config_path = sources[0]
+            folder = config_path.parent / name
+        config = json.loads(config_path.read_text())
         comparable_model = {
             key: value
             for key, value in config["model"].items()
@@ -42,14 +43,6 @@ def aggregate_trials(root):
             )
         trial_models[trial["path"]] = config["model"]
         configs.append(config)
-        folder = output / name
-        folder.mkdir(exist_ok=True)
-        for path in (source / name).glob(f"run_{repeat}*"):
-            target = folder / path.name
-            if path.is_dir():
-                shutil.copytree(path, target, dirs_exist_ok=True)
-            else:
-                shutil.copy2(path, target)
         metrics = folder / f"run_{repeat}_metrics.json"
         if not metrics.exists():
             missing.append(trial["path"])
@@ -70,23 +63,18 @@ def aggregate_trials(root):
             "execution": "parallel independent Modal trials",
             "trial_models": trial_models,
         }
-        (output / "config.json").write_text(json.dumps(config, indent=2))
+        data_path(root, "config.json").write_text(json.dumps(config, indent=2))
         runtimes = {}
         for name, values in successes.items():
             values.sort()
             ids, times, rows = map(list, zip(*values))
             runtimes[name] = times
-            save_results(output / name, times, rows, ids)
-        report(output, runtimes, config["model"], benchmark=manifest["benchmark"])
-    report_workers(output, records, benchmark=manifest["benchmark"])
-    report_scheduler(output, records)
-    report_gpu(output, records)
-    (output / "missing_trials.json").write_text(json.dumps(missing, indent=2))
-    if missing:
-        with (output / "summary.md").open("a") as summary:
-            summary.write(
-                f"\nTrials without final query measurements: {len(missing)}. "
-                "See missing_trials.json and ../trials/ for startup logs.\n"
-            )
-    print(f"Combined summary: {output / 'summary.md'}", flush=True)
-    return output
+            folder = data_path(root, f"coordinators/{name}/result.json").parent
+            save_results(folder, times, rows, ids)
+        report(root, runtimes, config["model"], benchmark=manifest["benchmark"])
+    report_workers(root, records, benchmark=manifest["benchmark"])
+    report_scheduler(root, records)
+    report_gpu(root, records)
+    data_path(root, "missing_trials.json").write_text(json.dumps(missing, indent=2))
+    print(f"Report images: {root / 'images'}", flush=True)
+    return root

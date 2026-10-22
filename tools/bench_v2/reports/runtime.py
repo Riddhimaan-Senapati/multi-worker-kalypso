@@ -6,6 +6,7 @@ import statistics
 from matplotlib.figure import Figure
 
 from .labels import benchmark_label
+from .layout import data_path, image_path
 
 
 def save_results(folder, runtimes, outputs, run_ids=None):
@@ -34,7 +35,7 @@ def report(output, runtimes, model, benchmark="biodex"):
         }
         for name, times in runtimes.items()
     }
-    (output / "summary.json").write_text(json.dumps(summary, indent=2))
+    data_path(output, "summary.json").write_text(json.dumps(summary, indent=2))
     if not summary:
         return
     fig = Figure(figsize=(10, 5), layout="constrained")
@@ -59,5 +60,4 @@ def report(output, runtimes, model, benchmark="biodex"):
     ax.set_axisbelow(True)
     ax.yaxis.grid(True, alpha=0.2)
     ax.legend()
-    fig.savefig(output / "runtime_comparison.png", dpi=160)
-    fig.savefig(output / "runtime_comparison.svg")
+    fig.savefig(image_path(output, "runtime_comparison.png"), dpi=160)

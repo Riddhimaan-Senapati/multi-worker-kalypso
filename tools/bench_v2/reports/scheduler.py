@@ -6,6 +6,7 @@ import statistics
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 
+from .layout import data_path, image_path
 from .metrics import SCHEDULER_COUNTERS
 
 
@@ -35,15 +36,8 @@ def report_scheduler(output, records):
             row[key] = total / count if count and total is not None else None
         rows.append(row)
     if not rows:
-        if records:
-            with (output / "summary.md").open("a") as summary:
-                summary.write(
-                    "\nScheduler telemetry unavailable; "
-                    "task charts were not generated. "
-                    "Use the instrumented Kalypso sources.\n"
-                )
         return
-    with (output / "scheduler.csv").open("w", newline="") as f:
+    with data_path(output, "scheduler.csv").open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
@@ -51,42 +45,6 @@ def report_scheduler(output, records):
     for row in rows:
         if row["status"] == "ok":
             groups.setdefault(row["coordinator"], []).append(row)
-    with (output / "summary.md").open("a") as summary:
-        summary.write("\n## Kalypso pipeline scheduler\n\n")
-        summary.write(
-            "| Coordinator | Completed tasks | Retries | Failed attempts | "
-            "Peak queued (sampled) | HTTP retries |\n"
-        )
-        summary.write("| --- | ---: | ---: | ---: | ---: | ---: |\n")
-        for name, runs in groups.items():
-            values = [
-                statistics.mean(r[key] for r in runs if r[key] is not None)
-                if any(r[key] is not None for r in runs)
-                else None
-                for key in (
-                    "completed",
-                    "retries",
-                    "failed",
-                    "sampled_peak_queued",
-                    "transport_retries",
-                )
-            ]
-            summary.write(
-                f"| {name} | "
-                + " | ".join(f"{v:.1f}" if v is not None else "n/a" for v in values)
-                + " |\n"
-            )
-        summary.write(
-            "\nCounts are per stage task, summed across stages on the leader. "
-            "Filtered tasks count as completed; retry attempts do not. "
-            "These differ from vLLM request counts and preemptions.\n"
-            "Queue peaks come from 250 ms polling and can miss brief spikes. "
-            "Wait/execution means come from exact scheduler histogram deltas. "
-            "Leader and workers restart before every run; prefix caches start empty.\n"
-            "HTTP retries are additional inference attempts on the same worker, "
-            "separate from scheduler/generation retries. A lost response may "
-            "cause duplicate GPU work; successful-run latency includes retries.\n"
-        )
     for filename, keys, title, ylabel in (
         (
             "http_retries.png",
@@ -150,7 +108,7 @@ def report_scheduler(output, records):
         ax.set(title=title, ylabel=ylabel)
         ax.set_ylim(bottom=0)
         ax.legend(loc="upper left", bbox_to_anchor=(1, 1))
-        fig.savefig(output / filename, dpi=150)
+        fig.savefig(image_path(output, filename), dpi=150)
 
     fig = Figure(figsize=(11, 10), layout="constrained")
     axes = fig.subplots(4, 1, sharex=True)
@@ -179,4 +137,4 @@ def report_scheduler(output, records):
     axes[0].set_title("Kalypso task progress (each repeat starts at t=0)")
     axes[0].legend(loc="upper left", bbox_to_anchor=(1, 1))
     axes[-1].set_xlabel("seconds since query monitoring started")
-    fig.savefig(output / "task_queue_timeline.png", dpi=150)
+    fig.savefig(image_path(output, "task_queue_timeline.png"), dpi=150)

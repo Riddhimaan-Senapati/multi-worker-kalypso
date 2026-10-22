@@ -12,7 +12,7 @@ from threading import Event, Thread
 from matplotlib.figure import Figure
 
 from ..settings import REPO_ROOT
-from .labels import benchmark_label
+from .layout import data_path, image_path
 from .throughput import report_throughput
 
 
@@ -99,19 +99,18 @@ def report_cache_hits_by_run(output, records):
         yticks=list(range(0, 101, 20)),
     )
     ax.legend(loc="upper left", bbox_to_anchor=(1, 1))
-    fig.savefig(output / "cache_hit_rate_by_run.png", dpi=150)
-    fig.savefig(output / "cache_hit_rate_by_run.svg")
+    fig.savefig(image_path(output, "cache_hit_rate_by_run.png"), dpi=150)
 
 
 def report_workers(output, records, benchmark="biodex"):
-    (output / "worker_metrics.json").write_text(json.dumps(records, indent=2))
+    data_path(output, "worker_metrics.json").write_text(json.dumps(records, indent=2))
     engine_rows = [
         {"coordinator": r["coordinator"], "run_id": r["run_id"], **e}
         for r in records
         for e in r["engines"]
     ]
     if engine_rows:
-        with (output / "per_engine.csv").open("w", newline="") as f:
+        with data_path(output, "per_engine.csv").open("w", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=list(engine_rows[0]))
             writer.writeheader()
             writer.writerows(engine_rows)
@@ -121,39 +120,6 @@ def report_workers(output, records, benchmark="biodex"):
             groups.setdefault(record["coordinator"], []).append(record)
 
     hit_rate = prefix_cache_hit_rate
-
-    lines = [
-        f"# {benchmark_label(benchmark)} run summary",
-        "",
-        "See config.json for dataset, model, repeats and cache policy.",
-        "",
-        "| Coordinator | Successful runs | Query latency (s) | Cache hit (%) |",
-        "| --- | ---: | ---: | ---: |",
-    ]
-    for name, rows in groups.items():
-        latencies = [r["latency_sec"] for r in rows if r.get("latency_sec") is not None]
-        rates = [hit_rate(r) for r in rows if hit_rate(r) is not None]
-        latency = f"{statistics.mean(latencies):.3f}" if latencies else "n/a"
-        rate = f"{statistics.mean(rates):.2f}" if rates else "n/a"
-        lines.append(f"| {name} | {len(rows)} | {latency} | {rate} |")
-    failures = [r for r in records if r["status"] != "ok"]
-    lines += [
-        "",
-        f"Failed queries: {len(failures)}. "
-        f"Completed queries: {sum(map(len, groups.values()))}.",
-        "Query latency is the server response latency; "
-        "runtime_comparison includes client startup.",
-        "Charts show means with sample standard deviations across successful repeats.",
-        "cache_hit_rate_by_run.png shows individual repeats without averaging.",
-        "Engine load ranks prompt-token deltas within each query, "
-        "then averages each rank.",
-        "Missing metrics are shown as n/a and omitted from charts.",
-        "Logs: coordinator/run_N.log, "
-        "coordinator/run_N_servers/{icp,leader,worker,workers}.log.",
-    ]
-    if not records:
-        lines += ["No queries completed; check service logs for startup failures."]
-    (output / "summary.md").write_text("\n".join(lines) + "\n")
 
     for filename, getter, title, ylabel in [
         (
@@ -188,7 +154,7 @@ def report_workers(output, records, benchmark="biodex"):
         ax.tick_params(axis="x", labelrotation=20)
         if filename == "cache_hit_rate.png":
             ax.set_ylim(0, 100)
-        fig.savefig(output / filename, dpi=150)
+        fig.savefig(image_path(output, filename), dpi=150)
 
     report_cache_hits_by_run(output, records)
     report_throughput(output, records)
@@ -226,4 +192,4 @@ def report_workers(output, records, benchmark="biodex"):
         ax.tick_params(axis="x", labelrotation=20)
         ax.set_ylim(0, max(bottom) * 1.1 if max(bottom) else 1)
         ax.legend(loc="upper left", bbox_to_anchor=(1, 1))
-        fig.savefig(output / "engine_load.png", dpi=150)
+        fig.savefig(image_path(output, "engine_load.png"), dpi=150)

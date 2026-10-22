@@ -11,6 +11,8 @@ from threading import Event, Thread
 
 from matplotlib.figure import Figure
 
+from .layout import data_path, image_path
+
 FIELDS = (
     "index",
     "uuid",
@@ -115,11 +117,11 @@ def report_gpu(output, records):
             summaries.append(summary)
     for filename, data in [("gpu_samples.csv", rows), ("gpu_summary.csv", summaries)]:
         if data:
-            with (output / filename).open("w", newline="") as handle:
+            with data_path(output, filename).open("w", newline="") as handle:
                 writer = csv.DictWriter(handle, fieldnames=list(data[0]))
                 writer.writeheader()
                 writer.writerows(data)
-    (output / "gpu_summary.json").write_text(json.dumps(summaries, indent=2))
+    data_path(output, "gpu_summary.json").write_text(json.dumps(summaries, indent=2))
     if rows:
         fig = Figure(figsize=(12, 8), layout="constrained")
         axes = fig.subplots(2, 1, sharex=True)
@@ -149,23 +151,4 @@ def report_gpu(output, records):
         )
         axes[0].legend(loc="upper left", bbox_to_anchor=(1, 1), fontsize=8)
         fig.suptitle("Physical GPU utilization and memory (startup through shutdown)")
-        fig.savefig(output / "gpu_usage.png", dpi=150)
-        fig.savefig(output / "gpu_usage.svg")
-    with (output / "summary.md").open("a") as summary:
-        summary.write("\n## GPU utilization and memory\n\n")
-        if not rows:
-            summary.write(
-                "GPU measurements unavailable "
-                "(nvidia-smi missing or no accessible GPU).\n"
-            )
-            return
-        summary.write(
-            "See [GPU timelines](gpu_usage.png), gpu_samples.csv and gpu_summary.csv "
-            "for utilization, memory used/total, memory-controller activity, "
-            "temperature, and power. Summaries contain sampled means and peaks.\n\n"
-            "Sampling covers service startup through shutdown, at one second plus "
-            "nvidia-smi execution time. Values describe all visible physical GPUs, "
-            "including other processes sharing a GPU. Memory is framebuffer usage "
-            "in MiB; memory utilization (%) measures memory-controller activity. "
-            "CPU RAM is not measured. Short spikes may fall between samples.\n"
-        )
+        fig.savefig(image_path(output, "gpu_usage.png"), dpi=150)

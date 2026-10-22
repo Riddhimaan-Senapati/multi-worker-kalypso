@@ -3,6 +3,7 @@
 
 import gzip
 import hashlib
+import io
 import os
 import subprocess
 import tarfile
@@ -30,7 +31,7 @@ EXCLUDED = {
 }
 
 
-def pack_project(root, archive):
+def pack_project(root, archive, benchmark=None, dataset_percentage=1.0):
     # Respect repository ignore rules, while retaining benchmark inputs even
     # when a local ignore rule excludes their file extension.
     try:
@@ -57,6 +58,13 @@ def pack_project(root, archive):
             names.update(
                 str((Path(directory) / name).relative_to(root)) for name in files
             )
+    selected_dataset = None
+    if benchmark is not None:
+        from tools.bench_v2.datasets import dataset_archive
+
+        selected_dataset = dataset_archive(
+            root / f"data/full/{benchmark}.zip", dataset_percentage
+        )
     with (
         gzip.GzipFile(fileobj=archive, mode="wb", filename="", mtime=0) as compressed,
         tarfile.open(fileobj=compressed, mode="w") as bundle,
@@ -64,6 +72,13 @@ def pack_project(root, archive):
         for name in sorted(names):
             relative = Path(name)
             path = root / relative
+            # Upload only the selected dataset ZIP, never an extracted full tree.
+            if (
+                benchmark is not None
+                and relative.is_relative_to("data/full")
+                and name != f"data/full/{benchmark}.zip"
+            ):
+                continue
             if (
                 any(
                     part in EXCLUDED
@@ -81,14 +96,18 @@ def pack_project(root, archive):
             info.mtime = 0
             info.uid = info.gid = 0
             info.uname = info.gname = ""
-            with path.open("rb") as source:
-                bundle.addfile(info, source)
+            if selected_dataset is not None and name == f"data/full/{benchmark}.zip":
+                info.size = len(selected_dataset)
+                bundle.addfile(info, io.BytesIO(selected_dataset))
+            else:
+                with path.open("rb") as source:
+                    bundle.addfile(info, source)
 
 
-def create_archive(root, destination):
+def create_archive(root, destination, benchmark=None, dataset_percentage=1.0):
     """Save the reproducible source snapshot mounted into Modal containers."""
     with destination.open("wb") as archive:
-        pack_project(root.resolve(), archive)
+        pack_project(root.resolve(), archive, benchmark, dataset_percentage)
     with destination.open("rb") as archive:
         digest = hashlib.file_digest(archive, "sha256").hexdigest()
     print(

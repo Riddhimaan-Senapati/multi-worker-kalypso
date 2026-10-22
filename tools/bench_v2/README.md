@@ -1,0 +1,86 @@
+# Local benchmark CLI
+
+Edit `tools/bench_v2/config.yaml`, activate the installed vLLM environment, and run
+from the repository root:
+
+```bash
+python tools/bench_v2/run_cli.py
+```
+
+The command always reads that YAML file and accepts no arguments. It supports
+BioDEX and MedEC, the existing coordinators, and a `single_worker` baseline.
+Install `PyYAML`, `requests`, `prometheus-client`, and `matplotlib` in the same
+Python environment as vLLM. BioDEX also needs the existing ICP dependencies
+(`faiss-cpu` and `sentence-transformers`). No Modal account or Docker is needed.
+
+## Inputs and source snapshot
+
+`dataset_percentage` is a fraction of the **full** vendored dataset: `0.1` selects
+10%, and `1.0` selects everything. Counts round up. MedEC uses the first CSV
+records, preserving its header. BioDEX uses the first articles in numeric order
+and retains every reaction reference. The original files in `data/full` remain
+unchanged.
+
+Before starting services, the CLI creates `results/benchmarks/<UTC timestamp>/`
+with:
+
+- `config.yaml`: the requested settings plus total and selected input counts.
+- `project.zip`: current project sources, including uncommitted and nonignored
+  untracked files, the same YAML, and the selected dataset ZIP.
+- `project.sha256`: the archive's SHA256.
+- `project/`: the extracted source snapshot that actually runs the benchmark.
+
+The snapshot excludes results, Git metadata, virtual environments, caches,
+`.env` files, and native libraries. Repository ignore rules apply to sources;
+the selected dataset is included explicitly. Native extensions already built
+under the local `vllm` tree are linked into the extracted project as installed
+dependencies; the ZIP is a source/data snapshot, not a Python environment.
+
+## Execution
+
+Each coordinator/repeat starts fresh services, launching the leader, worker,
+and optional ICP before waiting for `/health`. Ports are 8002 for the leader,
+8001 for the worker, and 8000 for ICP. BioDEX starts ICP; MedEC skips it.
+`single_worker` starts the leader without a worker. Startup has one deadline,
+and a service exiting ends the trial. Occupied ports are rejected.
+
+CUDA is detected automatically from the active environment, respecting
+`CUDA_VISIBLE_DEVICES`. Two visible GPUs put the leader on the first and worker
+on the second; with one GPU both share it, with each engine capped at 45% memory.
+Otherwise the runner uses CPU. There is no GPU allocation or provider YAML setting.
+The actual server options are recorded in each trial's `result.json`.
+
+After every required service is healthy, the runner captures metrics and starts
+the benchmark. It stops its processes on success, failure, timeout, or Ctrl+C.
+A failed trial is recorded and the next trial runs; Ctrl+C stops the matrix and
+saves partial results. Service and client output go directly to their log files.
+Fresh services keep caches empty at the start of every repeat. Timing includes
+client process startup, excludes service startup and metric collection, and
+includes the first inference without an extra warmup.
+
+## Results
+
+Each `<coordinator>/run_<repeat>/` contains service logs, `benchmark.log`, the full
+`response.json`, `result.json`, and `samples.jsonl`. One sampler records existing
+vLLM `/metrics` before, during, and after the benchmark. The existing
+`tools/kalypso_bench/watch_workers.sh` remains available for manual viewing;
+the runner does not launch a second watcher or parse its rounded terminal table.
+
+The result root contains:
+
+- `summary.json`, `runs.csv`: trial status, runtime, response latency, output rows,
+  and errors, including failed trials.
+- `engines.csv`: per-engine request/token totals, throughput, cache hits,
+  preemptions, and mean request latency, queue time, and time to first token.
+- `comparison.png`: runtime, requests/s, prompt/generated tokens/s, cache hit
+  rate, and preemptions, averaged over successful repeats with sample standard
+  deviation. Throughput uses counter deltas divided by client runtime.
+- `activity.png`: sampled running/waiting inference requests and KV-cache usage
+  for individual engines and repeats, including partial trials.
+
+Plots are generated when at least one trial succeeds. Failed scrapes and
+unavailable metrics remain missing rather than becoming zero. Histogram means
+use differences of sum/count; prefix-cache hit rate uses cache counter
+differences. Requests represent internal inference calls, not semantic queries;
+engine queue measurements describe vLLM queues, not Kalypso stage queues.
+No new server metrics or routing behavior are introduced.

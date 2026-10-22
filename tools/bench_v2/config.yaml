@@ -1,0 +1,21 @@
+# Edit this file, then run: python tools/bench_v2/run_cli.py
+benchmark: medec  # biodex needs ICP; medec does not.
+model: Qwen/Qwen2.5-0.5B-Instruct
+model_args:
+  max_model_len: 8192
+  max_num_seqs: 2
+  max_num_batched_tokens: 512
+  gpu_memory_utilization: 0.45
+  dtype: float16
+coordinators:
+  - single_worker
+  - round_robin
+  - affinity_hash
+  - cost_aware
+runs: 1
+# Fraction of the full dataset: 0.1 means 10%. Counts round up.
+# BioDEX selects articles and keeps the complete reaction reference table.
+dataset_percentage: 0.1
+startup_timeout: 1800
+benchmark_timeout: 3600
+sample_interval: 1

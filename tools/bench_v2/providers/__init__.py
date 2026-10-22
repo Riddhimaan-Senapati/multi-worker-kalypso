@@ -18,6 +18,10 @@ def get_provider(name):
         from .local import LocalProvider
 
         return LocalProvider()
+    if name == "modal":
+        from tools.modal.provider import ModalProvider
+
+        return ModalProvider()
     raise ValueError(f"Unknown provider: {name}")
 
 

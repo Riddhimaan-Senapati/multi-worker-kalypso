@@ -8,9 +8,21 @@ from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 from threading import Event
 
+import yaml
+
+from tools.bench_v2.providers import Provider, prepare_run, reserve_run
 from tools.bench_v2.reports import generate
 
 from .runtime import create_app
+
+
+class ModalProvider(Provider):
+    def run(self, config, root):
+        reference = config["modal"].get("download_run")
+        if reference:
+            return download(config, reference, root)
+        output, _ = prepare_run(config, root)
+        return run(config, output)
 
 
 def trial_matrix(config):
@@ -81,10 +93,12 @@ def report(output, manifest):
     return records
 
 
-def download(config, run_id, output):
+def download(config, run_id, root):
     import modal
 
     volume = modal.Volume.from_name(config["modal"]["results_volume"])
+    saved = yaml.safe_load(b"".join(volume.read_file(f"{run_id}/config.yaml")))
+    output = reserve_run(root, "modal", saved["benchmark"])
     download_files(volume, run_id, output)
     manifest = json.loads((output / "modal_run.json").read_text())
     report(output, manifest)

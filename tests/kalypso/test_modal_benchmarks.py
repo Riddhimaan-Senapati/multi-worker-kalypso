@@ -11,11 +11,58 @@ from unittest.mock import MagicMock, patch
 
 from tools.bench_v2 import runner
 from tools.bench_v2.configuration import load_config
+from tools.bench_v2.providers import get_provider
 from tools.modal import provider
 
 
 @unittest.skipUnless(importlib.util.find_spec("modal"), "Modal SDK not installed")
 class ModalBenchmarkTests(unittest.TestCase):
+    def test_modal_provider_uses_interface_for_execution_and_recovery(self):
+        config = load_config()
+        config["provider"] = "modal"
+        execution = get_provider("modal")
+        self.assertIsInstance(execution, provider.ModalProvider)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "results/modal/run001-medec"
+            with (
+                patch.object(
+                    provider, "prepare_run", return_value=(output, output / "project")
+                ) as prepare,
+                patch.object(provider, "run", return_value=0) as run,
+            ):
+                self.assertEqual(execution.run(config, root), 0)
+                prepare.assert_called_once_with(config, root)
+                run.assert_called_once_with(config, output)
+            config["modal"]["download_run"] = "run001-medec"
+            with (
+                patch.object(provider, "prepare_run") as prepare,
+                patch.object(provider, "download", return_value=0) as download,
+            ):
+                self.assertEqual(execution.run(config, root), 0)
+                prepare.assert_not_called()
+                download.assert_called_once_with(config, "run001-medec", root)
+
+    def test_recovery_numbers_folder_using_saved_benchmark(self):
+        config = load_config()
+        volume = MagicMock()
+        volume.read_file.return_value = [b"benchmark: biodex\n"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+
+            def download_files(volume, run_id, output):
+                self.assertEqual(
+                    output.relative_to(root).as_posix(), "results/modal/run001-biodex"
+                )
+                (output / "modal_run.json").write_text(json.dumps({"trials": []}))
+
+            with (
+                patch("modal.Volume.from_name", return_value=volume),
+                patch.object(provider, "download_files", side_effect=download_files),
+                patch.object(provider, "report"),
+            ):
+                self.assertEqual(provider.download(config, "remote-run", root), 0)
+
     def test_spawns_entire_matrix_before_waiting_and_isolates_failed_trials(self):
         config = load_config()
         config.update(

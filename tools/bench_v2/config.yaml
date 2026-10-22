@@ -21,8 +21,7 @@ startup_timeout: 1800
 benchmark_timeout: 3600
 sample_interval: 1
 
-# Local execution needs no Modal installation or credentials.
-provider: local
+# Settings used only when provider is modal.
 modal:
   image: viniciuscsreis/kalypso-runpod:latest
   gpu: L40S:2

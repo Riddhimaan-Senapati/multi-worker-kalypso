@@ -8,7 +8,8 @@ python tools/bench_v2/run_cli.py
 ```
 
 The command always reads that YAML file and accepts no arguments.
-`provider: local` selects the local execution provider. It supports
+`provider: local` selects the local execution provider; `provider: modal`
+selects Modal when configured. It supports
 BioDEX and MedEC, the existing coordinators, and a `single_worker` baseline.
 Install `PyYAML`, `requests`, `prometheus-client`, and `matplotlib` in the same
 Python environment as vLLM. BioDEX also needs the existing ICP dependencies
@@ -25,6 +26,7 @@ unchanged.
 Before starting services, the CLI creates a folder such as
 `results/local/run001-medec/` or `results/local/run001-biodex/`.
 
+Modal runs use `results/modal/run001-medec/` (or the chosen benchmark).
 Run IDs increase across benchmarks within each provider: `run001-medec`,
 `run002-biodex`, `run003-medec`. The next ID is the highest existing run
 folder number plus one, padded to at least three digits. Other directories
@@ -112,7 +114,9 @@ Run the same command, without flags:
 python tools/bench_v2/run_cli.py
 ```
 
-The CLI creates the same selected dataset, YAML, and project ZIP as a local run.
+`tools/modal/provider.py` implements the same provider interface. The entry
+point stays unchanged when Modal is added. Both providers share run numbering
+and create the same selected dataset, YAML, and project ZIP.
 It mounts that ZIP into one single-use GPU container per coordinator/repeat,
 submits all trials before waiting, and downloads results after the attached app
 finishes. Each container runs the existing local startup/health/benchmark logic.
@@ -132,6 +136,8 @@ whatever was saved. Account or hard container failures may prevent final commits
 For download recovery, set `provider: modal` and `modal.download_run` to the run
 ID shown in `modal_run.json`, then run the same command. This only downloads
 committed files and regenerates reports; it does not package or launch a run.
+A recovered download gets the next local Modal run number, using the benchmark
+from the saved remote YAML. Its manifest retains the original remote run ID.
 Set it back to `null` before starting another benchmark.
 
 References: [Modal Functions](https://modal.com/docs/guide/functions),

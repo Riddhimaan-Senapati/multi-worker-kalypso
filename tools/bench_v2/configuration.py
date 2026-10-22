@@ -51,12 +51,8 @@ def load_config(path=CONFIG_PATH):
         "benchmark_timeout",
         "sample_interval",
     }
-    if set(config) - required - {"dataset", "provider", "modal"} or required - set(
-        config
-    ):
+    if set(config) - required - {"dataset", "modal"} or required - set(config):
         raise ValueError(f"Use these configuration keys: {sorted(required)}")
-    if config["provider"] != "local":
-        raise ValueError("provider must be local")
     if config["benchmark"] not in CLIENTS:
         raise ValueError("benchmark must be biodex or medec")
     if not isinstance(config["model"], str) or not config["model"].strip():
@@ -76,7 +72,7 @@ def load_config(path=CONFIG_PATH):
     fraction = config["dataset_percentage"]
     if type(fraction) not in (int, float) or not 0 < fraction <= 1:
         raise ValueError("dataset_percentage must be greater than 0 and at most 1")
-    provider = config.get("provider", "local")
+    provider = config["provider"]
     if provider not in {"local", "modal"}:
         raise ValueError("provider must be local or modal")
     if provider == "modal":

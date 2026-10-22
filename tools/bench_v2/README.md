@@ -22,8 +22,8 @@ records, preserving its header. BioDEX uses the first articles in numeric order
 and retains every reaction reference. The original files in `data/full` remain
 unchanged.
 
-Before starting services, the CLI creates `results/local/run001-medec/` (or `run001-biodex/`)
-with:
+Before starting services, the CLI creates a folder such as
+`results/local/run001-medec/` or `results/local/run001-biodex/`.
 
 Run IDs increase across benchmarks within each provider: `run001-medec`,
 `run002-biodex`, `run003-medec`. The next ID is the highest existing run
@@ -53,7 +53,8 @@ and a service exiting ends the trial. Occupied ports are rejected.
 CUDA is detected automatically from the active environment, respecting
 `CUDA_VISIBLE_DEVICES`. Two visible GPUs put the leader on the first and worker
 on the second; with one GPU both share it, with each engine capped at 45% memory.
-Otherwise the runner uses CPU. There is no GPU allocation or provider YAML setting.
+Otherwise the local provider uses CPU. Local execution needs no GPU allocation
+setting; its devices come from the active environment.
 The actual server options are recorded in each trial's `result.json`.
 
 After every required service is healthy, the runner captures metrics and starts

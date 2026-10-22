@@ -13,6 +13,28 @@ CLIENTS = {
 }
 
 
+def is_valid_coordinators(names):
+    # It is a list.
+    if not isinstance(names, list):
+        return False
+
+    # The list is not empty.
+    if not names:
+        return False
+
+    for name in names:
+        # Each name is a string.
+        if not isinstance(name, str):
+            return False
+
+        # Each name is present in COORDINATORS.
+        if name not in COORDINATORS:
+            return False
+
+    # There are no repeated names: a set removes duplicates.
+    return len(names) == len(set(names))
+
+
 def load_config(path=CONFIG_PATH):
     config = yaml.safe_load(path.read_text())
     if not isinstance(config, dict):
@@ -40,13 +62,7 @@ def load_config(path=CONFIG_PATH):
     if not isinstance(config["model_args"], dict):
         raise ValueError("model_args must be a mapping of vLLM settings")
     names = config["coordinators"]
-    if (
-        not isinstance(names, list)
-        or not names
-        or any(not isinstance(name, str) for name in names)
-        or not set(names) <= COORDINATORS
-        or len(names) != len(set(names))
-    ):
+    if not is_valid_coordinators(names):
         raise ValueError(
             f"coordinators must be a unique list from {sorted(COORDINATORS)}"
         )

@@ -3,16 +3,16 @@ provider: local
 benchmark: medec  # biodex needs ICP; medec does not.
 model: Qwen/Qwen2.5-0.5B-Instruct
 model_args:
-  max_model_len: 8192
+  max_model_len: 2048
   max_num_seqs: 2
   max_num_batched_tokens: 512
   gpu_memory_utilization: 0.45
   dtype: float16
 coordinators:
   - single_worker
-  - round_robin
-  - affinity_hash
-  - cost_aware
+#  - round_robin
+#  - affinity_hash
+#  - cost_aware
 runs: 1
 # Fraction of the full dataset: 0.1 means 10%. Counts round up.
 # BioDEX selects articles and keeps the complete reaction reference table.

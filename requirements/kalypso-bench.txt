@@ -1,0 +1,9 @@
+# Install after the appropriate CPU/CUDA vLLM environment is available.
+PyYAML>=6
+pydantic>=2.12,<3
+requests>=2.26
+prometheus-client
+matplotlib
+# BioDEX's existing FAISS ICP service:
+faiss-cpu
+sentence-transformers

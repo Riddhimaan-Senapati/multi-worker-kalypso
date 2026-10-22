@@ -1,0 +1,21 @@
+# Run from the repository root: python -m tools.bench_v2.run_cli
+provider: local
+benchmark: medec  # biodex, medec, contract_nli
+model: Qwen/Qwen2.5-0.5B-Instruct
+model_args:
+  max_model_len: 8192
+  max_num_seqs: 2
+  max_num_batched_tokens: 512
+  gpu_memory_utilization: 0.45
+  dtype: float16
+coordinators:
+  - single_worker
+  - round_robin
+  - affinity_hash
+  - cost_aware
+runs: 1
+# Fraction of the full dataset, rounded up. Reference tables remain complete.
+dataset_percentage: 0.1
+startup_timeout: 1800
+benchmark_timeout: 3600
+sample_interval: 1

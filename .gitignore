@@ -240,3 +240,6 @@ ep_kernels_workspace/
 !vllm/benchmarks/lib/
 
 vllm/kalypso/data/json
+
+# Benchmark snapshots, measurements, and generated reports
+/results/

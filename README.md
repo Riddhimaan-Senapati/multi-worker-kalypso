@@ -4,6 +4,11 @@ Private repository for the CS 692S group project on extending Kalypso with multi
 
 Read the [project proposal](./CS%20692S%20Project%20proposal.pdf).
 
+## Local benchmark CLI
+
+Use the [YAML benchmark CLI](tools/bench_v2/README.md) to run coordinator
+comparisons locally and generate reports from saved results.
+
 ## Project team
 
 | Name | Email | Group | Project |

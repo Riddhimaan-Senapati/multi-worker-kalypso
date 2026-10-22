@@ -143,3 +143,15 @@ Set it back to `null` before starting another benchmark.
 References: [Modal Functions](https://modal.com/docs/guide/functions),
 [Volumes](https://modal.com/docs/guide/volumes), and
 [FunctionCall cancellation](https://modal.com/docs/reference/modal.FunctionCall).
+
+## Anti-affinity coordinator
+
+The final stack layer adds `anti_affinity` to the YAML coordinator list. Its
+first submission for an affinity key uses hash placement; later submissions
+for that key rotate across workers. Retries and concurrent child submissions
+advance the rotation even if an earlier call fails. Keyless requests use round
+robin. State is scoped to a semantic query and released on success, failure,
+or cancellation. Prefix caching remains enabled.
+
+The local runner and Modal matrix use the same YAML list, so selecting the
+coordinator needs no provider-specific change. No new server metrics are added.

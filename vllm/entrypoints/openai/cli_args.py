@@ -84,7 +84,7 @@ class FrontendArgs:
     policy chosen by --kalypso-coordinator, using virtual pinning. Omit to use
     a single local worker."""
     kalypso_coordinator: Literal[
-        "round_robin", "cost_aware", "affinity_hash"
+        "round_robin", "cost_aware", "affinity_hash", "anti_affinity"
     ] = "round_robin"
     """Routing policy for Kalypso requests across --workers. `cost_aware`
     sends each request to the worker with the least outstanding plus
@@ -92,6 +92,8 @@ class FrontendArgs:
     `affinity_hash` hashes affinity keys to workers with O(1) extra routing
     space and uses round robin when no key is supplied. Matching keys stay
     on the same worker within a process with a fixed worker list.
+    `anti_affinity` rotates each key's consecutive inference submissions across
+    workers, including retries, and uses round robin for keyless requests.
     Ignored without --workers."""
     uds: str | None = None
     """Unix domain socket path. If set, host and port arguments are ignored."""

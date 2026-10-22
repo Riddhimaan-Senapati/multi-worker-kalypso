@@ -6,7 +6,13 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = ROOT / "tools/bench_v2/config.yaml"
-COORDINATORS = {"single_worker", "round_robin", "affinity_hash", "cost_aware"}
+COORDINATORS = {
+    "single_worker",
+    "round_robin",
+    "affinity_hash",
+    "anti_affinity",
+    "cost_aware",
+}
 CLIENTS = {
     "biodex": "client_biodex_map_icp.py",
     "medec": "client_medec_filter_map_map.py",

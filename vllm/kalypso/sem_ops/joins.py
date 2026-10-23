@@ -77,8 +77,11 @@ class IndexedCartesianProduct(BaseOp):
         self.cp_id = cp_id or f"icp:{position}:{id(self)}"
 
     def _post_icp(self, path, payload):
+        base_url = self.service_address
+        if not base_url.startswith(("http://", "https://")):
+            base_url = f"http://{base_url}:{self.service_port}"
         return requests.post(
-            f"http://{self.service_address}:{self.service_port}/{path}",
+            f"{base_url.rstrip('/')}/{path}",
             json=payload,
             timeout=60,
         )
@@ -194,8 +197,11 @@ class IndexedSearch(BaseOp):
         self.cp_id = cp_id or f"icp:{position}:{id(self)}"
 
     def _post_icp(self, path, payload):
+        base_url = self.service_address
+        if not base_url.startswith(("http://", "https://")):
+            base_url = f"http://{base_url}:{self.service_port}"
         return requests.post(
-            f"http://{self.service_address}:{self.service_port}/{path}",
+            f"{base_url.rstrip('/')}/{path}",
             json=payload,
             timeout=60,
         )

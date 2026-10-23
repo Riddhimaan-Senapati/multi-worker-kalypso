@@ -240,4 +240,11 @@ ep_kernels_workspace/
 !vllm/benchmarks/lib/
 
 vllm/kalypso/data/json
+
+# Standalone benchmark CLI runtime and generated wheel
+/.vllm-bench/
+/results/
+/.vllm_bench/docker/wheels/
 results
+
+/.vllm_bench/state.json

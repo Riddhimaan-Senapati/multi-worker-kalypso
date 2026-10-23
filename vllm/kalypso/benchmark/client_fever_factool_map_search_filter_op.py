@@ -227,7 +227,11 @@ if __name__ == "__main__":
         "FEVER_CASCADE_HIGH_THRESHOLD",
         str(DEFAULT_CASCADE_HIGH_THRESHOLD),
     ))
-    _check_cascade_server(cascade_api_base)
+    use_cascade = os.environ.get("FEVER_USE_CASCADE", "1") == "1"
+    if use_cascade:
+        _check_cascade_server(
+            os.environ.get("FEVER_CASCADE_CHECK_API_BASE", cascade_api_base)
+        )
 
     query = (
         SemanticQueryBuilder(fever_claims_csv, model_name=model_name)
@@ -241,7 +245,7 @@ if __name__ == "__main__":
         
         .sem_filter(
             scenarios.FEVER_FACTOOL_SUPPORT_FILTER,
-            cascade=True,
+            cascade=use_cascade,
             cascade_model=cascade_model,
             cascade_api_base=cascade_api_base,
             cascade_max_tokens=cascade_max_tokens,
@@ -251,6 +255,9 @@ if __name__ == "__main__":
     )
 
     result, latency = query.execute(endpoint)
+    if result_path := os.environ.get("KALYPSO_RESULT_PATH"):
+        with open(result_path, "w", encoding="utf-8") as stream:
+            json.dump(result, stream, indent=2)
 
     print("\nResponse Summary:")
     print(json.dumps(_response_summary(result), indent=2))

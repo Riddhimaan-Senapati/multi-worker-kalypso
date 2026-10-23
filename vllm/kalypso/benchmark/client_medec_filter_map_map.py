@@ -3,6 +3,7 @@ import os
 import threading
 import time
 from contextlib import contextmanager
+from pathlib import Path
 
 import requests
 
@@ -168,6 +169,9 @@ def main(*, blocking: bool = False):
     )
 
     result, latency = query.execute(endpoint)
+
+    if result_path := os.environ.get("KALYPSO_RESULT_PATH"):
+        Path(result_path).write_text(json.dumps(result, indent=2), encoding="utf-8")
 
     print("\nResponse Summary:")
     print(json.dumps(_response_summary(result), indent=2))

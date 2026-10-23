@@ -3,6 +3,7 @@ import os
 import threading
 import time
 from contextlib import contextmanager
+from pathlib import Path
 
 import requests
 
@@ -158,6 +159,9 @@ if __name__ == "__main__":
     query = build_query(contract_dir, hypothesis_dir, model_name=model_name)
 
     result, latency = query.execute(endpoint)
+
+    if result_path := os.environ.get("KALYPSO_RESULT_PATH"):
+        Path(result_path).write_text(json.dumps(result, indent=2), encoding="utf-8")
 
     print("\nResponse Summary:")
     print(json.dumps(_response_summary(result), indent=2))

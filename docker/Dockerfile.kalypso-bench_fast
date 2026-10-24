@@ -94,7 +94,33 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     /opt/venv-cpu/bin/python -c "import torch; from importlib.metadata import version; assert torch.__version__ == '2.9.1+cpu'; assert torch.version.cuda is None; assert version('vllm') == '0.13.0rc4+cpu'"; \
     /opt/venv-cpu/bin/python -m pip freeze > /opt/kalypso/cpu-packages.txt
 
-# Only the environment selector is baked in; application code stays mounted.
+# FEVER uses the same CPU/CUDA environments as the engines. Keep its runtime
+# dependencies and compiled search extensions in the image, not startup scripts.
+COPY requirements/kalypso-fever.txt /opt/kalypso/requirements/
+COPY docker/prepare-colbert-extensions.py /opt/kalypso/prepare-colbert-extensions.py
+
+# Include T4 through Hopper, with PTX for newer GPUs. An explicit list also
+# allows CUDA extensions to compile on builders without an NVIDIA GPU.
+ENV TORCH_CUDA_ARCH_LIST="7.5;8.0;8.6;8.9;9.0+PTX"
+
+RUN --mount=type=cache,target=/root/.cache/pip \
+    apt-get update && apt-get install -y --no-install-recommends \
+        cuda-nvcc-12-9 cuda-cudart-dev-12-9 \
+    && rm -rf /var/lib/apt/lists/* \
+    && /opt/venv/bin/python -m pip install -c /opt/kalypso/gpu-constraints.txt \
+        -r /opt/kalypso/requirements/kalypso-fever.txt \
+    && /opt/venv-cpu/bin/python -m pip install -c /opt/kalypso/cpu-constraints.txt \
+        -r /opt/kalypso/requirements/kalypso-fever.txt \
+    && /opt/venv/bin/python -m pip check \
+    && /opt/venv-cpu/bin/python -m pip check \
+    && MAX_JOBS=2 TORCH_EXTENSIONS_DIR=/opt/kalypso/colbert_extensions/cpu \
+        /opt/venv-cpu/bin/python /opt/kalypso/prepare-colbert-extensions.py cpu \
+    && MAX_JOBS=2 TORCH_EXTENSIONS_DIR=/opt/kalypso/colbert_extensions/cuda \
+        /opt/venv/bin/python /opt/kalypso/prepare-colbert-extensions.py cuda \
+    && /opt/venv/bin/python -m pip freeze > /opt/kalypso/gpu-packages.txt \
+    && /opt/venv-cpu/bin/python -m pip freeze > /opt/kalypso/cpu-packages.txt
+
+# Application code and benchmark assets stay mounted.
 COPY --chmod=755 docker/kalypso-bench-entrypoint.sh /usr/local/bin/kalypso-bench-entrypoint
 WORKDIR /workspace/vllm
 ENTRYPOINT ["kalypso-bench-entrypoint"]

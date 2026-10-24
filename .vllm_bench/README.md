@@ -114,7 +114,7 @@ only once. Worker replicas come from `base.yaml`.
 
 Both FEVER benchmarks sample claims from `data/full/fever.zip` using
 `script_args.dataset_percentage`. The cascade variant starts a separate model
-server with `start_cascade.py`, using `services.cascade.service_args` to override global engine options.
+server with `start_engine.py`, using `services.cascade.service_args` to override global engine options.
 The cascade model is explicitly `Qwen/Qwen2.5-0.5B-Instruct`, with
 `max_num_seqs: 1`; other services continue to inherit global settings.
 The adapter passes the helper model and internal service URL into the query;
@@ -124,7 +124,7 @@ no helper and uses ordinary semantic filtering. Both save `response.json`.
 Cascade filtering also requires `litellm`, included in `requirements/kalypso-bench.txt`;
 rebuild images that predate this dependency.
 
-`start_fever_icp.py` uses the existing ColBERT backend. Provide the following
+`start_icp.py` selects FAISS for `icp` and ColBERT for `fever_icp`. Provide the following
 service environment values in an environment config, using paths that exist
 inside the container or Modal snapshot:
 
@@ -193,8 +193,12 @@ servers: the adapter does not sample, upload, or inspect them locally. Without
 this option, adapters still prepare sampled local inputs; external services must
 share those local paths. Service URLs alone do not transfer datasets.
 
-You can run `up -d`, then use its printed URLs with `run_only` and dataset paths
-already available inside those containers. `run_scenarios` manages fresh services
+You can run `up -d`, then copy its printed `run_only` command. For local Docker
+services with a mounted project, the command includes
+`--service-project-dir /workspace/project`. This maps sampled inputs under the
+host project's `results/` directory into the same project mount inside containers.
+For other existing services, supply `--dataset-path` or a shared project mapping
+that matches their filesystem. `run_scenarios` manages fresh services
 for each trial using the shared startup/readiness and shutdown routines and the
 same single-trial executor. It replaces the previous `run` command.
 
@@ -218,8 +222,10 @@ the overlay; files supplied by the fork take precedence. The separate
 `docker/Dockerfile.kalypso` targets vLLM 0.29.0 and is not a matching native base
 for this historical fork's full source overlay.
 
-`start_leader.py`, `start_worker.py`, and `start_cascade.py` use the shared argument
-builder in `startup.py`, which invokes `tools/serve_cpu.sh` or `tools/serve_gpu.sh`.
+`start_engine.py` starts the leader, workers, and cascade model using the resolved
+service arguments and Kalypso worker routing. It delegates source overlays, GPU
+selection and validation, argument formatting, and startup metadata to
+`bench_util.start_engine()`, which invokes `tools/serve_cpu.sh` or `tools/serve_gpu.sh`.
 Both launchers use the caller's Python environment without activating `.venv`;
 benchmark startup supplies its own Python executable to preserve the image
 runtime. It checks CUDA availability and vLLM's selected platform before loading
@@ -229,8 +235,11 @@ settings when more cache is needed. Docker Desktop on macOS does not expose
 NVIDIA GPUs. The local CPU configs explicitly select `bfloat16` to preserve their
 previous CPU dtype while allowing per-service overrides.
 
-The `benchmark_*.py` adapters run existing clients on the host, prepare selected
-datasets in the trial directory, and save the complete response. `bench_util`
+The shared `benchmark.py` adapter selects the client using
+`enviroment.benchmark`, prepares selected datasets in the trial directory,
+and saves the complete response. Scripts read typed trial fields and `Service`
+attributes from `enviroment`; runtime operations remain in `bench_util`.
+The adapter declares dataset record paths and client input variables; `bench_util.prepare_dataset()` handles CSV and file sampling. `bench_util`
 translates dataset paths and service addresses into the correct provider paths.
 The vendored dataset archives are unchanged. Runtime state is in
 `.vllm_bench/state.json`; use `down` to stop an active environment.

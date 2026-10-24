@@ -10,8 +10,15 @@ from vllm_bench import bench_util, enviroment
 if __name__ == "__main__":
     service = enviroment.get_service()
     fever = service.group == "fever_icp"
+    icl_gpu = service.args.get("icl_gpu", False)
+    python = sys.executable
+    if not fever and icl_gpu:
+        if not bench_util.is_gpu_available():
+            raise ValueError("icl_gpu requires an allocated NVIDIA GPU")
+        if Path("/opt/venv/bin/python").is_file():
+            python = "/opt/venv/bin/python"
     command = [
-        sys.executable,
+        python,
         "vllm/kalypso/icp/vector_service.py",
         "--host",
         "0.0.0.0",
@@ -42,15 +49,19 @@ if __name__ == "__main__":
             ]
         )
     else:
-        environment["CUDA_VISIBLE_DEVICES"] = ""
+        environment["ICP_EMBEDDING_DEVICE"] = "cuda" if icl_gpu else "cpu"
+        if not icl_gpu:
+            environment["CUDA_VISIBLE_DEVICES"] = ""
     enviroment.output_dir.joinpath("startup.json").write_text(
         json.dumps(
             {
                 "command": command,
                 "backend": "colbert" if fever else "faiss",
                 "gpu_count": bench_util.get_gpu_count(),
+                "embedding_device": environment.get("ICP_EMBEDDING_DEVICE", "auto"),
+                "environment": bench_util.redact_environment(environment),
             },
             indent=2,
         )
     )
-    os.execve(sys.executable, command, environment)
+    os.execve(python, command, environment)

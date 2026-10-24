@@ -4,6 +4,7 @@ runs: 1
 startup_timeout: 1800
 benchmark_timeout: 3600
 sample_interval: 1
+base_image: viniciuscsreis/kalypso-bench:amd64
 global_args:
   max_model_len: 8192
   max_num_seqs: 2

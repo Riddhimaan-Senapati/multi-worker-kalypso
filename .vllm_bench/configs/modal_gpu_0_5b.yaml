@@ -1,5 +1,4 @@
 provider: modal
-base_image: viniciuscsreis/kalypso-bench:cuda
 modal:
   app: vllm-bench
   gpu: T4:1

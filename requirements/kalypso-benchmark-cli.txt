@@ -1,3 +1,0 @@
-# Local checkout of the standalone CLI. Install from this repository's root.
-# python -m pip install -r requirements/kalypso-benchmark-cli.txt
--e ../vllm_benchmark[modal]

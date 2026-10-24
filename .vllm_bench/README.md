@@ -223,7 +223,11 @@ the overlay; files supplied by the fork take precedence. The separate
 for this historical fork's full source overlay.
 
 `start_engine.py` starts the leader, workers, and cascade model using the resolved
-service arguments and Kalypso worker routing. It delegates source overlays, GPU
+service arguments and Kalypso worker routing. Since providers replace the image
+entrypoint, the script selects `/opt/venv` when a GPU is available or
+`/opt/venv-cpu` otherwise, and restarts itself with that environment's Python
+before preparing the engine. Images without that environment keep the caller's
+Python. It delegates source overlays, GPU
 selection and validation, argument formatting, and startup metadata to
 `bench_util.start_engine()`, which invokes `tools/serve_cpu.sh` or `tools/serve_gpu.sh`.
 Both launchers use the caller's Python environment without activating `.venv`;

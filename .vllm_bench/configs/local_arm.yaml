@@ -1,5 +1,5 @@
 provider: local
-base_image: viniciuscsreis/kalypso-bench:cpu_arm
+base_image: viniciuscsreis/kalypso-bench:arm
 global_args:
   model: Qwen/Qwen2.5-0.5B-Instruct
 benchmarks:

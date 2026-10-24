@@ -4,7 +4,8 @@ runs: 1
 startup_timeout: 1800
 benchmark_timeout: 3600
 sample_interval: 1
-base_image: viniciuscsreis/kalypso-bench:amd64
+# Pin the published image: Modal caches mutable registry tags across app runs.
+base_image: viniciuscsreis/kalypso-bench@sha256:5dea2538648f120889f4dfb93425c8c53331050e6f2eaf9a365b44462f9d3beb
 global_args:
   max_model_len: 8192
   max_num_seqs: 2

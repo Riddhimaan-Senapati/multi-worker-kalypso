@@ -14,62 +14,56 @@ The project uses exactly four config files:
 | File | Purpose |
 | --- | --- |
 | `configs/base.yaml` | Shared services, engine options, benchmark scripts, and shared scenario definitions |
-| `configs/local_cpu.yaml` | Local AMD64 CPU image and Qwen 0.5B model |
-| `configs/local_cpu_arm.yaml` | Local ARM64 CPU image and Qwen 0.5B model |
-| `configs/modal.yaml` | Modal resources, CUDA image, and Qwen 0.5B model |
+| `configs/local_arm.yaml` | Local ARM64 image and Qwen 0.5B model |
+| `configs/modal_0_5b.yaml` | Modal resources and Qwen 0.5B model |
+| `configs/modal_7b.yaml` | Modal resources and Qwen 7B model |
 
-Environment configs merge over `base.yaml`. The default is `local_cpu`; use
-`--config local_cpu_arm` on Apple Silicon or `--config modal` for Modal.
+Environment configs merge over `base.yaml`. Use `--config local_arm` on Apple
+Silicon or `--config modal_0_5b` / `--config modal_7b` for Modal.
 `base.yaml` holds shared definitions and is not a runnable environment by itself.
 Change `global_args.model` in an environment file to select another model.
 Benchmark selection does not require another config file.
 
 ## Build images
 
-```bash
-# Both CPU architectures (built sequentially):
-MAX_JOBS=2 tools/docker_benchmarks.sh build cpu_all
-# AMD64 CPU only:
-MAX_JOBS=2 tools/docker_benchmarks.sh build cpu
-# ARM64 CPU (Apple Silicon):
-MAX_JOBS=2 tools/docker_benchmarks.sh build cpu_arm
-# CUDA for Modal:
-tools/docker_benchmarks.sh build cuda
-```
+The shared CPU/CUDA image is built with
+`docker/Dockerfile.kalypso-bench_fast`. It installs separate CPU and CUDA vLLM
+wheels, BioDEX's FAISS service dependencies, and FEVER's ColBERT dependencies
+from `requirements/kalypso-fever.txt`. ColBERT search extensions are compiled
+for CPU and CUDA during the image build; startup does not install packages.
+The image includes the CUDA compiler needed for these extensions. The T4
+benchmark configs explicitly select `TRITON_ATTN` for the engine.
 
-CPU builds compile this fork through `docker/Dockerfile.cpu`, then add project
-assets and dependencies through `docker/Dockerfile.kalypso_bench_cpu`. They produce
-`kalypso-bench:cpu` and `kalypso-bench:cpu_arm`. `MAX_JOBS` limits compilation
-parallelism. The last CPU build is also tagged `kalypso-bench:latest` for the
-legacy `serve`/`bench` commands.
-
-The GPU build uses `docker/Dockerfile.kalypso-bench_gpu` directly. It installs
-CUDA PyTorch and the precompiled vLLM wheel for revision
-`55f1fc1b1b4044e5b5055c968cf6d956a865476f`, without compiling vLLM.
-It produces `viniciuscsreis/kalypso-bench:cuda` for Linux AMD64. `MAX_JOBS` does
-not affect this build. The image has CUDA runtime libraries, without `nvcc`.
-`modal.yaml` explicitly selects `attention_backend: TRITON_ATTN` for the T4:
-FlashAttention 2 does not support this GPU, and automatic selection would use
-FlashInfer, which may compile kernels through `nvcc` during warmup. Triton uses
-its own compiler toolchain. All coordinator scenarios use this same backend.
-
-Publish the image before running Modal:
+Build and publish the same Dockerfile once per architecture:
 
 ```bash
-docker push viniciuscsreis/kalypso-bench:cuda
+docker buildx build --platform linux/amd64 \
+  -f docker/Dockerfile.kalypso-bench_fast \
+  -t viniciuscsreis/kalypso-bench:amd64 --push .
+
+docker buildx build --platform linux/arm64 \
+  -f docker/Dockerfile.kalypso-bench_fast \
+  -t viniciuscsreis/kalypso-bench:arm --push .
 ```
 
-For reproducible runs, replace `base_image` in `modal.yaml` with the pushed
-`viniciuscsreis/kalypso-bench@sha256:...` digest. Modal caches registry images;
-changing a mutable tag does not guarantee a new image will be pulled.
+For reproducible runs, pin `base_image` to the published image digest. Modal
+caches registry images; changing a mutable tag may not refresh a cached layer.
+`configs/base.yaml` pins the current published AMD64 image. After publishing a
+new image, update that digest to select it; creating a fresh Modal app does not
+clear the registry image cache.
 
 Modal mounts its model-cache volume at `/mnt/vllm-bench-cache` and overrides
 `HF_HOME`, `VLLM_CACHE_ROOT`, and `XDG_CACHE_HOME` to use it. This mount path is
 separate from caches baked into the Docker image. The GPU Dockerfile explicitly
 sets `PIP_CACHE_DIR` so package downloads use the BuildKit pip cache mount.
 
-Project dependencies are in `requirements/kalypso-bench.txt`, including
-`requirements/kalypso-icp.txt` for BioDEX's FAISS service and HTTP clients.
+Each Modal `run_scenarios` invocation creates a fresh temporary app. The CLI
+collects service logs and stops the app when the run completes or is interrupted.
+Subsequent invocations create a new app; stopped apps may remain in Modal history.
+
+ICP dependencies are in `requirements/kalypso-icp.txt` for BioDEX's FAISS
+service and HTTP clients, and `requirements/kalypso-fever.txt` for ColBERT and
+the optional FEVER cascade.
 All services use the selected environment's image. ICP has no separate image;
 its embeddings run on CPU by default. In `modal_0_5b.yaml`, BioDEX sets
 `overwrite_global_args: {gpu_memory_utilization: 0.8, icl_gpu: true}` to reserve
@@ -80,8 +74,10 @@ arguments from the resolved service settings.
 Both engine and ICP `startup.json` files include the environment passed to their
 launch command, with common credential variables redacted. Engine shell launchers
 may apply additional defaults after this snapshot is saved.
-FEVER's ColBERT retrieval backend requires a separate setup and Wikipedia index;
-the vendored FEVER archive contains claims only.
+FEVER's ColBERT backend uses the bundled `data/full/fever_with_indexes.zip`.
+Startup extracts its retrieval assets and supplies the `FEVER_COLBERT_*` paths
+automatically. See [the FEVER notes](../data/fever_readme.md) for provenance,
+configuration, and the reduced-corpus benchmark limitations.
 
 ## Select benchmarks and scenarios
 
@@ -129,30 +125,21 @@ The adapter passes the helper model and internal service URL into the query;
 its reachability check uses the client-facing URL. The no-cascade variant starts
 no helper and uses ordinary semantic filtering. Both save `response.json`.
 
-Cascade filtering also requires `litellm`, included in `requirements/kalypso-bench.txt`;
+Cascade filtering also requires `litellm`, included in `requirements/kalypso-fever.txt`;
 rebuild images that predate this dependency.
 
-`start_icp.py` selects FAISS for `icp` and ColBERT for `fever_icp`. Provide the following
-service environment values in an environment config, using paths that exist
-inside the container or Modal snapshot:
+`start_icp.py` selects FAISS for `icp` and ColBERT for `fever_icp`.
+FEVER automatically extracts the minimal archive into writable temporary
+storage before loading its index. It sets the collection, wrapper, index root,
+index name, experiment, and root environment values and records them in
+`startup.json`. You can supply custom `FEVER_COLBERT_*` values through service
+`environment`; provide all four path variables to use external assets without
+unpacking the bundled archive.
 
-```yaml
-services:
-  fever_icp:
-    environment:
-      FEVER_COLBERT_WIKI_PATH: /workspace/vllm/path/to/lotus
-      FEVER_COLBERT_EXPERIMENT_ROOT: /workspace/vllm/path/to/colbert_indexes
-      FEVER_COLBERT_COLLECTION: /workspace/vllm/path/to/wikipedia.tsv
-      FEVER_COLBERT_ROOT: /workspace/vllm/path/to/ColBERT
-      FEVER_COLBERT_INDEX_NAME: fever_factool_wikipedia_colbert
-      FEVER_COLBERT_EXPERIMENT: wikipedia
-```
-
-The wiki path must supply `ColbertWiki.py`; install its ColBERT dependencies in
-the service image and supply the matching prepared Wikipedia index and collection.
-The startup script reports missing paths explicitly. The claims archive alone
-is insufficient to run retrieval, and the BioDEX FAISS service does not load a
-Wikipedia index.
+Both ICP backends default to CPU and `/opt/venv-cpu`. Set `icl_gpu: true` in
+service arguments (or benchmark global overrides) to select `/opt/venv` and CUDA.
+The shared image supplies both runtimes and precompiled ColBERT extensions.
+Rebuild and publish the image before using the new FEVER startup.
 
 ```bash
 vllm_bench run_scenarios --config local_cpu_arm \

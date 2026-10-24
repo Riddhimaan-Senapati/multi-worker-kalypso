@@ -11,18 +11,13 @@ PORT="${PORT:-8000}"
 
 usage() {
     cat <<'EOF'
-Build Kalypso CPU or CUDA images and run local CPU benchmarks in Docker.
+Build and run the Kalypso CPU benchmarks in Docker.
 
 Usage:
-  tools/docker_benchmarks.sh build [cpu|cpu_arm|cpu_all|cuda]
+  tools/docker_benchmarks.sh build
   tools/docker_benchmarks.sh serve [--cluster [N]]
   tools/docker_benchmarks.sh bench <dataset> [--full]
   tools/docker_benchmarks.sh stop
-
-CPU build targets:
-  cpu      Linux AMD64 image: kalypso-bench:cpu (default)
-  cpu_arm  Linux ARM64 image: kalypso-bench:cpu_arm
-  cpu_all  Build both CPU images sequentially
 
 Datasets: medec, contract-nli, biodex, fever
 --full runs the whole vendored dataset instead of the 10-record sample.
@@ -54,39 +49,15 @@ default_jobs() {
 }
 
 build() {
-    case "${1:-cpu}" in
-        cpu_all)
-            build cpu
-            build cpu_arm
-            return
-            ;;
-        cpu|cpu_arm)
-            local jobs="${MAX_JOBS:-$(default_jobs)}"
-            local platform="linux/amd64"
-            if [ "${1:-cpu}" = cpu_arm ]; then platform="linux/arm64"; fi
-            BASE_IMAGE="kalypso-bench:base-${1:-cpu}"
-            IMAGE="kalypso-bench:${1:-cpu}"
-            echo "Building the CPU base for ${platform} with max_jobs=${jobs}."
-            docker build --platform "${platform}" -f docker/Dockerfile.cpu --target vllm-openai \
-                --build-arg max_jobs="${jobs}" -t "${BASE_IMAGE}" .
-            ;;
-        cuda)
-            echo "Building the CUDA benchmark image from the precompiled vLLM wheel."
-            docker build --platform linux/amd64 -f docker/Dockerfile.kalypso-bench_gpu \
-                -t viniciuscsreis/kalypso-bench:cuda .
-            echo "Built viniciuscsreis/kalypso-bench:cuda."
-            return
-            ;;
-        *)
-            echo "Usage: $0 build [cpu|cpu_arm|cpu_all|cuda]" >&2
-            exit 2
-            ;;
-    esac
+    local jobs="${MAX_JOBS:-$(default_jobs)}"
+    echo "Building the base CPU vLLM image as ${BASE_IMAGE} with max_jobs=${jobs}."
+    echo "The first build compiles the CPU wheel; later builds reuse caches."
+    # Upstream defaults to 32 parallel jobs, which exhausts small Docker
+    # Desktop VMs and gets compilers OOM-killed mid build.
+    docker build -f docker/Dockerfile.cpu --target vllm-openai \
+        --build-arg max_jobs="${jobs}" -t "${BASE_IMAGE}" .
     echo "Building the benchmark image ${IMAGE} on top of ${BASE_IMAGE}."
-    docker build --platform "${platform}" -f docker/Dockerfile.kalypso_bench_cpu \
-        --build-arg BASE_IMAGE="${BASE_IMAGE}" -t "${IMAGE}" .
-    # Keep the legacy serve/bench commands pointed at the last CPU build.
-    docker tag "${IMAGE}" kalypso-bench:latest
+    docker build -f docker/Dockerfile.kalypso-bench -t "${IMAGE}" .
     echo "Built ${IMAGE}."
 }
 
@@ -197,7 +168,7 @@ stop() {
 }
 
 case "${1:-}" in
-    build) shift; build "$@" ;;
+    build) build ;;
     serve) shift || true; serve "$@" ;;
     bench) shift || true; bench "$@" ;;
     stop)  stop ;;

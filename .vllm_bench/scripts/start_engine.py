@@ -23,11 +23,21 @@ def start_engine():
             os.execve(str(python), [str(python), *sys.argv], os.environ)
 
     service = enviroment.get_service()
-    options = service.args
-    options.update(host="0.0.0.0", port=service.port)
-    options.setdefault("enforce_eager", True)
-    options.setdefault("enable_prefix_caching", True)
-    options.setdefault("disable_uvicorn_access_log", True)
+    args = service.args
+    options = {
+        "model": args["model"],
+        "dtype": args.get("dtype"),
+        "max_model_len": args.get("max_model_len"),
+        "max_num_seqs": args.get("max_num_seqs"),
+        "max_num_batched_tokens": args.get("max_num_batched_tokens"),
+        "gpu_memory_utilization": args.get("gpu_memory_utilization"),
+        "attention_backend": args.get("attention_backend"),
+        "enforce_eager": args.get("enforce_eager", True),
+        "enable_prefix_caching": args.get("enable_prefix_caching", True),
+        "disable_uvicorn_access_log": args.get("disable_uvicorn_access_log", True),
+        "host": "0.0.0.0",
+        "port": service.port,
+    }
     launcher = "serve_gpu.sh" if gpu_available else "serve_cpu.sh"
     command = ["bash", str(enviroment.project_dir / "tools" / launcher)]
     workers = [worker.url for worker in enviroment.workers]

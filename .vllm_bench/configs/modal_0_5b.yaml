@@ -21,5 +21,8 @@ benchmarks:
     script_args:
       dataset_percentage: 1
   biodex:
+    overwrite_global_args:
+      gpu_memory_utilization: 0.8
+      icl_gpu: true
     script_args:
-      dataset_percentage: 1
+      dataset_percentage: 0.2

@@ -71,7 +71,15 @@ sets `PIP_CACHE_DIR` so package downloads use the BuildKit pip cache mount.
 Project dependencies are in `requirements/kalypso-bench.txt`, including
 `requirements/kalypso-icp.txt` for BioDEX's FAISS service and HTTP clients.
 All services use the selected environment's image. ICP has no separate image;
-its startup script hides CUDA devices so embeddings run on CPU.
+its embeddings run on CPU by default. In `modal_0_5b.yaml`, BioDEX sets
+`overwrite_global_args: {gpu_memory_utilization: 0.8, icl_gpu: true}` to reserve
+room for CUDA embeddings alongside the leader. FAISS search stays on CPU.
+`start_icp.py` records the embedding device in `startup.json`; `icl_gpu` is an
+ICP setting. The engine startup script explicitly selects its supported vLLM
+arguments from the resolved service settings.
+Both engine and ICP `startup.json` files include the environment passed to their
+launch command, with common credential variables redacted. Engine shell launchers
+may apply additional defaults after this snapshot is saved.
 FEVER's ColBERT retrieval backend requires a separate setup and Wikipedia index;
 the vendored FEVER archive contains claims only.
 

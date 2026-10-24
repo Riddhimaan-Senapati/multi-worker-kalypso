@@ -1,5 +1,0 @@
-provider: local
-base_image: viniciuscsreis/kalypso-bench:cpu_amd64
-global_args:
-  model: Qwen/Qwen2.5-0.5B-Instruct
-  dtype: bfloat16

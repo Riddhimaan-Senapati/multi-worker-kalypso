@@ -1,16 +1,34 @@
 """Configure Kalypso engines; the CLI utility handles the runtime setup."""
 
+import os
+import sys
+from pathlib import Path
+
 from vllm_bench import bench_util, enviroment
 
 
 def start_engine():
+    gpu_available = bench_util.is_gpu_available()
+    virtual_env = Path("/opt/venv" if gpu_available else "/opt/venv-cpu")
+    python = virtual_env / "bin" / "python"
+    # Providers replace the image entrypoint. Select its runtime before the
+    # utility locates wheel libraries and passes sys.executable to the launcher.
+    if python.is_file():
+        os.environ.update(
+            VIRTUAL_ENV=str(virtual_env),
+            VLLM_TARGET_DEVICE="cuda" if gpu_available else "cpu",
+            PATH=f"{virtual_env / 'bin'}:{os.environ['PATH']}",
+        )
+        if sys.executable != str(python):
+            os.execve(str(python), [str(python), *sys.argv], os.environ)
+
     service = enviroment.get_service()
     options = service.args
     options.update(host="0.0.0.0", port=service.port)
     options.setdefault("enforce_eager", True)
     options.setdefault("enable_prefix_caching", True)
     options.setdefault("disable_uvicorn_access_log", True)
-    launcher = "serve_gpu.sh" if bench_util.is_gpu_available() else "serve_cpu.sh"
+    launcher = "serve_gpu.sh" if gpu_available else "serve_cpu.sh"
     command = ["bash", str(enviroment.project_dir / "tools" / launcher)]
     workers = [worker.url for worker in enviroment.workers]
     if service.role == "leader" and workers:

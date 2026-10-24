@@ -1,0 +1,52 @@
+# syntax=docker/dockerfile:1
+# Build from the repository root:
+# docker build --platform linux/arm64 -f docker/dockerfile.v13_0 -t kalypso:vllm-0.13.0-arm64 .
+FROM vllm/vllm-openai:v0.13.0@sha256:d623253f2ba246378421c9642e20885e65257f38418ff26d48c81aea1702521b
+
+ARG TARGETARCH
+RUN test "$TARGETARCH" = arm64
+
+COPY vllm /opt/kalypso-source/vllm
+
+# Keep the release image's native libraries and wheel-provided Python files.
+# The fork is based on 0.13.0rc4; compatibility with 0.13.0 is experimental.
+RUN python3 - <<'PY'
+import compileall
+import importlib.util
+import shutil
+from importlib.metadata import version
+from pathlib import Path
+
+assert version("vllm").split("+")[0] == "0.13.0", version("vllm")
+target = Path(next(iter(importlib.util.find_spec("vllm").submodule_search_locations)))
+shutil.copytree(
+    "/opt/kalypso-source/vllm",
+    target,
+    dirs_exist_ok=True,
+    ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.so", "_version.py"),
+)
+assert compileall.compile_dir(str(target), quiet=1)
+Path("/data").mkdir(exist_ok=True)
+Path("/cache").mkdir(exist_ok=True)
+shutil.rmtree("/opt/kalypso-source")
+PY
+
+# Build without a GPU; CLI argument registration requires a detected device.
+RUN python3 - <<'PY'
+from vllm.entrypoints.openai.api_server import router
+from vllm.v1.engine.core import EngineCore
+
+assert "/v1/semantic/query" in {route.path for route in router.routes}
+assert callable(EngineCore.unpin_requests)
+assert callable(EngineCore.get_scheduler_state)
+print("Kalypso semantic routes and engine imports: OK")
+PY
+
+ENV HF_HOME=/cache/huggingface
+ENV XDG_CACHE_HOME=/cache
+ENV VLLM_CACHE_ROOT=/cache/vllm
+
+LABEL org.opencontainers.image.title="Kalypso"
+LABEL ai.kalypso.vllm.version="0.13.0"
+
+ENTRYPOINT ["python3", "-m", "vllm.entrypoints.cli.main", "serve"]

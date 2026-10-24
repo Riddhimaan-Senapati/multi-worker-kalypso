@@ -1,5 +1,21 @@
 provider: local
-base_image: kalypso-bench:cpu_arm
+base_image: viniciuscsreis/kalypso-bench:cpu_arm
 global_args:
   model: Qwen/Qwen2.5-0.5B-Instruct
-  dtype: bfloat16
+benchmarks:
+  medec:
+    script_args:
+      dataset_percentage: 0.01
+  biodex:
+    script_args:
+      dataset_percentage: 0.01
+  contract_nli:
+    script_args:
+      dataset_percentage: 0.01
+  fever_with_cascade_model:
+    script_args:
+      dataset_percentage: 0.01
+  fever_no_cascade_model:
+    script_args:
+      dataset_percentage: 0.01
+runs: 3

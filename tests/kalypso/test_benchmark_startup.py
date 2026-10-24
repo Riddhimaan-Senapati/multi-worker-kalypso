@@ -1,6 +1,5 @@
 """The container must use its Linux libraries even with a macOS project mounted."""
 
-import runpy
 import subprocess
 import sys
 import tempfile
@@ -9,11 +8,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from vllm_bench import bench_util
+
 
 class BenchmarkStartupTests(unittest.TestCase):
     def test_overlay_precedes_mounted_project_and_excludes_host_native_libraries(self):
-        root = Path(__file__).resolve().parents[2]
-        startup = runpy.run_path(str(root / ".vllm_bench/scripts/startup.py"))
         with tempfile.TemporaryDirectory() as directory:
             temporary = Path(directory)
             project = temporary / "project"
@@ -48,7 +47,7 @@ class BenchmarkStartupTests(unittest.TestCase):
                 ),
                 patch("tempfile.mkdtemp", return_value=str(temporary / "overlay")),
             ):
-                environment = startup["source_environment"]()
+                environment = bench_util.source_environment("vllm")
             result = subprocess.run(
                 [
                     sys.executable,

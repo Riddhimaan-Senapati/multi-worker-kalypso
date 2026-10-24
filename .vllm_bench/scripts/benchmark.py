@@ -4,10 +4,8 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from urllib.parse import urlsplit
 
-from datasets import prepare_dataset
-from vllm_bench import bench_util
+from vllm_bench import bench_util, enviroment
 
 CLIENTS = {
     "fever": "client_fever_factool_map_search_filter_op.py",
@@ -16,62 +14,87 @@ CLIENTS = {
     "contract_nli": "client_contract_nli_filter_join_map.py",
 }
 
+DATASETS = {
+    "medec": (
+        "medec/MEDEC-TrainingSet-1000.csv",
+        {"MEDEC_CSV": "MEDEC-TrainingSet-1000.csv"},
+    ),
+    "fever": (
+        "fever/fever_claims_sample_1000_data.csv",
+        {"FEVER_CLAIMS_CSV": "fever_claims_sample_1000_data.csv"},
+    ),
+    "biodex": (
+        "biodex/articles_500/*.txt",
+        {"BIODEX_ARTICLE_DIR": "articles_500", "BIODEX_REACTION_DIR": "reactions"},
+    ),
+    "contract_nli": (
+        "contract-nli/contracts/*.txt",
+        {
+            "CONTRACT_NLI_CONTRACT_DIR": "contracts",
+            "CONTRACT_NLI_HYPOTHESIS_DIR": "hypotheses",
+        },
+    ),
+}
+
 
 def run(name):
-    dataset_path = bench_util.get_benchmark_arg("dataset_path")
+    records, inputs = DATASETS[name]
+    dataset_path = enviroment.get_arg("dataset_path")
     if dataset_path:
         # This path already belongs to the servers; do not sample or upload it.
         dataset = Path(dataset_path)
         remote = str
     else:
-        dataset = prepare_dataset("contract-nli" if name == "contract_nli" else name)
+        folder = name.replace("_", "-")
+        dataset = (
+            bench_util.prepare_dataset(
+                enviroment.project_dir / "data/full" / f"{folder}.zip",
+                records,
+                enviroment.get_arg("dataset_percentage", 1.0),
+            )
+            / folder
+        )
         remote = bench_util.get_service_path
     environment = {
         **os.environ,
-        "KALYPSO_RESULT_PATH": str(bench_util.get_output_dir() / "response.json"),
+        "KALYPSO_RESULT_PATH": str(enviroment.output_dir / "response.json"),
+        **{
+            variable: remote(
+                dataset if dataset_path and records.endswith(".csv") else dataset / path
+            )
+            for variable, path in inputs.items()
+        },
     }
-    if name == "medec":
-        environment["MEDEC_CSV"] = remote(
-            dataset if dataset_path else dataset / "MEDEC-TrainingSet-1000.csv"
+    if name in {"biodex", "fever"}:
+        icp = enviroment.get_service(
+            "fever_icp" if name == "fever" else "icp", internal=True
         )
-    elif name == "biodex":
-        environment["BIODEX_ARTICLE_DIR"] = remote(dataset / "articles_500")
-        environment["BIODEX_REACTION_DIR"] = remote(dataset / "reactions")
-        icp = urlsplit(bench_util.get_service_url("icp", internal=True))
-        environment.update(
-            BIODEX_ICP_ADDRESS=bench_util.get_service_url("icp", internal=True),
-            BIODEX_ICP_PORT=str(icp.port or (443 if icp.scheme == "https" else 80)),
-        )
-    elif name == "fever":
-        environment["FEVER_CLAIMS_CSV"] = remote(
-            dataset if dataset_path else dataset / "fever_claims_sample_1000_data.csv"
-        )
-        icp = urlsplit(bench_util.get_service_url("fever_icp", internal=True))
-        cascade = bench_util.get_benchmark_arg("cascade", False)
-        environment.update(
-            FEVER_ICP_ADDRESS=bench_util.get_service_url("fever_icp", internal=True),
-            FEVER_ICP_PORT=str(icp.port or (443 if icp.scheme == "https" else 80)),
-            FEVER_USE_CASCADE="1" if cascade else "0",
-        )
+        environment[name.upper() + "_ICP_ADDRESS"] = icp.url
+        environment[name.upper() + "_ICP_PORT"] = str(icp.port)
+    if name == "fever":
+        cascade = enviroment.get_arg("cascade", False)
+        environment["FEVER_USE_CASCADE"] = "1" if cascade else "0"
         if cascade:
             environment.update(
-                FEVER_CASCADE_MODEL=bench_util.get_service_args("cascade")["model"],
+                FEVER_CASCADE_MODEL=enviroment.get_service("cascade").args["model"],
                 FEVER_CASCADE_API_BASE=(
-                    bench_util.get_service_url("cascade", internal=True) + "/v1"
+                    enviroment.get_service("cascade", internal=True).url + "/v1"
                 ),
                 FEVER_CASCADE_CHECK_API_BASE=(
-                    bench_util.get_service_url("cascade") + "/v1"
+                    enviroment.get_service("cascade").url + "/v1"
                 ),
             )
-    else:
-        environment["CONTRACT_NLI_CONTRACT_DIR"] = remote(dataset / "contracts")
-        environment["CONTRACT_NLI_HYPOTHESIS_DIR"] = remote(dataset / "hypotheses")
     command = [
         sys.executable,
-        str(bench_util.get_project_dir() / "vllm/kalypso/benchmark" / CLIENTS[name]),
+        str(enviroment.project_dir / "vllm/kalypso/benchmark" / CLIENTS[name]),
         "--model-name",
-        bench_util.get_service_args("leader")["model"],
+        enviroment.leader.args["model"],
         "--endpoint",
-        bench_util.get_leader_url() + "/v1/semantic/query",
+        enviroment.leader.url + "/v1/semantic/query",
     ]
     subprocess.run(command, env=environment, check=True)
+
+
+if __name__ == "__main__":
+    name = enviroment.benchmark
+    run("fever" if name.startswith("fever_") else name)

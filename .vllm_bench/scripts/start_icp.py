@@ -1,10 +1,11 @@
 """Start BioDEX's FAISS service or FEVER's ColBERT service."""
 
+import json
 import os
 import sys
 from pathlib import Path
 
-from vllm_bench import enviroment
+from vllm_bench import bench_util, enviroment
 
 if __name__ == "__main__":
     service = enviroment.get_service()
@@ -42,4 +43,14 @@ if __name__ == "__main__":
         )
     else:
         environment["CUDA_VISIBLE_DEVICES"] = ""
+    enviroment.output_dir.joinpath("startup.json").write_text(
+        json.dumps(
+            {
+                "command": command,
+                "backend": "colbert" if fever else "faiss",
+                "gpu_count": bench_util.get_gpu_count(),
+            },
+            indent=2,
+        )
+    )
     os.execve(sys.executable, command, environment)

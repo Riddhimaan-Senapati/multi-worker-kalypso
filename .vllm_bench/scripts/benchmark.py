@@ -38,6 +38,7 @@ DATASETS = {
 
 
 def run(name):
+    print(f"Preparing {name} benchmark inputs...", flush=True)
     records, inputs = DATASETS[name]
     dataset_path = enviroment.get_arg("dataset_path")
     if dataset_path:
@@ -55,6 +56,7 @@ def run(name):
             / folder
         )
         remote = bench_util.get_service_path
+    print("Resolving input paths and uploading inputs for remote services...", flush=True)
     environment = {
         **os.environ,
         "KALYPSO_RESULT_PATH": str(enviroment.output_dir / "response.json"),
@@ -92,6 +94,7 @@ def run(name):
         "--endpoint",
         enviroment.leader.url + "/v1/semantic/query",
     ]
+    print(f"Starting {name} client: {command}", flush=True)
     subprocess.run(command, env=environment, check=True)
 
 

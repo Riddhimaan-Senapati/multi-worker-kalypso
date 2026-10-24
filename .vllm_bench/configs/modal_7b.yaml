@@ -1,6 +1,5 @@
 # Build and publish the CUDA image before using Modal; pin its digest for repeatable runs.
 provider: modal
-base_image: viniciuscsreis/kalypso-bench:cuda
 modal:
   app: vllm-bench
   gpu: T4:1
@@ -9,9 +8,15 @@ modal:
   timeout: 14400
   cache_volume: vllm-bench-model-cache
 global_args:
-  model: Qwen/Qwen2.5-0.5B-Instruct
+  model: Qwen/Qwen2.5-7B-Instruct-AWQ
   # The T4 runtime image has no nvcc for FlashInfer kernel compilation.
   attention_backend: TRITON_ATTN
+  max_model_len: 8192
+  max_num_seqs: 8
+  max_num_batched_tokens: 1024
+  gpu_memory_utilization: 0.9
+  dtype: float16
+
 
 benchmarks:
   medec:

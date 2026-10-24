@@ -2,7 +2,7 @@ provider: modal
 modal:
   app: vllm-bench
   gpu: T4:1
-  cpu: 8
+  cpu: 1
   memory: 16384
   timeout: 14400
   cache_volume: vllm-bench-model-cache
@@ -10,8 +10,16 @@ global_args:
   model: Qwen/Qwen2.5-0.5B-Instruct
   # The T4 runtime image has no nvcc for FlashInfer kernel compilation.
   attention_backend: TRITON_ATTN
+  max_model_len: 8192
+  max_num_seqs: 2
+  max_num_batched_tokens: 512
+  gpu_memory_utilization: 0.9
+  dtype: float16
 
 benchmarks:
   medec:
+    script_args:
+      dataset_percentage: 1
+  biodex:
     script_args:
       dataset_percentage: 1

@@ -1,0 +1,95 @@
+name: compare_coordinators
+image_workdir: /workspace/vllm
+runs: 1
+startup_timeout: 1800
+benchmark_timeout: 3600
+sample_interval: 1
+# Pin the published image: Modal caches mutable registry tags across app runs.
+base_image: viniciuscsreis/kalypso-bench@sha256:5dea2538648f120889f4dfb93425c8c53331050e6f2eaf9a365b44462f9d3beb
+global_args:
+  max_model_len: 8192
+  max_num_seqs: 2
+  max_num_batched_tokens: 512
+  gpu_memory_utilization: 0.45
+  dtype: float16
+
+# ---- Services
+services:
+  worker:
+    role: worker
+    replicas: 1
+    startup_script: .vllm_bench/scripts/start_engine.py
+    health_port: 8000
+    metrics_path: /metrics
+  leader:
+    role: leader
+    startup_script: .vllm_bench/scripts/start_engine.py
+    health_port: 8000
+    metrics_path: /metrics
+  icp:
+    role: icp
+    startup_script: .vllm_bench/scripts/start_icp.py
+    health_port: 8000
+  cascade:
+    role: cascade
+    startup_script: .vllm_bench/scripts/start_engine.py
+    health_port: 8000
+    metrics_path: /metrics
+  fever_icp:
+    role: icp
+    startup_script: .vllm_bench/scripts/start_icp.py
+    health_port: 8000
+# ---- Services
+
+# -- scenarios
+scenarios:
+  baseline:
+    args:
+      coordinator: single_worker
+    services: [leader]
+  round_robin:
+    args:
+      coordinator: round_robin
+    services: [leader, worker]
+  affinity_hash:
+    args:
+      coordinator: affinity_hash
+    services: [leader, worker]
+  cost_aware:
+    args:
+      coordinator: cost_aware
+    services: [leader, worker]
+# -- scenarios
+
+
+benchmarks:
+  medec:
+    script: .vllm_bench/scripts/benchmark.py
+    script_args:
+      dataset_percentage: 0.01
+    scenarios: [baseline, round_robin, affinity_hash, cost_aware]
+  biodex:
+    script: .vllm_bench/scripts/benchmark.py
+    script_args:
+      dataset_percentage: 0.01
+    scenarios: [baseline, round_robin, affinity_hash, cost_aware]
+    services: [icp]
+  contract_nli:
+    script: .vllm_bench/scripts/benchmark.py
+    script_args:
+      dataset_percentage: 0.01
+    scenarios: [baseline, round_robin, affinity_hash, cost_aware]
+  fever_with_cascade_model:
+    script: .vllm_bench/scripts/benchmark.py
+    script_args:
+      dataset_percentage: 0.01
+      cascade: true
+    services: [fever_icp, cascade]
+    scenarios: [baseline, round_robin, affinity_hash, cost_aware]
+  fever_no_cascade_model:
+    script: .vllm_bench/scripts/benchmark.py
+    script_args:
+      dataset_percentage: 0.01
+      cascade: false
+    services: [fever_icp]
+    scenarios: [baseline, round_robin, affinity_hash, cost_aware]

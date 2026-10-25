@@ -35,4 +35,7 @@ benchmarks:
     script_args:
       dataset_percentage: 0.05
       cascade: false
-    services: [fever_icp]
+  fever_with_cascade_model:
+    script_args:
+      dataset_percentage: 0.05
+      cascade: true

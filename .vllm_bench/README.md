@@ -24,6 +24,33 @@ Silicon or `--config modal_0_5b` / `--config modal_7b` for Modal.
 Change `global_args.model` in an environment file to select another model.
 Benchmark selection does not require another config file.
 
+### Full FEVER corpus
+
+`configs/modal_full_fever.yaml` runs all 1,000 claims against the full
+5.4M-document index instead of the bundled 7,298-page archive. It mounts the
+`kalypso-fever` Modal Volume at `/fever`, puts ColBERT on GPU 1, the worker on
+GPU 0, and the leader on the last of three L40S GPUs.
+
+Build the index once into that volume:
+
+```bash
+modal run modal_fever/fever_benchmark.py --action build
+```
+
+Then run the full no-cascade benchmark:
+
+```bash
+vllm_bench run_scenarios --config modal_full_fever \
+  --benchmark fever_no_cascade_model --scenario baseline
+```
+
+This config needs a `vllm_benchmark` checkout with `modal.volumes` support.
+Apply `docs/patches/vllm-benchmark-extra-volumes.patch` to the CLI checkout and
+install it editable. The published 0.1.1 package rejects the `volumes` field.
+
+The reduced `modal_0_5b` and `modal_7b` configs stay the fast path. This full
+config covers paper-scale retrieval and does not include the cascade model yet.
+
 ## Build images
 
 The shared CPU/CUDA image is built with

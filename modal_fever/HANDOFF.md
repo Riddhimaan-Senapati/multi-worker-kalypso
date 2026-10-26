@@ -1,13 +1,14 @@
 # Handoff: FEVER on Modal, full index, and the vllm-bench CLI
 
-Snapshot: 2026-10-26 14:40 EDT (18:40 UTC).
+Snapshot: 2026-10-26 14:55 EDT (18:55 UTC).
 
 Repo: `/Users/ridd/Projects/multi-worker-kalypso`
 Branch: `feat/fever-modal-upload`, pushed to origin.
 CLI: vendored at `vllm_benchmark/` in this repo.
 
 No RunPod resources exist. Modal is authenticated as `rsenapati`. The full
-baseline is running on one L40S; see State right now.
+baseline attempt stopped when its local CLI client disconnected; see State
+right now.
 
 State is changing while the build runs. Check the live app and volume before
 trusting the ETA below.
@@ -27,15 +28,18 @@ FEVER repeat.
 - Full index build completed at 18:11:50 UTC. `run.json` and `completion.json`
   say `completed`. The index has `metadata.json` and the 1.29 GB `ivf.pid.pt`.
 - The build app stopped because it finished. No build app is running.
-- The full baseline is running as `run009`, app
-  `ap-jXnGMWZhcPo9e4Zaz5dxSe`, on one L40S.
+- `run009` started on one L40S, app `ap-jXnGMWZhcPo9e4Zaz5dxSe`. The ICP
+  finished loading at 18:53 UTC, then the local CLI client disconnected and the
+  CLI stopped the app. No benchmark trial ran. This was not an OOM.
 - High-end multi-GPU sandboxes (`L40S:3`, `L40S:2`, `A100-80GB:2`,
   `A100-40GB:2`) stayed at zero tasks. The single-GPU config is the fallback.
 - In the fallback, the 7B leader uses `gpu_memory_utilization: 0.5` and
-  ColBERT shares GPU 0. The full index was still loading at snapshot time.
+  ColBERT shares GPU 0. The full index loaded successfully on that GPU.
 - Results: `results/modal-compare_coordinators/run009/`. It started before the
   config was renamed, so it does not live under `modal-full_fever_single`.
-- No app other than the baseline is running.
+  Its `NOTES.md` records the disconnect.
+- No app is running. A long CLI run must be launched from a user terminal;
+  the agent session kills the local CLI client when the conversation turns over.
 
 Volume `kalypso-fever` is mounted at `/fever`:
 
@@ -350,16 +354,20 @@ Not verified:
 
 ## Next steps
 
-1. Check the running baseline:
+1. Run the full baseline from a user terminal, not from the agent session:
    ```bash
-   tail -40 /private/var/folders/5p/lfrs00fd0w94kttwx47pd57h0000gn/T/opencode/full-baseline-single2.log
-   modal app list
+   cd /Users/ridd/Projects/multi-worker-kalypso
+   python -m pip install -e 'vllm_benchmark[modal]'
+   vllm_bench run_scenarios --config modal_full_fever_single \
+     --benchmark fever_no_cascade_model --scenario baseline
    ```
-2. When it finishes, read `results/modal-compare_coordinators/run009/reports/`.
-   The trial files are under `data/fever_no_cascade_model/baseline/run_1/`.
-3. If the single-GPU run OOMs, lower the leader memory in
-   `modal_full_fever_single.yaml` and rerun, or wait for multi-GPU capacity and
-   use `modal_full_fever_baseline`.
+   The CLI writes to `results/modal-full_fever_single/run001/` and keeps running
+   while the terminal stays open. The full index takes about 14 minutes to load,
+   then the 1,000 claims run.
+2. Read the reports in `results/modal-full_fever_single/run001/reports/`.
+3. For the separate-GPU layout, retry `modal_full_fever_baseline` when Modal
+   capacity frees. The single-GPU run is the guaranteed fallback and its timings
+   are not comparable to the separate-GPU layout.
 4. Run the four coordinators on the full no-cascade benchmark with
    `modal_full_fever` when three GPUs schedule.
 5. If the paper needs the cascade, add a fourth GPU and per-service GPU pinning.

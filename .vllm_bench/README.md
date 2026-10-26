@@ -26,38 +26,47 @@ Benchmark selection does not require another config file.
 
 ### Full FEVER corpus
 
-Three configs use the full 5.4M-document index from the `kalypso-fever` volume:
+Six configs cover the layout by GPU matrix on the full 5.4M-document index from
+the `kalypso-fever` volume. A layout is the number of GPUs the scenario gets,
+not the number of services.
 
-| Config | Layout | Use |
+| Layout | A100-40GB | L40S |
 | --- | --- | --- |
-| `modal_full_fever` | L40S:3, ColBERT on GPU 1, worker GPU 0, leader last | Cluster comparison |
-| `modal_full_fever_baseline` | A100-40GB:2, leader and ColBERT | Baseline with separate GPUs |
-| `modal_full_fever_single` | L40S:1, leader and ColBERT share GPU 0 | Capacity fallback, slower |
+| 1 GPU, leader and ColBERT share GPU 0 | `modal_full_fever_single_a100` | `modal_full_fever_single` |
+| 2 GPU, leader on GPU 1, ColBERT on GPU 0 | `modal_full_fever_baseline` | `modal_full_fever_baseline_l40s` |
+| 3 GPU, worker GPU 0, ColBERT GPU 1, leader GPU 2 | `modal_full_fever` | `modal_full_fever_l40s` |
 
-All run 1,000 claims with Qwen2.5-7B and no cascade. Build the index once into
-that volume:
+The 3-GPU configs run the four-coordinator comparison. The 1-GPU and 2-GPU
+configs run the baseline only, because a worker needs a third GPU once ColBERT
+has one of its own. Every config runs 1,000 claims with Qwen2.5-7B, no cascade,
+`max_model_len: 8192`, `max_num_seqs: 8`, and `max_num_batched_tokens: 1024`.
+Only `gpu_memory_utilization` differs: 0.9 when the leader has its own GPU, 0.5
+when it shares one with ColBERT.
+
+Build the index once into that volume:
 
 ```bash
 modal run modal_fever/fever_benchmark.py --action build
 ```
 
-Then run the full no-cascade baseline:
+Then run one cell:
 
 ```bash
 vllm_bench run_scenarios --config modal_full_fever_baseline \
   --benchmark fever_no_cascade_model --scenario baseline
 ```
 
-Use `modal_full_fever` for the four-coordinator cluster comparison. Use
-`modal_full_fever_single` when high-end multi-GPU sandboxes stay queued at zero
-tasks. That config shares one GPU and lowers the leader's memory and batch
-limits, so its timings are not comparable to the separate-GPU layouts.
+Or the four coordinators on a 3-GPU cell:
 
-The configs set their own `name`, so future results land under
-`results/modal-full_fever/`, `results/modal-full_fever_baseline/`, or
-`results/modal-full_fever_single/`. The fallback run that started before the
-rename is at `results/modal-compare_coordinators/run009`; its `NOTES.md` records
-the layout.
+```bash
+vllm_bench run_scenarios --config modal_full_fever_l40s \
+  --benchmark fever_no_cascade_model \
+  --scenario baseline round_robin affinity_hash cost_aware
+```
+
+Each config sets its own `name`, so results land under
+`results/modal-<name>/runNNN/`. The run that started before the rename is at
+`results/modal-compare_coordinators/run009`; its `NOTES.md` records the layout.
 
 The CLI is vendored at `vllm_benchmark/` and includes `modal.volumes`. Install
 it editable from the repository root. The published 0.1.1 package rejects the

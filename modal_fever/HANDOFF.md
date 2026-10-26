@@ -51,25 +51,39 @@ FEVER repeat.
   `results/modal-full_fever/run002/reports/`. App `ap-IOCRelHlha7HZZ33rrLcB2`,
   run under LaunchAgent `com.kalypso.coordinators`. `run001` under the same
   config is the abandoned attempt described under Known issues.
+- The remaining matrix cells completed between 17:45 and 18:22 UTC under
+  LaunchAgent `com.kalypso.gpu-gamut`, script `results/run_gpu_gamut.sh`. Those
+  runs are `modal-full_fever_single_a100/run001` (A100-40GB:1),
+  `modal-full_fever_baseline_l40s/run001` (L40S:2),
+  `modal-full_fever_single/run003` (L40S:1 at `max_num_seqs: 8`), and
+  `modal-full_fever_l40s/run001` (L40S:3, four coordinators).
 - No app is running now. LaunchAgents are independent of the agent session. A
   plain `screen` or `nohup` CLI client is killed when the conversation turns
   over.
 
 ### Coordinator comparison, full corpus
 
-`modal_full_fever`, `A100-40GB:3`, 1,000 claims, one repeat each. The baseline
-scenario runs the leader alone; the other three add the worker.
+1,000 claims, one repeat each, on both 3-GPU cells. The baseline scenario runs
+the leader alone; the other three add the worker.
 
-| Scenario | Latency | vs baseline | Rows | Leader req | Worker req | Cache hit L / W | Kalypso queue wait |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| baseline | 169.7 s | 1.00x | 51 | 2,009 | none | 10.0 / - | 27.7 s |
-| round_robin | 91.6 s | 1.85x | 51 | 1,003 | 1,002 | 9.2 / 8.9 | 8.0 s |
-| affinity_hash | 90.6 s | 1.87x | 51 | 990 | 1,015 | 13.1 / 12.5 | 8.1 s |
-| cost_aware | 81.2 s | 2.09x | 52 | 996 | 1,009 | 9.1 / 11.6 | 6.2 s |
+| Scenario | A100-40GB:3 | L40S:3 | Rows A / L | Cache hit L / W (A) | Cache hit L / W (L) |
+| --- | --- | --- | --- | --- | --- |
+| baseline | 169.7 s | 191.5 s | 51 / 51 | 10.0 / - | 11.5 / - |
+| round_robin | 91.6 s | 100.4 s | 51 / 53 | 9.2 / 8.9 | 8.4 / 8.7 |
+| affinity_hash | 90.6 s | 99.3 s | 51 / 51 | 13.1 / 12.5 | 12.1 / 11.9 |
+| cost_aware | 81.2 s | 102.7 s | 52 / 51 | 9.1 / 11.6 | 9.7 / 9.5 |
 
-All four trials are `ok`. No forced admissions, no failed or cancelled tasks,
-and no remote transport retries. Task retries were 9 for the baseline and 5 for
-each cluster scenario.
+Speedup over the baseline of the same GPU class: `round_robin` 1.85x on A100 and
+1.91x on L40S, `affinity_hash` 1.87x and 1.93x, `cost_aware` 2.09x and 1.86x.
+
+All eight trials are `ok`. No forced admissions, no failed or cancelled tasks,
+and no remote transport retries. Task retries were 9 for the A100 baseline and
+5 for each cluster scenario.
+
+`cost_aware` is the fastest scenario on A100 and the slowest on L40S. Both are
+single samples, so this is a reason to repeat the run rather than evidence that
+the coordinator behaves differently by GPU class. The Kalypso queue wait on
+L40S is 2.4 s for all three cluster scenarios, against 6 to 8 s on A100.
 
 Read the cluster rows against the baseline with two caveats.
 
@@ -85,32 +99,45 @@ The prefix cache hit rate stays under 14 % on every scenario. `affinity_hash` is
 the highest, which is the direction its design predicts, but the margin over
 `cost_aware` is small and one repeat cannot separate them.
 
-### Full-corpus baseline: the two completed runs
+### Full-corpus baseline: the layout by GPU matrix
 
-Both ran `fever_no_cascade_model`, `baseline`, 1,000 claims, Qwen2.5-7B, no
-cascade, `max_model_len: 8192`.
+Every cell runs `fever_no_cascade_model`, `baseline`, 1,000 claims, Qwen2.5-7B,
+no cascade, `max_model_len: 8192`, `max_num_seqs: 8`. One repeat each.
 
-| | single L40S (`modal-full_fever_single/run002`) | A100-40GB:2 (`modal-full_fever_baseline/run001`) |
-| --- | --- | --- |
-| `max_num_seqs` | 1 | 8 |
-| Latency | 648.4 s | 177.7 s |
-| Requests | 2,013 | 2,009 |
-| Kept rows | 49 | 51 |
-| Prompt tokens | 1,890,143 | 1,890,929 |
-| Prompt tokens/s | 2,909 | 10,510 |
-| Generation tokens/s | 36.7 | 132.0 |
-| Mean queue time | 64.5 s | 38.0 s |
-| Prefix cache hit | 8.8 % | 10.0 % |
-| Preemptions | 0 | 0 |
+| Layout | GPU | Latency | Rows | Kalypso queue wait | Cache hit | Config / run |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 GPU shared | A100-40GB | 161.6 s | 50 | 60.4 s | 6.0 % | `modal_full_fever_single_a100/run001` |
+| 1 GPU shared | L40S | 204.3 s | 51 | 66.3 s | 9.2 % | `modal_full_fever_single/run003` |
+| 2 GPU | A100-40GB | 177.7 s | 51 | not captured | 10.0 % | `modal_full_fever_baseline/run001` |
+| 2 GPU | L40S | 189.0 s | 51 | 26.3 s | 11.5 % | `modal_full_fever_baseline_l40s/run001` |
+| 3 GPU, baseline | A100-40GB | 169.7 s | 51 | 27.7 s | 10.0 % | `modal_full_fever/run002` |
+| 3 GPU, baseline | L40S | 191.5 s | 51 | 26.6 s | 11.5 % | `modal_full_fever_l40s/run001` |
 
-The separate-GPU layout is 3.65x faster. That number conflates two changes:
-a dedicated GPU for the leader, and `max_num_seqs` 8 instead of 1. Rerun the
-single-GPU config with `max_num_seqs: 8` to isolate them.
+Three things to take from this table.
 
-The single-GPU run kept 49 rows and the separate-GPU run kept 51. The prompt
-and generation token totals agree to within 0.1 %, so the runs did the same work
-and disagreed on two verdicts. That is the same numeric drift recorded for the
-reduced corpus, not a pipeline difference.
+- Giving ColBERT its own GPU barely helps the baseline. On L40S the second GPU
+  buys 204.3 to 189.0 s, about 8 %. On A100 the shared card is nominally the
+  faster cell at 161.6 s against 177.7 s, which is a 9 % gap on one sample and
+  should not be read as a win for sharing. The baseline is not GPU-bound.
+- The queue wait tells the same story from the other side. Sharing a card
+  leaves the leader 60 to 66 s of queue wait per task against 26 s when ColBERT
+  is elsewhere, so the shared layout spends its time waiting rather than
+  computing.
+- A100 beats L40S by 26 % on one shared card and by 6 % on two. The 2-GPU gap
+  is inside the noise of a single sample.
+
+The `modal_full_fever_baseline/run001` queue wait is blank because that run
+predates the `kalypso:*` metrics fix. Rerun it if that column matters.
+
+`modal_full_fever_single/run002` is the same 1-GPU L40S cell at
+`max_num_seqs: 1` and took 648.4 s against `run003`'s 204.3 s. That 3.17x is the
+cost of serializing requests, with identical work: prompt tokens were 1,890,143
+and 1,891,264. Keep `run002` only as that comparison.
+
+Kept rows vary by one or two across cells, 50 to 53 in the wider set. Prompt and
+generation token totals agree to within 0.1 %, so the runs did the same work and
+disagreed on a few verdicts. That is the numeric drift recorded for the reduced
+corpus, not a layout difference.
 
 ### GPU capacity, measured 2026-10-26 16:18-16:20 EDT
 
@@ -177,6 +204,7 @@ modal volume rm -r kalypso-fever \
 | `9e5a1e3` | Record the completed full-corpus baselines and GPU capacity |
 | `9c78c36` | Capture Kalypso scheduler metrics in the CLI report |
 | `97f7653` | Schedule the full cluster config on three A100-40GB |
+| `2e2cbee` | Cover the full FEVER layout and GPU matrix |
 
 CLI commit `a4478d0` is vendored at `vllm_benchmark/`; it adds `modal.volumes`.
 `9c78c36` is a second local CLI change on top of it.
@@ -416,25 +444,30 @@ being interrupted during shutdown. The trial status is `ok`.
 - The single-GPU fallback started the 7B leader, loaded the full index, and
   served 112 benchmark requests in `run001`. It failed only on the 4096 context
   limit, not on memory or the index.
-- A completed full 1,000-claim run, on both layouts: `run002` at 648.4 s and
-  `modal-full_fever_baseline/run001` at 177.7 s.
-- The full ColBERT index and the 7B leader fitting together on one 48 GB L40S,
-  and the run finishing with no preemptions.
+- A completed full 1,000-claim run on every cell of the layout by GPU matrix:
+  1, 2, and 3 GPUs, on both A100-40GB and L40S.
+- The full ColBERT index and the 7B leader fitting together on one 40 GB
+  A100-40GB and on one 48 GB L40S, in both cases with the leader at half the
+  card. No preemptions in any cell.
 - ColBERT retrieval on the full index returns on-topic passages. Spot-checking
   the kept rows shows the expected Wikipedia article for each claim.
-- The four coordinators on the full corpus, once each, all `ok` (see the
-  comparison table).
+- The four coordinators on the full corpus on both 3-GPU cells, once each, all
+  `ok` (see the comparison table).
 - `kalypso:*` metrics in a full FEVER run. The CLI captures task counts,
   retries, forced admissions, and per-task queue wait.
+- `max_num_seqs: 8` versus `1` on the same 1-GPU L40S cell: 204.3 s against
+  648.4 s.
 
 Not verified:
 
 - A full cascade run.
-- More than one repeat of any full-corpus scenario. Every number above is n=1.
-- Whether the single-GPU gap to the separate-GPU layout is the GPU or
-  `max_num_seqs`. See the note under the baseline table.
+- More than one repeat of any full-corpus scenario. Every number above is n=1,
+  and the `cost_aware` result already reverses sign between GPU classes.
 - Why the prefix cache hit rate stays under 14 % on the full corpus, or whether
   that changes with real pinning.
+- Whether a worker fits in a 2-GPU layout by sharing a card with ColBERT. No
+  config attempts it, because ColBERT's index plus a 0.9-utilization engine
+  would not fit together.
 
 ## Known issues and gotchas
 
@@ -532,16 +565,24 @@ Not verified:
 ## Commands and costs
 
 - Build: about $4 to $5 on one L40S.
-- Full baseline, single L40S: 14 minutes wall in `run002`, so about $0.45 at
-  the L40S rate.
+- Full baseline, single L40S: 14 minutes wall in
+  `modal-full_fever_single/run002`, so about $0.45 at the L40S rate. The
+  `max_num_seqs: 8` rerun in the same config directory, `run003`, took 5.4
+  minutes and about $0.18.
 - Full baseline, two A100-40GB: 10 minutes wall in
   `modal-full_fever_baseline/run001`, so about $0.70 at the rate below.
 - Four coordinators, three A100-40GB: 26 minutes wall in
   `modal-full_fever/run002`, so about $2.70. Each scenario pays its own
   startup because `run_trial` creates fresh services per trial.
+- Four coordinators, three L40S: 21 minutes wall in
+  `modal-full_fever_l40s/run001`, so about $2.05.
+- The three baseline cells that completed the matrix ran back to back in 16
+  minutes and about $0.70: 4.4 minutes for A100-40GB:1, 5.5 for L40S:2, and
+  5.4 for L40S:1.
 - Startup is 2 to 6 minutes before the benchmark starts. The full ColBERT index
-  load ranged from 166 s on L40S in `run002` to 363 s on A100 in the baseline
-  run. The 7B engine was healthy at 120 s.
+  load ranged from 166 s on L40S in `modal-full_fever_single/run002` to 363 s
+  on A100 in `modal-full_fever_baseline/run001`. The 7B engine was healthy at
+  120 s. A warm volume is much faster: the matrix cells started in about 100 s.
 - L40S: $1.95 per GPU-hour. Three GPUs: $5.85 per hour.
 - A100-40GB: $0.000583 per second, so $2.10 per GPU-hour. Modal's published
   list price, read from `modal.com/pricing` on 2026-10-26. Three GPUs:

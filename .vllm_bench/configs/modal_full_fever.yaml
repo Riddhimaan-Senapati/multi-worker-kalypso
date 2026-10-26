@@ -5,6 +5,7 @@
 # Three L40S would not schedule on 2026-10-26. A100-40GB:3 scheduled in seconds
 # and matches the GPU class of modal_full_fever_baseline, so the two are
 # comparable.
+runs: 3
 name: full_fever
 provider: modal
 modal:

@@ -2,8 +2,8 @@
 provider: modal
 modal:
   app: vllm-bench
-  gpu: T4:1
-  cpu: 8
+  gpu: T4:2
+  cpu: 2
   memory: 16384
   timeout: 14400
   cache_volume: vllm-bench-model-cache
@@ -22,3 +22,12 @@ benchmarks:
   medec:
     script_args:
       dataset_percentage: 1
+
+  biodex:
+    overwrite_global_args:
+      gpu_memory_utilization: 0.8
+      icl_gpu: true
+    script_args:
+      dataset_percentage: 0.05
+
+runs: 3

@@ -26,30 +26,45 @@ Benchmark selection does not require another config file.
 
 ### Full FEVER corpus
 
-`configs/modal_full_fever.yaml` runs all 1,000 claims against the full
-5.4M-document index instead of the bundled 7,298-page archive. It mounts the
-`kalypso-fever` Modal Volume at `/fever`, puts ColBERT on GPU 1, the worker on
-GPU 0, and the leader on the last of three L40S GPUs.
+Three configs use the full 5.4M-document index from the `kalypso-fever` volume:
 
-Build the index once into that volume:
+| Config | Layout | Use |
+| --- | --- | --- |
+| `modal_full_fever` | L40S:3, ColBERT on GPU 1, worker GPU 0, leader last | Cluster comparison |
+| `modal_full_fever_baseline` | A100-40GB:2, leader and ColBERT | Baseline with separate GPUs |
+| `modal_full_fever_single` | L40S:1, leader and ColBERT share GPU 0 | Capacity fallback, slower |
+
+All run 1,000 claims with Qwen2.5-7B and no cascade. Build the index once into
+that volume:
 
 ```bash
 modal run modal_fever/fever_benchmark.py --action build
 ```
 
-Then run the full no-cascade benchmark:
+Then run the full no-cascade baseline:
 
 ```bash
-vllm_bench run_scenarios --config modal_full_fever \
+vllm_bench run_scenarios --config modal_full_fever_baseline \
   --benchmark fever_no_cascade_model --scenario baseline
 ```
 
-This config needs a `vllm_benchmark` checkout with `modal.volumes` support.
-Apply `docs/patches/vllm-benchmark-extra-volumes.patch` to the CLI checkout and
-install it editable. The published 0.1.1 package rejects the `volumes` field.
+Use `modal_full_fever` for the four-coordinator cluster comparison. Use
+`modal_full_fever_single` when high-end multi-GPU sandboxes stay queued at zero
+tasks. That config shares one GPU and lowers the leader's memory and batch
+limits, so its timings are not comparable to the separate-GPU layouts.
 
-The reduced `modal_0_5b` and `modal_7b` configs stay the fast path. This full
-config covers paper-scale retrieval and does not include the cascade model yet.
+The configs set their own `name`, so future results land under
+`results/modal-full_fever/`, `results/modal-full_fever_baseline/`, or
+`results/modal-full_fever_single/`. The fallback run that started before the
+rename is at `results/modal-compare_coordinators/run009`; its `NOTES.md` records
+the layout.
+
+The CLI needs a `vllm_benchmark` checkout with `modal.volumes` support. Apply
+`docs/patches/vllm-benchmark-extra-volumes.patch` to the checkout and install it
+editable. The published 0.1.1 package rejects the `volumes` field.
+
+The reduced `modal_0_5b` and `modal_7b` configs stay the fast path. The full
+configs cover paper-scale retrieval and do not include the cascade model yet.
 
 ## Build images
 

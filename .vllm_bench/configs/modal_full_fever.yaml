@@ -2,6 +2,7 @@
 # modal.volumes support. Build the index into the kalypso-fever volume first:
 #   modal run modal_fever/fever_benchmark.py --action build
 # This config mounts that volume at /fever and runs all 1,000 claims.
+name: full_fever
 provider: modal
 modal:
   app: vllm-bench-full

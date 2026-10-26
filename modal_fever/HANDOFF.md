@@ -1,6 +1,6 @@
 # Handoff: FEVER on Modal, full index, and the vllm-bench CLI
 
-Snapshot: 2026-10-26 12:35 EDT (16:35 UTC).
+Snapshot: 2026-10-26 14:40 EDT (18:40 UTC).
 
 Repo: `/Users/ridd/Projects/multi-worker-kalypso`
 Branch: `feat/fever-modal-upload` at `abb68c2`, pushed to origin.
@@ -25,17 +25,18 @@ FEVER repeat.
 
 ## State right now
 
-- Build app: `ap-t7hLKWC4nnI9e01oZ12fv4`
-- Build run: `20261026T162422Z-00a5f4db`
-- App state: `ephemeral (detached)`, one task.
-- Build started 16:24 UTC. K-means iteration 0 finished at 16:31 UTC in
-  131.56 seconds. The index directory currently has only `plan.json`.
-- Estimated k-means finish: 17:13 to 17:15 UTC.
-- Estimated build finish: 18:30 to 18:45 UTC.
-- Estimated full baseline finish: 19:15 to 19:45 UTC.
-- No app other than the build is running. The two earlier CLI apps are
-  stopped.
-- No other app is billing.
+- Full index build completed at 18:11:50 UTC. `run.json` and `completion.json`
+  say `completed`. The index has `metadata.json` and the 1.29 GB `ivf.pid.pt`.
+- The build app stopped because it finished. No build app is running.
+- The full baseline is running as `run009`, app
+  `ap-jXnGMWZhcPo9e4Zaz5dxSe`, on one L40S.
+- High-end multi-GPU sandboxes (`L40S:3`, `L40S:2`, `A100-80GB:2`,
+  `A100-40GB:2`) stayed at zero tasks. The single-GPU config is the fallback.
+- In the fallback, the 7B leader uses `gpu_memory_utilization: 0.5` and
+  ColBERT shares GPU 0. The full index was still loading at snapshot time.
+- Results: `results/modal-compare_coordinators/run009/`. It started before the
+  config was renamed, so it does not live under `modal-full_fever_single`.
+- No app other than the baseline is running.
 
 Volume `kalypso-fever` is mounted at `/fever`:
 
@@ -77,6 +78,7 @@ modal volume rm -r kalypso-fever \
 | `45286a4` | Merge `origin/main` (PR #43 and the vllm-bench CLI) |
 | `b19aa96` | Add the full-FEVER CLI config and the CLI volume patch |
 | `abb68c2` | Submit long Modal actions with `.spawn()` so the client cannot cancel them |
+| `77d42f1` | Resolve both ColBERT index layouts and use the current config API |
 
 CLI commit `a4478d0` adds `modal.volumes` to `vllm_benchmark`.
 
@@ -223,27 +225,27 @@ That venv has `modal` and the CLI source installed editable. It is disposable.
 
 ## Full-FEVER config
 
-File: `.vllm_bench/configs/modal_full_fever.yaml`
+Three configs use the full 5.4M-document index:
 
-- 1,000 claims, `dataset_percentage: 1`.
-- Full 5.4M-document index from `kalypso-fever` mounted at `/fever`.
-- Qwen2.5-7B-Instruct, float16.
-- Three L40S GPUs.
-- ColBERT on GPU 1, worker on GPU 0, leader on the last GPU.
-- `fever_no_cascade_model`, no cascade.
-- `modal.volumes: {/fever: kalypso-fever}`.
-- `services.fever_icp.service_args.icl_gpu: true`.
-- `FEVER_COLBERT_*` paths point at `/fever/fever_icp` and
-  `/workspace/project/vllm/kalypso/icp/colbert_wiki`.
+| Config | Layout | Use |
+| --- | --- | --- |
+| `modal_full_fever` | L40S:3, ColBERT GPU 1, worker GPU 0, leader last | Cluster comparison |
+| `modal_full_fever_baseline` | A100-40GB:2, leader and ColBERT | Baseline with separate GPUs |
+| `modal_full_fever_single` | L40S:1, leader and ColBERT share GPU 0 | Capacity fallback, slower |
 
-Run it with the patched CLI:
+All run 1,000 claims, Qwen2.5-7B, no cascade. They mount the `kalypso-fever`
+volume at `/fever` and set `services.fever_icp.service_args.icl_gpu: true`. The
+`FEVER_COLBERT_*` paths point at `/fever/fever_icp` and
+`/workspace/project/vllm/kalypso/icp/colbert_wiki`.
+
+Run the baseline:
 
 ```bash
-vllm_bench run_scenarios --config modal_full_fever \
+vllm_bench run_scenarios --config modal_full_fever_baseline \
   --benchmark fever_no_cascade_model --scenario baseline
 ```
 
-Then the four coordinators:
+Then the four coordinators with the three-GPU config:
 
 ```bash
 vllm_bench run_scenarios --config modal_full_fever \
@@ -251,10 +253,15 @@ vllm_bench run_scenarios --config modal_full_fever \
   --scenario baseline round_robin affinity_hash cost_aware
 ```
 
-The baseline leaves the worker GPU idle. The cluster scenarios use all three
-GPUs.
+Use `modal_full_fever_single` when high-end multi-GPU sandboxes stay queued.
+Its timings are not comparable to the separate-GPU layouts.
 
-The cascade is not in this full config yet. A cascade cluster needs a fourth GPU
+The configs set their own `name`, so future runs land under
+`results/modal-full_fever*/runNNN/`. `run009` was started before the rename and
+stays under `results/modal-compare_coordinators/`. Its `NOTES.md` records the
+single-GPU layout and caveat.
+
+The cascade is not in these configs yet. A cascade cluster needs a fourth GPU
 and per-service GPU pinning, which is not implemented. The baseline cascade can
 run with three GPUs (leader, cascade, ColBERT) if needed.
 
@@ -293,13 +300,15 @@ being interrupted during shutdown. The trial status is `ok`.
 - 26 tests in the CLI checkout.
 - Reduced FEVER no-cascade and cascade runs through the CLI.
 - Full config parses and merges with the patched CLI.
-- The full index build gets through setup, collection load, and k-means.
+- The full index build completed through k-means, encoding, IVF optimization,
+  and metadata. The index has `metadata.json` and `ivf.pid.pt`.
+- The full-index wrapper now loads both the flat reduced layout and the nested
+  full-corpus layout.
 
 Not verified:
 
-- A completed full index build.
-- The full 5.4M-document ColBERT index fitting in 48 GB on GPU 1.
-- A full 1,000-claim run.
+- A completed full 1,000-claim run.
+- The full ColBERT index and 7B leader fitting together on one 48 GB L40S.
 - A full cascade run.
 - `kalypso:*` metrics in a full FEVER run.
 
@@ -311,8 +320,12 @@ Not verified:
 - **A cancelled build leaves a partial index.** The build removes a partial
   index on exceptions, but not on SIGTERM or client cancellation. Always remove
   the index directory before rerunning.
-- **Full index memory is the main unknown.** The ColBERT service runs on GPU 1
-  with 48 GB on L40S.
+- **High-end multi-GPU capacity is unreliable.** L40S:3, L40S:2, A100-80GB:2,
+  and A100-40GB:2 all queued at zero tasks. The single-GPU fallback is slower
+  and not comparable to the separate-GPU layout.
+- **Full index plus 7B on one 48 GB GPU is tight.** The single-GPU fallback
+  gives the leader 24 GB and ColBERT the rest. If it OOMs, lower the leader to
+  0.42 and `max_num_seqs` to 2.
 - **The CLI parser ignores `kalypso:*`.** Its metrics module only keeps
   `vllm:*`. Our `runpod.py` report has the pipeline table.
 - **The reduced corpus is not paper-comparable.** 7,298 pages versus 5,416,568.
@@ -327,22 +340,22 @@ Not verified:
 
 ## Next steps
 
-1. Check the build:
+1. Check the running baseline:
    ```bash
+   tail -40 /private/var/folders/5p/lfrs00fd0w94kttwx47pd57h0000gn/T/opencode/full-baseline-single2.log
    modal app list
-   modal app logs ap-t7hLKWC4nnI9e01oZ12fv4
-   modal volume ls kalypso-fever \
-     fever_icp/indexes/wikipedia/indexes/fever_factool_wikipedia_colbert
    ```
-2. Wait for `completion.json` with status `completed` and the final index files
-   (`metadata.json`, `ivfpq.*`, and the rest).
-3. Run the full baseline with the patched CLI.
-4. Inspect `runs.csv`, `summary.json`, `engines.csv`, and response agreement.
-5. Run the four coordinators on the full no-cascade benchmark.
-6. If the paper needs the cascade, add a fourth GPU and per-service GPU pinning.
-7. For paper numbers, use the full corpus, the paper cascade, and multiple
+2. When it finishes, read `results/modal-compare_coordinators/run009/reports/`.
+   The trial files are under `data/fever_no_cascade_model/baseline/run_1/`.
+3. If the single-GPU run OOMs, lower the leader memory in
+   `modal_full_fever_single.yaml` and rerun, or wait for multi-GPU capacity and
+   use `modal_full_fever_baseline`.
+4. Run the four coordinators on the full no-cascade benchmark with
+   `modal_full_fever` when three GPUs schedule.
+5. If the paper needs the cascade, add a fourth GPU and per-service GPU pinning.
+6. For paper numbers, use the full corpus, the paper cascade, and multiple
    repeats. The reduced runs are integration evidence only.
-8. Clean up when done:
+7. Clean up when done:
    ```bash
    modal app stop <app-id>
    modal volume rm -r kalypso-fever

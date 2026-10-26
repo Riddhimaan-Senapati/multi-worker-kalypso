@@ -4,6 +4,7 @@
 # Build the index into the kalypso-fever volume first:
 #   modal run modal_fever/fever_benchmark.py --action build
 # This config mounts that volume at /fever and runs all 1,000 claims.
+name: full_fever_baseline
 provider: modal
 modal:
   app: vllm-bench-full-baseline-a100-40

@@ -21,7 +21,10 @@ modal:
 global_args:
   model: Qwen/Qwen2.5-7B-Instruct
   max_model_len: 8192
-  max_num_seqs: 1
+  # Match the batching limits of every other full config. The sequence limit
+  # does not change the KV cache reservation, which gpu_memory_utilization
+  # already sizes, so a low value only serializes requests.
+  max_num_seqs: 8
   max_num_batched_tokens: 1024
   gpu_memory_utilization: 0.5
   dtype: float16

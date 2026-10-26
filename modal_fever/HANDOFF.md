@@ -3,12 +3,11 @@
 Snapshot: 2026-10-26 14:40 EDT (18:40 UTC).
 
 Repo: `/Users/ridd/Projects/multi-worker-kalypso`
-Branch: `feat/fever-modal-upload` at `abb68c2`, pushed to origin.
-CLI checkout: `/Users/ridd/Projects/vllm_benchmark`, branch `feat/extra-volumes`
-at `a4478d0`, local only.
+Branch: `feat/fever-modal-upload`, pushed to origin.
+CLI: vendored at `vllm_benchmark/` in this repo.
 
-No RunPod resources exist. Modal is authenticated as `rsenapati`. One detached
-Modal app is running the full ColBERT index build.
+No RunPod resources exist. Modal is authenticated as `rsenapati`. The full
+baseline is running on one L40S; see State right now.
 
 State is changing while the build runs. Check the live app and volume before
 trusting the ETA below.
@@ -80,7 +79,7 @@ modal volume rm -r kalypso-fever \
 | `abb68c2` | Submit long Modal actions with `.spawn()` so the client cannot cancel them |
 | `77d42f1` | Resolve both ColBERT index layouts and use the current config API |
 
-CLI commit `a4478d0` adds `modal.volumes` to `vllm_benchmark`.
+CLI commit `a4478d0` is vendored at `vllm_benchmark/`; it adds `modal.volumes`.
 
 PR #25 is still open. We did not merge it. We took its upload transport and
 metrics, and ported the metrics by hand onto this branch.
@@ -197,12 +196,14 @@ with the positional model.
 
 ## The vllm-bench CLI extension
 
-The CLI is a separate package. The published PyPI version is `vllm-benchmark
-0.1.1`. Its `ModalSettings` rejects unknown fields, so the full-FEVER config
-needs a patched checkout.
+The CLI is a separate package, vendored at `vllm_benchmark/` in this repo so the
+extension is part of this branch. It is upstream `9d6fed8` plus commit
+`a4478d0`.
 
-Change in `/Users/ridd/Projects/vllm_benchmark`, branch `feat/extra-volumes`,
-commit `a4478d0`:
+The published `vllm-benchmark 0.1.1` rejects unknown `ModalSettings` fields, so
+the full-FEVER configs need the vendored copy.
+
+Change in `vllm_benchmark/`:
 
 - `modal.volumes` maps an absolute container path to an existing Volume name.
 - Config validation requires absolute, non-empty, non-nested paths.
@@ -211,17 +212,25 @@ commit `a4478d0`:
 - Extra Volumes must already exist; they are not created silently.
 - Tests added in `tests/test_cli.py` and `tests/test_modal.py`.
 
-Patch in this repo: `docs/patches/vllm-benchmark-extra-volumes.patch`.
-Apply it to a CLI checkout and install that checkout editable. The published
-0.1.1 package will reject the config.
-
-A patched CLI is installed in the session temp venv:
+Install the vendored copy editable:
 
 ```bash
-/private/var/folders/5p/lfrs00fd0w94kttwx47pd57h0000gn/T/opencode/vbench/bin/vllm_bench
+python -m pip install -e 'vllm_benchmark[modal]'
 ```
 
-That venv has `modal` and the CLI source installed editable. It is disposable.
+Run its tests:
+
+```bash
+cd vllm_benchmark
+python -m unittest discover -s tests
+```
+
+The upstream patch is at `docs/patches/vllm-benchmark-extra-volumes.patch`. It
+is not required for this branch.
+
+The session temp venv has an editable install from the earlier external
+checkout. That install is identical to the vendored copy and is what the
+currently running `run009` uses. Future runs should install the vendored copy.
 
 ## Full-FEVER config
 
@@ -297,9 +306,9 @@ being interrupted during shutdown. The trial status is `ok`.
   uploads the archive, installs the checkout, compiles the ColBERT CUDA
   extensions, sees one GPU, and commits the completion marker.
 - 84 tests in this repo.
-- 26 tests in the CLI checkout.
+- 26 tests in the vendored CLI.
 - Reduced FEVER no-cascade and cascade runs through the CLI.
-- Full config parses and merges with the patched CLI.
+- Full config parses and merges with the vendored CLI.
 - The full index build completed through k-means, encoding, IVF optimization,
   and metadata. The index has `metadata.json` and `ivf.pid.pt`.
 - The full-index wrapper now loads both the flat reduced layout and the nested
@@ -336,7 +345,8 @@ Not verified:
   not committed.
 - **The CLI 0.1.1 package rejects `volumes`.** Use the patched checkout.
 - **`modal app logs kalypso-fever` fails after the app stops.** Use the app ID.
-- **The full config needs the patched CLI.** The patch is in `docs/patches`.
+- **The full config needs the vendored CLI.** Install
+  `-e vllm_benchmark[modal]`; the upstream patch is in `docs/patches`.
 
 ## Next steps
 
@@ -368,7 +378,7 @@ Not verified:
 - L40S: $1.95 per GPU-hour. Three GPUs: $5.85 per hour.
 - Volume: $0.09/GiB/month.
 - Test suite: `.venv/bin/python -m unittest discover -s tests/kalypso` (84).
-- CLI tests: `python -m unittest discover -s tests` in the CLI checkout (26).
+- CLI tests: `cd vllm_benchmark && python -m unittest discover -s tests` (26).
 - Download a run:
   ```bash
   modal volume get kalypso-fever results/modal/<run-id> ./results/modal
@@ -382,6 +392,7 @@ Not verified:
 - `runpod.py`: benchmark runner and metrics capture.
 - `.vllm_bench/README.md`: CLI configs, including the full-FEVER section.
 - `.vllm_bench/configs/modal_full_fever.yaml`: the full config.
+- `vllm_benchmark/VENDORED.md`: provenance and install steps for the CLI.
 - `docs/patches/vllm-benchmark-extra-volumes.patch`: the CLI volume patch.
 - `data/fever_readme.md`: reduced corpus provenance and limitation.
 - `AGENTS.md`: repo conventions and the request path.

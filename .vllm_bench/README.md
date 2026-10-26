@@ -1,10 +1,10 @@
 # Kalypso benchmark integration
 
-The standalone CLI lives in `../vllm_benchmark`. Install it locally while the
-package is unpublished:
+The CLI is vendored at `vllm_benchmark/` in this repository and includes the
+`modal.volumes` extension. Install it in a host environment with Modal support:
 
 ```bash
-python -m pip install -r requirements/kalypso-benchmark-cli.txt
+python -m pip install -e 'vllm_benchmark[modal]'
 ```
 
 ## Config files
@@ -59,9 +59,10 @@ The configs set their own `name`, so future results land under
 rename is at `results/modal-compare_coordinators/run009`; its `NOTES.md` records
 the layout.
 
-The CLI needs a `vllm_benchmark` checkout with `modal.volumes` support. Apply
-`docs/patches/vllm-benchmark-extra-volumes.patch` to the checkout and install it
-editable. The published 0.1.1 package rejects the `volumes` field.
+The CLI is vendored at `vllm_benchmark/` and includes `modal.volumes`. Install
+it editable from the repository root. The published 0.1.1 package rejects the
+`volumes` field; the upstream patch remains in
+`docs/patches/vllm-benchmark-extra-volumes.patch`.
 
 The reduced `modal_0_5b` and `modal_7b` configs stay the fast path. The full
 configs cover paper-scale retrieval and do not include the cascade model yet.

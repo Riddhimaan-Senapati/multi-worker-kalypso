@@ -57,7 +57,18 @@ FEVER repeat.
   `modal-full_fever_baseline_l40s/run001` (L40S:2),
   `modal-full_fever_single/run003` (L40S:1 at `max_num_seqs: 8`), and
   `modal-full_fever_l40s/run001` (L40S:3, four coordinators).
-- No app is running now. LaunchAgents are independent of the agent session. A
+- **The paper table is running.** LaunchAgent `com.kalypso.paper-table`, script
+  `results/run_paper_table.sh`, started 18:25 UTC, expected around 21:50. Three
+  repeats of every cell. Order: `modal_full_fever` (12 trials, 78 minutes), then
+  `modal_full_fever_l40s` (12 trials, 64 minutes), then the four baseline cells
+  (3 trials each). Estimated 3.4 hours and about $18. Results land in new run
+  directories, so `modal-full_fever/run003` is the A100 table run and
+  `modal-full_fever_l40s/run002` is the L40S one. Watch it with:
+  ```bash
+  tail -f results/paper-table.out
+  grep -a "=== START\|=== END\|PAPER TABLE DONE" results/paper-table.out
+  ```
+- No other app is running. LaunchAgents are independent of the agent session. A
   plain `screen` or `nohup` CLI client is killed when the conversation turns
   over.
 
@@ -540,24 +551,25 @@ Not verified:
 
 ## Next steps
 
-1. Repeat the coordinator comparison. Every number is n=1, and `cost_aware`
-   at 81.2 s sits 10 s ahead of `round_robin` at 91.6 s on one sample. Set
-   `runs: 3` in `modal_full_fever.yaml` and rerun all four scenarios. That is
-   three times the 26 minutes and roughly $8 at the rate below.
-2. To separate the GPU from the batch limit, rerun `modal_full_fever_single`
-   with `max_num_seqs: 8`. It costs one L40S for about 15 minutes.
-3. Explain the cache hit rate. It stays at 9 to 13 % on 1.89M prompt tokens,
+1. Wait for the paper-table run, then build the tables:
+   ```bash
+   python3 modal_fever/paper_table.py
+   ```
+   It reads the newest run of each cell, requires the repeats it finds, prints
+   Markdown for the layout matrix and the coordinator comparison, and names the
+   run directories it used. Check that every cell reports n=3 before quoting a
+   number. The first full matrix was n=1 throughout, and `cost_aware` already
+   changed rank between GPU classes.
+2. Explain the cache hit rate. It stays at 6 to 13 % on 1.89M prompt tokens,
    which is the number Milestone 2 and 3 are about. The samples in
    `metrics_samples.jsonl` now include `kalypso:*` gauges, and `vllm:*`
    per-engine counters are already there.
-4. The cascade is the last item. It needs a fourth GPU plus engine-side pinning
-   (see Known issues), and a full-corpus `fever_with_cascade_model` entry.
-5. For paper numbers, use the full corpus, the paper cascade, at least three
-   repeats, and one GPU class throughout. The reduced runs are integration
-   evidence only.
-6. Clean up when done:
+3. The cascade is the last item. It needs a fourth GPU plus engine-side pinning
+   (see Known issues), and a full-corpus `fever_with_cascade_model` entry. The
+   paper table above is the no-cascade baseline.
+4. Clean up when done, removing only the agents that are still loaded:
    ```bash
-   launchctl bootout gui/$(id -u)/com.kalypso.fullfever.a100
+   launchctl bootout gui/$(id -u)/com.kalypso.paper-table
    modal app stop <app-id>
    modal volume rm -r kalypso-fever
    ```
@@ -597,6 +609,8 @@ Not verified:
 
 ## Where to read
 
+- `modal_fever/paper_table.py`: builds the layout and coordinator tables from
+  recorded runs. `python3 modal_fever/paper_table.py`.
 - `modal_fever/README.md`: Modal harness usage, actions, volume layout, costs.
 - `modal_fever/fever_benchmark.py`, `modal_fever/run_action.py`: the harness.
 - `vllm/kalypso/metrics.py`: scheduler metrics.

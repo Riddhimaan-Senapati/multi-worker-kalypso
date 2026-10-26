@@ -54,8 +54,9 @@ modal run --detach modal_fever/fever_benchmark.py --action sample
 modal run --detach modal_fever/fever_benchmark.py --action full
 ```
 
-`--detach` keeps the run alive if the local client disconnects. Follow the
-logs with `modal app logs kalypso-fever`.
+`build`, `sample`, and `full` submit the function and return immediately;
+`--detach` keeps it running after the local client exits. Follow the logs with
+`modal app list` to find the app ID, then `modal app logs <app-id>`.
 
 ## How a run reaches the container
 

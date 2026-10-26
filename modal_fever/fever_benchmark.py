@@ -302,7 +302,9 @@ def main(
     if action == "probe":
         probe.remote(run_id, GPU)
     elif action == "build":
-        build_index.remote(run_id, GPU)
+        # Spawn and return. A blocking .remote() keeps the local client alive
+        # for hours, and cancelling that client cancels the build.
+        build_index.spawn(run_id, GPU)
     elif action in ("sample", "full"):
         arguments = [
             "benchmark",
@@ -323,10 +325,14 @@ def main(
             arguments += ["--total-timeout", str(total_timeout)]
         if engine_memory:
             arguments += ["--engine-memory", str(engine_memory)]
-        benchmark.with_options(secrets=_hf_secret()).remote(run_id, arguments, GPU)
+        benchmark.with_options(secrets=_hf_secret()).spawn(run_id, arguments, GPU)
     else:
         raise SystemExit(f"unknown action {action!r}; use probe|build|sample|full")
     print(f"Run ID: {run_id}", flush=True)
+    print(
+        "Submitted. Follow with: modal app list, then modal app logs <app-id>",
+        flush=True,
+    )
     print(
         f"Download: modal volume get {VOLUME_NAME} "
         f"results/modal/{run_id} ./results/modal",

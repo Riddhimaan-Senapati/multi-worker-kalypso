@@ -1,17 +1,16 @@
 # Handoff: FEVER on Modal, full index, and the vllm-bench CLI
 
-Snapshot: 2026-10-26 14:55 EDT (18:55 UTC).
+Snapshot: 2026-10-26 15:58 EDT (19:58 UTC).
 
 Repo: `/Users/ridd/Projects/multi-worker-kalypso`
 Branch: `feat/fever-modal-upload`, pushed to origin.
 CLI: vendored at `vllm_benchmark/` in this repo.
 
 No RunPod resources exist. Modal is authenticated as `rsenapati`. The full
-baseline attempt stopped when its local CLI client disconnected; see State
-right now.
+baseline is running under a LaunchAgent; see State right now.
 
-State is changing while the build runs. Check the live app and volume before
-trusting the ETA below.
+State is changing while the baseline runs. Check the live app and volume
+before trusting the ETA below.
 
 ## What this branch is for
 
@@ -25,21 +24,25 @@ FEVER repeat.
 
 ## State right now
 
-- Full index build completed at 18:11:50 UTC. `run.json` and `completion.json`
-  say `completed`. The index has `metadata.json` and the 1.29 GB `ivf.pid.pt`.
-- The build app stopped because it finished. No build app is running.
-- `run009` started on one L40S, app `ap-jXnGMWZhcPo9e4Zaz5dxSe`. The ICP
-  finished loading at 18:53 UTC, then the local CLI client disconnected and the
-  CLI stopped the app. No benchmark trial ran. This was not an OOM.
+- Full index build completed at 18:11:50 UTC. The index has `metadata.json` and
+  the 1.29 GB `ivf.pid.pt`.
+- `run009` failed at startup after the ICP loaded. The local CLI client
+  disconnected and stopped the app. It was not an OOM.
+- `run001` (`modal-full_fever_single/run001`) reached the benchmark. The leader
+  served 112 requests, then a 4,278-token prompt exceeded `max_model_len: 4096`
+  and vLLM rejected it. The trial failed with `Benchmark exited with 1`. It was
+  not an OOM. `launch.log`, `launch.err`, and the failed result are kept there.
+- The single-GPU config now uses `max_model_len: 8192`, `max_num_seqs: 1`, and
+  `max_num_batched_tokens: 1024` so the leader and ColBERT fit on one L40S.
+- `run002` is running under LaunchAgent `com.kalypso.fullfever`, PID 37930,
+  app `ap-NiU8BO7b99ppaRdMrJcVNq`, started 15:58 EDT. Services are up and the
+  ICP is loading. Results: `results/modal-full_fever_single/run002/`. Logs:
+  `results/full-fever-single.out` and `.err`.
+- No other app is running. The LaunchAgent is independent of the agent session.
+  A plain `screen` or `nohup` CLI client is killed when the conversation turns
+  over.
 - High-end multi-GPU sandboxes (`L40S:3`, `L40S:2`, `A100-80GB:2`,
   `A100-40GB:2`) stayed at zero tasks. The single-GPU config is the fallback.
-- In the fallback, the 7B leader uses `gpu_memory_utilization: 0.5` and
-  ColBERT shares GPU 0. The full index loaded successfully on that GPU.
-- Results: `results/modal-compare_coordinators/run009/`. It started before the
-  config was renamed, so it does not live under `modal-full_fever_single`.
-  Its `NOTES.md` records the disconnect.
-- No app is running. A long CLI run must be launched from a user terminal;
-  the agent session kills the local CLI client when the conversation turns over.
 
 Volume `kalypso-fever` is mounted at `/fever`:
 
@@ -82,6 +85,9 @@ modal volume rm -r kalypso-fever \
 | `b19aa96` | Add the full-FEVER CLI config and the CLI volume patch |
 | `abb68c2` | Submit long Modal actions with `.spawn()` so the client cannot cancel them |
 | `77d42f1` | Resolve both ColBERT index layouts and use the current config API |
+| `639e5e0` | Separate full-FEVER configs and run storage |
+| `24aa65f` | Vendor vllm-benchmark with `modal.volumes` on this branch |
+| `7d4c362` | Record the run009 disconnect and terminal run path |
 
 CLI commit `a4478d0` is vendored at `vllm_benchmark/`; it adds `modal.volumes`.
 
@@ -232,9 +238,9 @@ python -m unittest discover -s tests
 The upstream patch is at `docs/patches/vllm-benchmark-extra-volumes.patch`. It
 is not required for this branch.
 
-The session temp venv has an editable install from the earlier external
-checkout. That install is identical to the vendored copy and is what the
-currently running `run009` uses. Future runs should install the vendored copy.
+The temp venv now has the vendored copy installed editable, and the launchd
+baseline uses it. The earlier external checkout and the fork under
+`Riddhimaan-Senapati` are redundant; this branch is the source of truth.
 
 ## Full-FEVER config
 
@@ -315,8 +321,11 @@ being interrupted during shutdown. The trial status is `ok`.
 - Full config parses and merges with the vendored CLI.
 - The full index build completed through k-means, encoding, IVF optimization,
   and metadata. The index has `metadata.json` and `ivf.pid.pt`.
-- The full-index wrapper now loads both the flat reduced layout and the nested
+- The full-index wrapper loads both the flat reduced layout and the nested
   full-corpus layout.
+- The single-GPU fallback started the 7B leader, loaded the full index, and
+  served 112 benchmark requests in `run001`. It failed only on the 4096 context
+  limit, not on memory or the index.
 
 Not verified:
 
@@ -336,9 +345,12 @@ Not verified:
 - **High-end multi-GPU capacity is unreliable.** L40S:3, L40S:2, A100-80GB:2,
   and A100-40GB:2 all queued at zero tasks. The single-GPU fallback is slower
   and not comparable to the separate-GPU layout.
-- **Full index plus 7B on one 48 GB GPU is tight.** The single-GPU fallback
-  gives the leader 24 GB and ColBERT the rest. If it OOMs, lower the leader to
-  0.42 and `max_num_seqs` to 2.
+- **Full-corpus prompts exceed 4096 tokens.** One prompt was 4,278 tokens.
+  The single-GPU config now uses 8192 context and one sequence. If a prompt
+  exceeds 8192, raise the limit or reduce retrieved passages.
+- **A plain `screen` or `nohup` CLI client dies with the agent turn.** The
+  LaunchAgent is the reliable path. Its stdout and stderr must be separate
+  files; the same-file configuration lost the startup log.
 - **The CLI parser ignores `kalypso:*`.** Its metrics module only keeps
   `vllm:*`. Our `runpod.py` report has the pipeline table.
 - **The reduced corpus is not paper-comparable.** 7,298 pages versus 5,416,568.
@@ -354,27 +366,26 @@ Not verified:
 
 ## Next steps
 
-1. Run the full baseline from a user terminal, not from the agent session:
+1. Monitor `run002`:
    ```bash
-   cd /Users/ridd/Projects/multi-worker-kalypso
-   python -m pip install -e 'vllm_benchmark[modal]'
-   vllm_bench run_scenarios --config modal_full_fever_single \
-     --benchmark fever_no_cascade_model --scenario baseline
+   tail -f results/full-fever-single.out
+   launchctl list | grep kalypso
    ```
-   The CLI writes to `results/modal-full_fever_single/run001/` and keeps running
-   while the terminal stays open. The full index takes about 14 minutes to load,
-   then the 1,000 claims run.
-2. Read the reports in `results/modal-full_fever_single/run001/reports/`.
-3. For the separate-GPU layout, retry `modal_full_fever_baseline` when Modal
-   capacity frees. The single-GPU run is the guaranteed fallback and its timings
-   are not comparable to the separate-GPU layout.
-4. Run the four coordinators on the full no-cascade benchmark with
+2. When it finishes, read `results/modal-full_fever_single/run002/reports/`.
+   The trial files are under
+   `results/modal-full_fever_single/run002/data/fever_no_cascade_model/baseline/run_1/`.
+3. If a prompt exceeds 8192, raise `max_model_len` or reduce the number of
+   retrieved passages. Keep `max_num_seqs` low enough for the shared GPU.
+4. Retry `modal_full_fever_baseline` for the separate-GPU layout when Modal
+   capacity frees. The single-GPU timings are not comparable.
+5. Run the four coordinators on the full no-cascade benchmark with
    `modal_full_fever` when three GPUs schedule.
-5. If the paper needs the cascade, add a fourth GPU and per-service GPU pinning.
-6. For paper numbers, use the full corpus, the paper cascade, and multiple
+6. If the paper needs the cascade, add a fourth GPU and per-service GPU pinning.
+7. For paper numbers, use the full corpus, the paper cascade, and multiple
    repeats. The reduced runs are integration evidence only.
-7. Clean up when done:
+8. Clean up when done:
    ```bash
+   launchctl bootout gui/$(id -u)/com.kalypso.fullfever
    modal app stop <app-id>
    modal volume rm -r kalypso-fever
    ```
@@ -382,7 +393,8 @@ Not verified:
 ## Commands and costs
 
 - Build: about $4 to $5 on one L40S.
-- Full baseline: 25 to 45 minutes on three L40S, about $4 to $6.
+- Full baseline, single L40S fallback: 20 to 40 minutes, about $1 to $2.
+- Full baseline, three L40S: 25 to 45 minutes, about $4 to $6.
 - L40S: $1.95 per GPU-hour. Three GPUs: $5.85 per hour.
 - Volume: $0.09/GiB/month.
 - Test suite: `.venv/bin/python -m unittest discover -s tests/kalypso` (84).

@@ -188,8 +188,10 @@ if __name__ == "__main__":
 
     result, latency = query.execute(endpoint)
 
-    # Preserve the full response for repeatability checks by the benchmark runner.
-    if result_path := os.environ.get("BIODEX_RESULT_PATH"):
+    result_path = os.environ.get("KALYPSO_RESULT_PATH") or os.environ.get(
+        "BIODEX_RESULT_PATH"
+    )
+    if result_path:
         Path(result_path).write_text(json.dumps(result, indent=2), encoding="utf-8")
 
     print("\nResponse Summary:")

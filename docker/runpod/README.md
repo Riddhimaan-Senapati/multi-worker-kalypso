@@ -174,9 +174,11 @@ load the uninstalled checkout from the working directory. Errors mentioning
 `/opt/venv/.../site-packages/vllm` alongside your checkout and missing
 `vllm._C` or `vllm._version` indicate this mixed installation. Rerun setup;
 it reuses the local precompiled wheel and requires no image rebuild.
-`serve_gpu.sh` now checks for the installed editable checkout before launch.
+`setup_runpod.sh` checks for the installed editable checkout. `serve_gpu.sh`
+then runs vLLM with the caller's interpreter.
 
-`serve_gpu.sh` selects `/opt/venv` through `KALYPSO_VENV`. The image and SSH
+`serve_gpu.sh` uses `VLLM_PYTHON`, then the active `VIRTUAL_ENV`, then
+`KALYPSO_VENV`, `/opt/venv`, or the checkout's `.venv`. The image and SSH
 login profile set `HOST=0.0.0.0` so RunPod's HTTP proxy can reach port 8000.
 The default model is `Qwen/Qwen2.5-0.5B-Instruct`. Override the model with
 `MODEL` and pass vLLM flags through the script:
@@ -186,9 +188,9 @@ MODEL=Qwen/Qwen2.5-0.5B-Instruct bash tools/serve_gpu.sh \
   --gpu-memory-utilization 0.7 --max-model-len 8192
 ```
 
-The script retains conservative local defaults (`--max-num-seqs 2`,
-`--max-num-batched-tokens 512`); tune these explicitly for throughput
-experiments. Add `--enforce-eager` when debugging, but it disables CUDA
+The script keeps the conservative `--max-num-seqs 2` default. Batch tokens
+follow vLLM unless `MAX_NUM_BATCHED_TOKENS` or the matching CLI flag is set;
+tune these explicitly for throughput experiments. Add `--enforce-eager` when debugging, but it disables CUDA
 graphs and changes the performance being measured.
 
 Model and compilation caches live in `/workspace/.cache`, persisting with

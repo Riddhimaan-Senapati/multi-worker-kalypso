@@ -456,7 +456,8 @@ def main():
     plan["gpu_verified"] = all("A40" in line for line in selected_gpu_lines)
     save(output / "config.json", config)
     save(output / "estimate.json", plan)
-    base = dict(os.environ, MODEL=args.model, GPU_MEMORY_UTILIZATION=str(args.gpu_memory_utilization),
+    base = dict(os.environ, MODEL=args.model, VLLM_PYTHON=sys.executable,
+                GPU_MEMORY_UTILIZATION=str(args.gpu_memory_utilization),
                 FINAL_BENCHMARK="0" if args.sample else "1", PYTHONUNBUFFERED="1",
                 HOST="127.0.0.1", VLLM_ENABLE_V1_MULTIPROCESSING="0",
                 KALYPSO_VENV=os.environ.get("KALYPSO_VENV", sys.prefix))

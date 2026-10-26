@@ -39,6 +39,7 @@ def environment():
     """Variables runpod.py, the clients, and the services read."""
     return dict(
         os.environ,
+        VLLM_PYTHON=sys.executable,
         FEVER_ROOT=str(FEVER_ROOT),
         FEVER_ICP_ADDRESS="127.0.0.1",
         FEVER_ICP_PORT=str(ICP_PORT),
@@ -152,6 +153,7 @@ def benchmark(args):
                 service_env,
                 PORT=str(CASCADE_PORT),
                 GPU_MEMORY_UTILIZATION=args.cascade_memory,
+                MAX_NUM_BATCHED_TOKENS="512",
             ),
             f"http://127.0.0.1:{CASCADE_PORT}/v1/models",
             lambda payload: args.cascade_model

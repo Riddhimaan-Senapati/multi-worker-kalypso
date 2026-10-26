@@ -1,0 +1,24 @@
+# Build and publish the CUDA image before using Modal; pin its digest for repeatable runs.
+provider: modal
+modal:
+  app: vllm-bench
+  gpu: T4:1
+  cpu: 8
+  memory: 16384
+  timeout: 14400
+  cache_volume: vllm-bench-model-cache
+global_args:
+  model: Qwen/Qwen2.5-7B-Instruct-AWQ
+  # Use Triton attention for the T4 benchmark.
+  attention_backend: TRITON_ATTN
+  max_model_len: 8192
+  max_num_seqs: 8
+  max_num_batched_tokens: 1024
+  gpu_memory_utilization: 0.9
+  dtype: float16
+
+
+benchmarks:
+  medec:
+    script_args:
+      dataset_percentage: 1

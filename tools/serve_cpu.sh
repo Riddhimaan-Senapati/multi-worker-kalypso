@@ -3,6 +3,9 @@ set -euo pipefail
 
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
+
+# Accept the same --model flag as the pod and Modal harnesses; vLLM itself
+# takes the model as a positional argument.
 serve_args=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -17,27 +20,44 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 set -- ${serve_args[@]+"${serve_args[@]}"}
-# Container images install vLLM system-wide, so the venv is optional.
-if [ -f .venv/bin/activate ]; then source .venv/bin/activate; fi
 
+export CUDA_VISIBLE_DEVICES=""
 export VLLM_TARGET_DEVICE=cpu
-export VLLM_ENABLE_V1_MULTIPROCESSING=0
-export VLLM_CPU_KVCACHE_SPACE="${VLLM_CPU_KVCACHE_SPACE:-1}"
-export VLLM_CPU_OMP_THREADS_BIND=nobind
+export VLLM_ENABLE_V1_MULTIPROCESSING="${VLLM_ENABLE_V1_MULTIPROCESSING:-0}"
+export VLLM_CPU_KVCACHE_SPACE="${VLLM_CPU_KVCACHE_SPACE:-0.25}"
+export VLLM_CPU_OMP_THREADS_BIND="${VLLM_CPU_OMP_THREADS_BIND:-nobind}"
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}"
 
-# 2048 keeps memory low on 8 GiB machines. The benchmark clients send
-# longer documents; contract-nli tokenizes to 2743, so pass
-# --max-model-len 8192 to run them. Passthrough flags override this one
-# because argparse keeps the last value of a repeated flag.
-exec vllm serve "${MODEL:-Qwen/Qwen2.5-0.5B-Instruct}" \
-    --dtype float16 \
-    --max-model-len 2048 \
-    --max-num-seqs 2 \
-    --max-num-batched-tokens 512 \
-    --swap-space 0 \
-    --enforce-eager \
-    --enable-prefix-caching \
-    --host "${SERVER_HOST:-127.0.0.1}" \
-    --port "${PORT:-8000}" \
-    "$@"
+# Prefer an explicit interpreter, then the CPU image env and local venv.
+if [[ -z "${VLLM_PYTHON:-}" ]]; then
+    if [[ -n "${VIRTUAL_ENV:-}" && -x "$VIRTUAL_ENV/bin/python" ]]; then
+        VLLM_PYTHON="$VIRTUAL_ENV/bin/python"
+    elif [[ -n "${KALYPSO_VENV:-}" && -x "$KALYPSO_VENV/bin/python" ]]; then
+        VLLM_PYTHON="$KALYPSO_VENV/bin/python"
+    elif [[ -x /opt/venv-cpu/bin/python ]]; then
+        VLLM_PYTHON=/opt/venv-cpu/bin/python
+    elif [[ -x "$repo_root/.venv/bin/python" ]]; then
+        VLLM_PYTHON="$repo_root/.venv/bin/python"
+    else
+        VLLM_PYTHON=python3
+    fi
+fi
+
+# Explicit CLI arguments override these defaults. Leave the batch-token limit
+# to vLLM unless the caller supplies MAX_NUM_BATCHED_TOKENS or its CLI flag.
+options=(
+    --dtype "${DTYPE:-float16}"
+    --max-model-len "${MAX_MODEL_LEN:-2048}"
+    --max-num-seqs "${MAX_NUM_SEQS:-2}"
+    --swap-space "${SWAP_SPACE:-0}"
+    --enforce-eager
+    --enable-prefix-caching
+    --host "${SERVER_HOST:-${HOST:-127.0.0.1}}"
+    --port "${PORT:-8000}"
+)
+if [[ -n "${MAX_NUM_BATCHED_TOKENS:-}" ]]; then
+    options+=(--max-num-batched-tokens "$MAX_NUM_BATCHED_TOKENS")
+fi
+
+exec "$VLLM_PYTHON" -m vllm.entrypoints.cli.main serve \
+    "${MODEL:-Qwen/Qwen2.5-0.5B-Instruct}" "${options[@]}" "$@"

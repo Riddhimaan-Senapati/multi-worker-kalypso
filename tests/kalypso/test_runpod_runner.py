@@ -189,13 +189,9 @@ class RunnerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
             (directory / "tools").mkdir()
-            venv = directory / ".venv"
-            (venv / "bin").mkdir(parents=True)
-            (venv / "bin/activate").write_text(f'export PATH="{venv}/bin:$PATH"\n')
-            (venv / "bin/python").write_text("#!/bin/bash\nexit 0\n")
-            (venv / "bin/vllm").write_text('#!/bin/bash\nprintf "%s\\n" "$@"\n')
-            for executable in (venv / "bin/python", venv / "bin/vllm"):
-                executable.chmod(0o755)
+            interpreter = directory / "python"
+            interpreter.write_text('#!/bin/bash\nprintf "%s\\n" "$@"\n')
+            interpreter.chmod(0o755)
             for script in ("serve_gpu.sh", "serve_cpu.sh"):
                 path = directory / "tools" / script
                 path.write_text((ROOT / "tools" / script).read_text())
@@ -203,10 +199,12 @@ class RunnerTests(unittest.TestCase):
                     with self.subTest(script=script, model_args=model_args):
                         result = subprocess.run(["bash", str(path), *model_args,
                                                  "--max-model-len", "32768"],
-                                                env=dict(os.environ, KALYPSO_VENV=str(venv), MODEL="env/model"),
+                                                env=dict(os.environ, VLLM_PYTHON=str(interpreter),
+                                                         MODEL="env/model"),
                                                 capture_output=True, text=True, check=True)
                         args = result.stdout.splitlines()
-                        self.assertEqual(args[:2], ["serve", "custom/model"])
+                        self.assertEqual(args[:3], ["-m", "vllm.entrypoints.cli.main", "serve"])
+                        self.assertEqual(args[3], "custom/model")
                         self.assertEqual(args[-2:], ["--max-model-len", "32768"])
                         self.assertNotIn("--model", args)
                 missing = subprocess.run(["bash", str(path), "--model"], capture_output=True)

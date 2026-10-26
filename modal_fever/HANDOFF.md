@@ -1,6 +1,6 @@
 # Handoff: FEVER on Modal, full index, and the vllm-bench CLI
 
-Snapshot: 2026-10-26 15:58 EDT (19:58 UTC).
+Snapshot: 2026-10-26 16:31 EDT (20:31 UTC).
 
 Repo: `/Users/ridd/Projects/multi-worker-kalypso`
 Branch: `feat/fever-modal-upload`, pushed to origin.
@@ -26,23 +26,73 @@ FEVER repeat.
 
 - Full index build completed at 18:11:50 UTC. The index has `metadata.json` and
   the 1.29 GB `ivf.pid.pt`.
-- `run009` failed at startup after the ICP loaded. The local CLI client
-  disconnected and stopped the app. It was not an OOM.
+- `run009` failed without running a trial. The sandbox exited and the CLI could
+  not collect its output: `Modal sandbox stopped; ... Modal sandbox exited
+  before output could be collected`. The recorded error does not name a cause.
+  A client disconnect is the likely explanation, not a proven one.
 - `run001` (`modal-full_fever_single/run001`) reached the benchmark. The leader
   served 112 requests, then a 4,278-token prompt exceeded `max_model_len: 4096`
   and vLLM rejected it. The trial failed with `Benchmark exited with 1`. It was
   not an OOM. `launch.log`, `launch.err`, and the failed result are kept there.
-- The single-GPU config now uses `max_model_len: 8192`, `max_num_seqs: 1`, and
-  `max_num_batched_tokens: 1024` so the leader and ColBERT fit on one L40S.
-- `run002` is running under LaunchAgent `com.kalypso.fullfever`, PID 37930,
-  app `ap-NiU8BO7b99ppaRdMrJcVNq`, started 15:58 EDT. Services are up and the
-  ICP is loading. Results: `results/modal-full_fever_single/run002/`. Logs:
-  `results/full-fever-single.out` and `.err`.
-- No other app is running. The LaunchAgent is independent of the agent session.
-  A plain `screen` or `nohup` CLI client is killed when the conversation turns
+- The single-GPU config uses `max_model_len: 8192`, `max_num_seqs: 1`, and
+  `max_num_batched_tokens: 1024`. The `max_num_seqs: 1` is not justified by
+  memory. See the concurrency warning under Known issues.
+- `run002` (`modal-full_fever_single/run002`) **completed** at 20:12 UTC. Full
+  1,000-claim baseline, one L40S shared by the leader and ColBERT. Reports:
+  `results/modal-full_fever_single/run002/reports/`. App
+  `ap-NiU8BO7b99ppaRdMrJcVNq`, run under LaunchAgent `com.kalypso.fullfever`.
+- `modal-full_fever_baseline/run001` **completed** at 20:29 UTC. The same
+  1,000-claim baseline on the separate-GPU layout, A100-40GB:2. Reports:
+  `results/modal-full_fever_baseline/run001/reports/`. App
+  `ap-gPBCXtJmBg8sJKUt4tBsuN`, run under LaunchAgent
+  `com.kalypso.fullfever.a100`.
+- No app is running now. LaunchAgents are independent of the agent session. A
+  plain `screen` or `nohup` CLI client is killed when the conversation turns
   over.
-- High-end multi-GPU sandboxes (`L40S:3`, `L40S:2`, `A100-80GB:2`,
-  `A100-40GB:2`) stayed at zero tasks. The single-GPU config is the fallback.
+
+### Full-corpus baseline: the two completed runs
+
+Both ran `fever_no_cascade_model`, `baseline`, 1,000 claims, Qwen2.5-7B, no
+cascade, `max_model_len: 8192`.
+
+| | single L40S (`modal-full_fever_single/run002`) | A100-40GB:2 (`modal-full_fever_baseline/run001`) |
+| --- | --- | --- |
+| `max_num_seqs` | 1 | 8 |
+| Latency | 648.4 s | 177.7 s |
+| Requests | 2,013 | 2,009 |
+| Kept rows | 49 | 51 |
+| Prompt tokens | 1,890,143 | 1,890,929 |
+| Prompt tokens/s | 2,909 | 10,510 |
+| Generation tokens/s | 36.7 | 132.0 |
+| Mean queue time | 64.5 s | 38.0 s |
+| Prefix cache hit | 8.8 % | 10.0 % |
+| Preemptions | 0 | 0 |
+
+The separate-GPU layout is 3.65x faster. That number conflates two changes:
+a dedicated GPU for the leader, and `max_num_seqs` 8 instead of 1. Rerun the
+single-GPU config with `max_num_seqs: 8` to isolate them.
+
+The single-GPU run kept 49 rows and the separate-GPU run kept 51. The prompt
+and generation token totals agree to within 0.1 %, so the runs did the same work
+and disagreed on two verdicts. That is the same numeric drift recorded for the
+reduced corpus, not a pipeline difference.
+
+### GPU capacity, measured 2026-10-26 16:18-16:20 EDT
+
+A throwaway Modal function requested each shape and reported `nvidia-smi`.
+
+| Request | Result |
+| --- | --- |
+| `L40S:3` | No capacity. App sat at 0 tasks for 84 s until killed. |
+| `L40S:2` | Scheduled in 31 s, two L40S |
+| `L40S:1` | Scheduled in 3.6 s, one L40S |
+| `A100-40GB:2` | Scheduled in 5 s, two A100-SXM4-40GB |
+| `A100-40GB:3` | Scheduled in 6.9 s, three A100-SXM4-40GB |
+
+The shortage is specific to three L40S. `modal_full_fever_baseline` runs as
+written. The cluster comparison can run on `A100-40GB:3` by changing the `gpu`
+field of `modal_full_fever.yaml`; the service-level `CUDA_VISIBLE_DEVICES`
+pins stay valid because only the GPU class changes.
 
 Volume `kalypso-fever` is mounted at `/fever`:
 
@@ -326,13 +376,20 @@ being interrupted during shutdown. The trial status is `ok`.
 - The single-GPU fallback started the 7B leader, loaded the full index, and
   served 112 benchmark requests in `run001`. It failed only on the 4096 context
   limit, not on memory or the index.
+- A completed full 1,000-claim run, on both layouts: `run002` at 648.4 s and
+  `modal-full_fever_baseline/run001` at 177.7 s.
+- The full ColBERT index and the 7B leader fitting together on one 48 GB L40S,
+  and the run finishing with no preemptions.
+- ColBERT retrieval on the full index returns on-topic passages. Spot-checking
+  the kept rows shows the expected Wikipedia article for each claim.
 
 Not verified:
 
-- A completed full 1,000-claim run.
-- The full ColBERT index and 7B leader fitting together on one 48 GB L40S.
 - A full cascade run.
-- `kalypso:*` metrics in a full FEVER run.
+- `kalypso:*` metrics in a full FEVER run. The CLI drops them; see Known issues.
+- The four-coordinator comparison on the full corpus.
+- Whether the single-GPU gap to the separate-GPU layout is the GPU or
+  `max_num_seqs`. See the note under the baseline table.
 
 ## Known issues and gotchas
 
@@ -342,17 +399,41 @@ Not verified:
 - **A cancelled build leaves a partial index.** The build removes a partial
   index on exceptions, but not on SIGTERM or client cancellation. Always remove
   the index directory before rerunning.
-- **High-end multi-GPU capacity is unreliable.** L40S:3, L40S:2, A100-80GB:2,
-  and A100-40GB:2 all queued at zero tasks. The single-GPU fallback is slower
-  and not comparable to the separate-GPU layout.
+- **Capacity depends on the exact shape.** Three L40S would not schedule on
+  2026-10-26 afternoon. L40S:1, L40S:2, A100-40GB:2, and A100-40GB:3 all
+  scheduled within seconds. Probe a shape before planning a run; see the
+  capacity table above.
+- **`max_num_seqs: 1` in the single-GPU config costs throughput for no memory.**
+  `gpu_memory_utilization` sizes the KV cache, not `max_num_seqs`, so lowering
+  the sequence limit saves no memory. In `run002` the mean request latency was
+  64.9 s and 64.5 s of it was queue time, with the engine's KV cache at 0.2 %
+  usage. Every other config uses `max_num_seqs: 8`. Raise it, then measure.
 - **Full-corpus prompts exceed 4096 tokens.** One prompt was 4,278 tokens.
-  The single-GPU config now uses 8192 context and one sequence. If a prompt
-  exceeds 8192, raise the limit or reduce retrieved passages.
+  Both full configs use 8192 context. If a prompt exceeds 8192, raise the limit
+  or reduce retrieved passages.
 - **A plain `screen` or `nohup` CLI client dies with the agent turn.** The
   LaunchAgent is the reliable path. Its stdout and stderr must be separate
   files; the same-file configuration lost the startup log.
-- **The CLI parser ignores `kalypso:*`.** Its metrics module only keeps
-  `vllm:*`. Our `runpod.py` report has the pipeline table.
+- **The CLI parser ignores `kalypso:*`.** `parse_metrics` keeps only names that
+  start with `vllm:` (`vllm_benchmark/vllm_bench/metrics.py:35`), so
+  `metrics_before.json`, `metrics_after.json`, and `metrics_samples.jsonl` hold
+  no scheduler series. Both full runs above captured zero `kalypso:*` values.
+  The fix is to accept `kalypso:` there and add the series to the report maps.
+  Do it before the coordinator comparison, because that run is the one that
+  needs the scheduler evidence.
+- **Engine services ignore a configured GPU pin.** `bench_util.start_engine`
+  overwrites `CUDA_VISIBLE_DEVICES` with `count - 1` for the leader and
+  `(replica - 1) % count` for everything else
+  (`vllm_benchmark/vllm_bench/bench_util.py:237-242`). Because `replica` counts
+  within a service, every single-replica service computes GPU 0. The ICP path
+  is different: `start_icp.py` keeps the value from `services.<name>.environment`.
+  That is why the ColBERT pins work and a `cascade` service would collide with
+  the worker.
+- **The full configs do not exercise the cascade.** `base.yaml` defines
+  `fever_with_cascade_model` with `dataset_percentage: 0.01`, and the full
+  configs override only `fever_no_cascade_model`. Passing
+  `--benchmark fever_with_cascade_model` with a full config would run 10 claims,
+  not 1,000.
 - **The reduced corpus is not paper-comparable.** 7,298 pages versus 5,416,568.
   The README in `data/fever_readme.md` says this explicitly.
 - **The root `container_startup.sh` collides with PR #25's BioDEX script.** Both
@@ -366,26 +447,30 @@ Not verified:
 
 ## Next steps
 
-1. Monitor `run002`:
+1. Read the two completed baselines:
+   `results/modal-full_fever_single/run002/reports/` and
+   `results/modal-full_fever_baseline/run001/reports/`. The trial files are
+   under each run's `data/fever_no_cascade_model/baseline/run_1/`.
+2. Fix the `kalypso:*` filter in the vendored CLI, then run the four
+   coordinators. `L40S:3` does not schedule, so point the cluster config at
+   `A100-40GB:3`:
    ```bash
-   tail -f results/full-fever-single.out
-   launchctl list | grep kalypso
+   vllm_bench run_scenarios --config modal_full_fever \
+     --benchmark fever_no_cascade_model \
+     --scenario baseline round_robin affinity_hash cost_aware
    ```
-2. When it finishes, read `results/modal-full_fever_single/run002/reports/`.
-   The trial files are under
-   `results/modal-full_fever_single/run002/data/fever_no_cascade_model/baseline/run_1/`.
-3. If a prompt exceeds 8192, raise `max_model_len` or reduce the number of
-   retrieved passages. Keep `max_num_seqs` low enough for the shared GPU.
-4. Retry `modal_full_fever_baseline` for the separate-GPU layout when Modal
-   capacity frees. The single-GPU timings are not comparable.
-5. Run the four coordinators on the full no-cascade benchmark with
-   `modal_full_fever` when three GPUs schedule.
-6. If the paper needs the cascade, add a fourth GPU and per-service GPU pinning.
-7. For paper numbers, use the full corpus, the paper cascade, and multiple
-   repeats. The reduced runs are integration evidence only.
-8. Clean up when done:
+   The baseline in that command is the one `modal_full_fever_baseline` already
+   ran, so it only needs to run again if the GPU class changes.
+3. To separate the GPU from the batch limit, rerun `modal_full_fever_single`
+   with `max_num_seqs: 8`. It costs one L40S for about 15 minutes.
+4. The cascade is the last item. It needs a fourth GPU plus engine-side pinning
+   (see Known issues), and a full-corpus `fever_with_cascade_model` entry.
+5. For paper numbers, use the full corpus, the paper cascade, at least three
+   repeats (`runs:` is 1 in every Modal config), and one GPU class throughout.
+   The reduced runs are integration evidence only.
+6. Clean up when done:
    ```bash
-   launchctl bootout gui/$(id -u)/com.kalypso.fullfever
+   launchctl bootout gui/$(id -u)/com.kalypso.fullfever.a100
    modal app stop <app-id>
    modal volume rm -r kalypso-fever
    ```
@@ -393,9 +478,16 @@ Not verified:
 ## Commands and costs
 
 - Build: about $4 to $5 on one L40S.
-- Full baseline, single L40S fallback: 20 to 40 minutes, about $1 to $2.
-- Full baseline, three L40S: 25 to 45 minutes, about $4 to $6.
-- L40S: $1.95 per GPU-hour. Three GPUs: $5.85 per hour.
+- Full baseline, single L40S: 14 minutes wall in `run002`, so about $0.45 at
+  the L40S rate.
+- Full baseline, two A100-40GB: 10 minutes wall in
+  `modal-full_fever_baseline/run001`. The dollar figure is not derived here
+  because this document has no A100 rate.
+- Startup is 2 to 6 minutes before the benchmark starts. The full ColBERT index
+  load ranged from 166 s on L40S in `run002` to 363 s on A100 in the baseline
+  run. The 7B engine was healthy at 120 s.
+- L40S: $1.95 per GPU-hour. Three GPUs: $5.85 per hour. The A100-40GB figure is
+  not in this document; check the Modal pricing page before budgeting.
 - Volume: $0.09/GiB/month.
 - Test suite: `.venv/bin/python -m unittest discover -s tests/kalypso` (84).
 - CLI tests: `cd vllm_benchmark && python -m unittest discover -s tests` (26).

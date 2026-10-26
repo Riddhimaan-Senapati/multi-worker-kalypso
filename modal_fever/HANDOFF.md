@@ -91,10 +91,27 @@ All eight trials are `ok`. No forced admissions, no failed or cancelled tasks,
 and no remote transport retries. Task retries were 9 for the A100 baseline and
 5 for each cluster scenario.
 
-`cost_aware` is the fastest scenario on A100 and the slowest on L40S. Both are
-single samples, so this is a reason to repeat the run rather than evidence that
-the coordinator behaves differently by GPU class. The Kalypso queue wait on
-L40S is 2.4 s for all three cluster scenarios, against 6 to 8 s on A100.
+**The table above is n=1 and the repeats contradict its A100 ranking.** The
+three-repeat A100 set finished at 19:37 UTC in `modal-full_fever/run003`:
+
+| Scenario | Mean ± sd | Spread | Vs baseline |
+| --- | --- | --- | --- |
+| baseline | 160.7 ± 10.9 s | 6.8 % | |
+| round_robin | 79.9 ± 4.3 s | 5.3 % | 2.01x |
+| affinity_hash | 80.3 ± 0.9 s | 1.1 % | 2.00x |
+| cost_aware | 85.4 ± 4.4 s | 5.1 % | 1.88x |
+
+`cost_aware` was the fastest scenario in the single sample and is now the
+slowest, and the three cluster scenarios sit within about 1.6 standard errors of
+each other. Read the A100 coordinator comparison as "all three beat the
+baseline by about 2x and do not separate", not as a ranking. Do not quote the
+n=1 speedups of 2.09x for `cost_aware` or the `affinity_hash` lead.
+
+The Kalypso queue wait is not usable yet. Its per-repeat range is 0.56 to 27.3 s
+on baseline, 0.49 to 6.69 s on `round_robin`, and 0.64 to 7.61 s on
+`cost_aware`, while `affinity_hash` stayed at 6.13 to 6.30 s. The metric covers
+admission wait only, not time queued inside vLLM, so a repeat that admits
+everything at once reports near-zero. Investigate before publishing that column.
 
 Read the cluster rows against the baseline with two caveats.
 

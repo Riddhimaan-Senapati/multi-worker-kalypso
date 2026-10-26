@@ -1,4 +1,4 @@
-"""One sampler for existing vLLM counters, histograms, and engine gauges."""
+"""One sampler for existing vLLM and Kalypso scheduler metrics."""
 
 import json
 import time
@@ -15,24 +15,35 @@ COUNTERS = {
     "cache_queries": "vllm:prefix_cache_queries_total",
     "cache_hits": "vllm:prefix_cache_hits_total",
     "preemptions": "vllm:num_preemptions_total",
+    "kalypso_tasks_started": "kalypso:tasks_started_total",
+    "kalypso_tasks_completed": "kalypso:tasks_completed_total",
+    "kalypso_task_retries": "kalypso:task_retries_total",
+    "kalypso_tasks_failed": "kalypso:tasks_failed_total",
+    "kalypso_tasks_cancelled": "kalypso:tasks_cancelled_total",
+    "kalypso_forced_admissions": "kalypso:forced_admissions_total",
+    "kalypso_remote_retries": "kalypso:remote_transport_retries_total",
+    "kalypso_remote_failures": "kalypso:remote_transport_failures_total",
 }
 HISTOGRAMS = {
     "request_latency": "vllm:e2e_request_latency_seconds",
     "queue_time": "vllm:request_queue_time_seconds",
     "time_to_first_token": "vllm:time_to_first_token_seconds",
+    "kalypso_task_queue_wait": "kalypso:task_queue_wait_seconds",
+    "kalypso_task_execution": "kalypso:task_execution_seconds",
 }
 GAUGES = {
     "running": "vllm:num_requests_running",
     "waiting": "vllm:num_requests_waiting",
     "kv_cache_usage": "vllm:kv_cache_usage_perc",
 }
+PREFIXES = ("vllm:", "kalypso:")
 
 
 def parse_metrics(text):
     values = {}
     for family in text_string_to_metric_families(text):
         for sample in family.samples:
-            if sample.name.startswith("vllm:"):
+            if sample.name.startswith(PREFIXES):
                 values[sample.name] = values.get(sample.name, 0) + sample.value
     return values
 

@@ -9,6 +9,14 @@ It lives here so the CLI extension is part of the `feat/fever-modal-upload`
 branch instead of a separate fork. The upstream patch remains at
 `docs/patches/vllm-benchmark-extra-volumes.patch` for a future upstream PR.
 
+Local changes after `a4478d0`:
+
+- `metrics.py` keeps `kalypso:*` as well as `vllm:*`, and the report maps carry
+  the Kalypso scheduler counters and histograms. Upstream drops every series it
+  does not recognise, so a Kalypso run reported no task counts, retries, forced
+  admissions, or per-task queue wait. The leader exposes `kalypso:*`; the worker
+  exposes only `vllm:*`, so those columns are empty for worker rows.
+
 Install it editable from the repository root:
 
 ```bash

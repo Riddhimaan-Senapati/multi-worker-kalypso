@@ -545,6 +545,37 @@ class CliTests(unittest.TestCase):
         self.assertIsNone(rows[0]["prompt_tokens"])
         self.assertIsNone(rows[0]["requests"])
 
+    def test_kalypso_scheduler_metrics_survive_parsing_and_deltas(self):
+        values = parse_metrics(
+            'kalypso:tasks_started_total{stage="1"} 5\n'
+            'kalypso:tasks_started_total{stage="2"} 2\n'
+            'kalypso:task_queue_wait_seconds_sum{stage="1"} 1.5\n'
+            'kalypso:task_queue_wait_seconds_count{stage="1"} 3\n'
+            'vllm:prompt_tokens_total{model="a"} 7\n'
+            "unrelated_metric 9\n"
+        )
+        self.assertEqual(values["kalypso:tasks_started_total"], 7)
+        self.assertEqual(values["kalypso:task_queue_wait_seconds_sum"], 1.5)
+        self.assertEqual(values["vllm:prompt_tokens_total"], 7)
+        self.assertNotIn("unrelated_metric", values)
+        rows = deltas(
+            {"leader": {"values": {"kalypso:tasks_started_total": 10}}},
+            {
+                "leader": {
+                    "values": {
+                        "kalypso:tasks_started_total": 14,
+                        "kalypso:tasks_completed_total": 12,
+                        "kalypso:task_queue_wait_seconds_sum": 3.0,
+                        "kalypso:task_queue_wait_seconds_count": 4,
+                    }
+                }
+            },
+            2,
+        )
+        self.assertEqual(rows[0]["kalypso_tasks_started"], 4)
+        self.assertEqual(rows[0]["kalypso_tasks_completed"], 12)
+        self.assertEqual(rows[0]["kalypso_task_queue_wait_mean_sec"], 0.75)
+
     def test_reports_keep_missing_trials_and_distinct_benchmarks(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

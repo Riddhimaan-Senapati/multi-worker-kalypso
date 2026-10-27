@@ -23,7 +23,7 @@ class ModalTests(unittest.TestCase):
     def tearDown(self):
         bench_util._context.cache_clear()
 
-    def test_run_scenarios_owns_fresh_app_and_closes_it_on_every_exit(self):
+    def test_run_scenarios_uses_a_deployed_app_that_survives_a_drop(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             configs = root / ".vllm_bench/configs"
@@ -35,14 +35,13 @@ class ModalTests(unittest.TestCase):
             sdk = MagicMock()
             apps = []
 
-            def new_app(name):
+            def lookup(name, create_if_missing):
                 app = MagicMock()
                 app.app_id = f"ap-test-{len(apps)}"
-                app.run.return_value.__enter__.return_value = app
                 apps.append(app)
                 return app
 
-            sdk.App.side_effect = new_app
+            sdk.App.lookup.side_effect = lookup
             for status, expected in [
                 ("ok", 0),
                 ("failed", 1),
@@ -61,6 +60,7 @@ class ModalTests(unittest.TestCase):
                         raise KeyboardInterrupt
                     return SimpleNamespace(status=status)
 
+                sdk.App.lookup.reset_mock()
                 with (
                     self.subTest(status=status),
                     patch("vllm_bench.providers.modal.modal_sdk", return_value=sdk),
@@ -87,11 +87,12 @@ class ModalTests(unittest.TestCase):
                     self.assertEqual(
                         run.call_count, 2 if status in {"ok", "failed"} else 1
                     )
-                    apps[-1].run.assert_called_once_with()
-                    apps[-1].run.return_value.__exit__.assert_called_once()
+                    sdk.App.lookup.assert_called_once_with(
+                        settings.modal.app, create_if_missing=True
+                    )
+                    apps[-1].run.assert_not_called()
                     self.assertIsNone(providers[0].app)
             self.assertEqual(len(apps), 5)
-            sdk.App.lookup.assert_not_called()
 
     def test_config_extends_environment_and_preserves_benchmarks(self):
         with tempfile.TemporaryDirectory() as temporary:

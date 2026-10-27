@@ -148,14 +148,20 @@ class ModalProvider(Provider):
     @contextmanager
     def run_session(self):
         modal = modal_sdk()
-        with modal.enable_output(), modal.App(self.config.modal.app).run() as app:
+        with modal.enable_output():
+            # A deployed app outlives this client's connection. An ephemeral
+            # `App(...).run()` is stopped as soon as Modal decides the client has
+            # disconnected, which kills the sandbox mid-benchmark and fails every
+            # later trial in the same invocation with "App ... is stopped or
+            # disabled". `lookup` also replaces an app that was stopped earlier.
+            app = modal.App.lookup(self.config.modal.app, create_if_missing=True)
             self.app = app
-            log(f"Started fresh Modal app: {app.app_id}")
+            log(f"Using Modal app: {app.app_id}")
             try:
                 yield
             finally:
                 self.app = None
-                log(f"Stopping Modal app: {app.app_id}")
+                log(f"Finished with Modal app: {app.app_id}")
 
     def start(self, trial, directory):
         if self.state_path.exists():

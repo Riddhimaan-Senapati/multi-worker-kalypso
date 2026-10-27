@@ -1,15 +1,28 @@
 # SPDX-License-Identifier: Apache-2.0
 """Build the full-FEVER paper tables from recorded CLI runs.
 
-Reads the newest run directory of each matrix config, requires the requested
-number of repeats per scenario, and prints Markdown. Nothing here starts a
-provider or contacts an engine.
+Reads the runs listed in PAPER_RUNS, reports the repeats found per scenario, and
+prints Markdown. Nothing here starts a provider or contacts an engine.
 """
 
 import argparse
 import json
 import statistics
 from pathlib import Path
+
+# The three-repeat batch behind the paper tables. Earlier single-repeat runs are
+# left out on purpose: including them inflates n and blends measurements taken
+# under different code. Update this list when the batch is rerun.
+PAPER_RUNS = {
+    "modal_full_fever_single_a100": ("run002",),
+    "modal_full_fever_single": ("run004",),
+    "modal_full_fever_baseline": ("run002",),
+    "modal_full_fever_baseline_l40s": ("run002",),
+    "modal_full_fever": ("run003",),
+    # The L40S 3-GPU cell lost trials to capacity and client drops, so its
+    # repeats are spread over four runs.
+    "modal_full_fever_l40s": ("run003", "run004", "run005", "run006"),
+}
 
 CELLS = [
     ("modal_full_fever_single_a100", "1 GPU shared", "A100-40GB"),
@@ -36,13 +49,20 @@ def results_directory(results_root, config):
     return results_root / f"{provider}-{name}"
 
 
-def newest_run(results_root, config):
-    """Return the highest runNNN directory holding at least one trial result."""
-    found = []
-    for path in results_directory(results_root, config).glob("run*"):
-        if any(path.glob("data/*/*/run_*/result.json")):
-            found.append(path)
-    return max(found, key=lambda p: int(p.name.removeprefix("run"))) if found else None
+def merge_trials(trial_lists):
+    """One trial per (scenario, repeat), newest passing trial winning.
+
+    A cell is often split over several runs when one fails part way, so no
+    single run directory is guaranteed to hold every repeat.
+    """
+    best = {}
+    for trials in trial_lists:
+        for trial in trials:
+            key = (trial["scenario"], trial["repeat"])
+            current = best.get(key)
+            if current is None or trial["status"] == "ok" or current["status"] != "ok":
+                best[key] = trial
+    return sorted(best.values(), key=lambda t: (t["scenario"], t["repeat"]))
 
 
 def load_trials(run_directory):
@@ -96,19 +116,25 @@ def by_scenario(trials):
     return {name: summarise(items) for name, items in grouped.items()}
 
 
-def collect(results_root):
-    """Return {config: {"layout", "gpu", "run", "summary"}} for cells with trials."""
+def collect(results_root, runs_by_config):
+    """Return {config: {"layout", "gpu", "runs", "summary"}} for the named runs.
+
+    Only the runs listed in PAPER_RUNS are read. Mixing in an earlier session
+    would inflate the repeat count and blend measurements taken under different
+    code.
+    """
     collected = {}
     for config, layout, gpu in CELLS:
-        run = newest_run(results_root, config)
-        if run is None:
+        names = runs_by_config.get(config, ())
+        runs = [results_directory(results_root, config) / name for name in names]
+        runs = [path for path in runs if path.is_dir()]
+        if not runs:
             continue
-        summary = by_scenario(load_trials(run))
         collected[config] = {
             "layout": layout,
             "gpu": gpu,
-            "run": run.name,
-            "summary": summary,
+            "runs": ", ".join(path.name for path in runs),
+            "summary": by_scenario(merge_trials([load_trials(p) for p in runs])),
         }
     return collected
 
@@ -175,7 +201,7 @@ def main():
     parser.add_argument("--repeats", default=3, type=int)
     arguments = parser.parse_args()
 
-    collected = collect(arguments.root)
+    collected = collect(arguments.root, PAPER_RUNS)
     print("## Layout matrix\n")
     print(table_layout(collected, arguments.repeats))
     print("\n## Coordinators\n")
@@ -183,7 +209,7 @@ def main():
     print("\nRuns read:")
     for config, _, _ in CELLS:
         cell = collected.get(config)
-        print(f"- {config}: {cell['run'] if cell else 'missing'}")
+        print(f"- {config}: {cell['runs'] if cell else 'missing'}")
 
 
 if __name__ == "__main__":

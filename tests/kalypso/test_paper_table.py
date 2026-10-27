@@ -53,31 +53,24 @@ class PaperTableTests(unittest.TestCase):
         summary = paper_table.summarise([trial(1, rows=50), trial(2, rows=52)])
         self.assertEqual(summary["rows"], (51.0, 50, 52))
 
-    def test_a_passing_trial_beats_a_failed_one_for_the_same_repeat(self):
+    def test_failed_trials_are_kept_so_they_count_as_attempted(self):
         merged = paper_table.merge_trials(
-            [
-                [trial(1, status="failed", latency=None)],
-                [trial(1, latency=120.0)],
-            ]
+            [[trial(1, status="failed", latency=None)], [trial(1, latency=120.0)]]
         )
-        self.assertEqual([t["status"] for t in merged], ["ok"])
-        self.assertAlmostEqual(merged[0]["latency_sec"], 120.0)
+        self.assertEqual([t["status"] for t in merged], ["failed", "ok"])
+        summary = paper_table.summarise(merged)
+        self.assertEqual((summary["n"], summary["attempted"]), (1, 2))
 
-    def test_the_newest_passing_trial_wins_and_failures_never_replace_it(self):
+    def test_two_runs_that_each_reach_repeat_one_count_twice(self):
         merged = paper_table.merge_trials(
-            [
-                [trial(1, latency=100.0)],
-                [trial(1, latency=200.0)],
-                [trial(1, status="failed", latency=None)],
-            ]
+            [[trial(1, latency=100.0)], [trial(1, latency=200.0)]]
         )
-        self.assertEqual(len(merged), 1)
-        self.assertAlmostEqual(merged[0]["latency_sec"], 200.0)
+        summary = paper_table.summarise(merged)
+        self.assertEqual(summary["n"], 2)
+        self.assertAlmostEqual(summary["latency"][0], 150.0)
 
     def test_repeats_from_several_runs_are_combined(self):
-        merged = paper_table.merge_trials(
-            [[trial(1)], [trial(2)], [trial(3)]]
-        )
+        merged = paper_table.merge_trials([[trial(1)], [trial(2)], [trial(3)]])
         self.assertEqual([t["repeat"] for t in merged], [1, 2, 3])
 
     def test_results_directory_swaps_the_provider_separator(self):

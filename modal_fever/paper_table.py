@@ -20,8 +20,9 @@ PAPER_RUNS = {
     "modal_full_fever_baseline_l40s": ("run002",),
     "modal_full_fever": ("run003",),
     # The L40S 3-GPU cell lost trials to capacity and client drops, so its
-    # repeats are spread over four runs.
-    "modal_full_fever_l40s": ("run003", "run004", "run005", "run006"),
+    # repeats are spread over five runs. round_robin is run004 repeat 3 plus
+    # run008 repeats 1 and 2.
+    "modal_full_fever_l40s": ("run003", "run004", "run005", "run006", "run008"),
 }
 
 CELLS = [
@@ -50,19 +51,15 @@ def results_directory(results_root, config):
 
 
 def merge_trials(trial_lists):
-    """One trial per (scenario, repeat), newest passing trial winning.
+    """Every trial from the listed runs, in scenario and repeat order.
 
-    A cell is often split over several runs when one fails part way, so no
-    single run directory is guaranteed to hold every repeat.
+    A repeat index is counted once per run, not globally. A cell is often split
+    over several runs when one dies part way, and two runs that each only reach
+    their first repeat are still two independent measurements on two sandboxes.
+    Trials that failed stay in the list so they count as attempted.
     """
-    best = {}
-    for trials in trial_lists:
-        for trial in trials:
-            key = (trial["scenario"], trial["repeat"])
-            current = best.get(key)
-            if current is None or trial["status"] == "ok" or current["status"] != "ok":
-                best[key] = trial
-    return sorted(best.values(), key=lambda t: (t["scenario"], t["repeat"]))
+    merged = [trial for trials in trial_lists for trial in trials]
+    return sorted(merged, key=lambda t: (t["scenario"], t["repeat"]))
 
 
 def load_trials(run_directory):

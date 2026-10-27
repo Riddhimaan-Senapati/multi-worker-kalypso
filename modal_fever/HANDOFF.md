@@ -57,138 +57,79 @@ FEVER repeat.
   `modal-full_fever_baseline_l40s/run001` (L40S:2),
   `modal-full_fever_single/run003` (L40S:1 at `max_num_seqs: 8`), and
   `modal-full_fever_l40s/run001` (L40S:3, four coordinators).
-- **The paper table is running.** LaunchAgent `com.kalypso.paper-table`, script
-  `results/run_paper_table.sh`, started 18:25 UTC, expected around 21:50. Three
-  repeats of every cell. Order: `modal_full_fever` (12 trials, 78 minutes), then
-  `modal_full_fever_l40s` (12 trials, 64 minutes), then the four baseline cells
-  (3 trials each). Estimated 3.4 hours and about $18. Results land in new run
-  directories, so `modal-full_fever/run003` is the A100 table run and
-  `modal-full_fever_l40s/run002` is the L40S one. Watch it with:
-  ```bash
-  tail -f results/paper-table.out
-  grep -a "=== START\|=== END\|PAPER TABLE DONE" results/paper-table.out
-  ```
-- No other app is running. LaunchAgents are independent of the agent session. A
-  plain `screen` or `nohup` CLI client is killed when the conversation turns
-  over.
+- **The paper table is complete.** Three repeats of all six cells, 24 trials on
+  the two coordinator cells and 3 on each baseline cell, all `ok`. About $23.50
+  and roughly 7 hours of wall time, including three attempts at the L40S 3-GPU
+  cell. The numbers are in the two tables below; regenerate them with
+  `python3 modal_fever/paper_table.py`. The L40S cell took four extra runs to
+  finish, so `PAPER_RUNS` in `paper_table.py` names every run the batch uses.
+- No app is running. Seven LaunchAgents are loaded but all have exited; the
+  commands to remove them are under Next steps.
 
 ### Coordinator comparison, full corpus
 
-1,000 claims, one repeat each, on both 3-GPU cells. The baseline scenario runs
-the leader alone; the other three add the worker.
+Three repeats per scenario, 1,000 claims, one repeat being one trial in its own
+sandbox. The baseline scenario runs the leader alone; the other three add the
+worker. These are the numbers to quote.
 
-| Scenario | A100-40GB:3 | L40S:3 | Rows A / L | Cache hit L / W (A) | Cache hit L / W (L) |
-| --- | --- | --- | --- | --- | --- |
-| baseline | 169.7 s | 191.5 s | 51 / 51 | 10.0 / - | 11.5 / - |
-| round_robin | 91.6 s | 100.4 s | 51 / 53 | 9.2 / 8.9 | 8.4 / 8.7 |
-| affinity_hash | 90.6 s | 99.3 s | 51 / 51 | 13.1 / 12.5 | 12.1 / 11.9 |
-| cost_aware | 81.2 s | 102.7 s | 52 / 51 | 9.1 / 11.6 | 9.7 / 9.5 |
+| Scenario | A100-40GB:3 | L40S:3 | Speedup A / L | n A / L |
+| --- | --- | --- | --- | --- |
+| baseline | 160.7 ± 10.9 s | 194.6 ± 1.4 s | 1.00 / 1.00 | 3 / 3 |
+| round_robin | 79.9 ± 4.3 s | 101.4 ± 0.9 s | 2.01 / 1.92 | 3 / 3 |
+| affinity_hash | 80.3 ± 0.9 s | 99.2 ± 1.3 s | 2.00 / 1.96 | 3 / 3 |
+| cost_aware | 85.4 ± 4.4 s | 100.4 ± 2.3 s | 1.88 / 1.94 | 3 / 3 |
 
-Speedup over the baseline of the same GPU class: `round_robin` 1.85x on A100 and
-1.91x on L40S, `affinity_hash` 1.87x and 1.93x, `cost_aware` 2.09x and 1.86x.
+All 24 trials are `ok`. No forced admissions, no failed or cancelled tasks, and
+no remote transport retries. Task retries were 9 for the A100 baseline and 5 for
+each cluster scenario.
 
-All eight trials are `ok`. No forced admissions, no failed or cancelled tasks,
-and no remote transport retries. Task retries were 9 for the A100 baseline and
-5 for each cluster scenario.
+- All three coordinators beat the baseline by roughly 2x and do not separate
+  from each other on either GPU class. On L40S the three cluster means span
+  2.2 s. The single-sample ranking, where `cost_aware` led at 2.09x on A100, does
+  not survive repeats: across three it is the slowest at 1.88x.
+- `affinity_hash` has the tightest spread of anything measured, 0.9 s, and the
+  highest cache hit rate at 13.0 %, but its latency equals `round_robin`'s. The
+  extra cache hits are not converting into wall-clock time, which points at the
+  low absolute hit rate as the limiter.
+- A cluster scenario admits against 2x the budget, because
+  `api_server.py:1570` multiplies the per-GPU KV budget by the worker count. The
+  baseline admits against 11.3 GB, the cluster against 22.7 GB, so part of the
+  speedup is extra admitted concurrency rather than only the second GPU.
+- The Kalypso queue-wait column is not usable. Its per-repeat range is 0.56 to
+  27.3 s on baseline and 0.49 to 6.69 s on `round_robin`, while `affinity_hash`
+  stayed at 6.13 to 6.30 s. It measures admission wait only, not time queued
+  inside vLLM, so a repeat that admits everything at once reports near zero.
+  Investigate before publishing that column.
 
-**The table above is n=1 and the repeats contradict it.** Five of the six cells
-finished with three repeats each between 18:25 and 21:06 UTC. The L40S 3-GPU
-cell failed on every trial and is being rerun.
+### Full-corpus baseline: the layout by GPU matrix
 
-Three-repeat layout matrix, mean ± sample deviation:
+Every cell runs `fever_no_cascade_model`, `baseline`, 1,000 claims, Qwen2.5-7B,
+no cascade, `max_model_len: 8192`, `max_num_seqs: 8`, three repeats each.
 
 | Layout | A100-40GB | L40S |
 | --- | --- | --- |
 | 1 GPU shared | 162.1 ± 2.0 s | 198.5 ± 2.6 s |
 | 2 GPU | 156.0 ± 3.9 s | 195.4 ± 4.3 s |
-| 3 GPU | 160.7 ± 10.9 s | rerun pending |
+| 3 GPU | 160.7 ± 10.9 s | 194.6 ± 1.4 s |
 
-The baseline is insensitive to the layout. On A100 the three layouts land
-within 4 s of each other, 2.5 %, and on L40S the two completed cells are 1.6 %
-apart. A dedicated GPU for ColBERT buys almost nothing. What does matter is the
-GPU class: A100 is about 20 % faster than L40S at every layout, with spreads
-under 4 s.
+- Layout is worth single digits. The whole 1 to 3 GPU range spans 3.9 s (2.0 %)
+  on L40S and 6.1 s (3.9 %) on A100. Giving ColBERT its own GPU does not pay for
+  itself on this workload.
+- GPU class is worth about 20 %. A100 leads L40S at every layout, by 18 to 22 %.
+- The baseline is not GPU-bound. It spends its time in Kalypso admission and in
+  vLLM's internal queue, which is why extra hardware does not move it.
 
-The three-repeat A100 coordinator set finished at 19:37 UTC in
-`modal-full_fever/run003`:
+Kept rows are 51 everywhere except the L40S 1-GPU cell, which ranged 49 to 51.
+Prompt and generation token totals agree to within 0.1 %, so every cell did the
+same work and a few verdicts drifted. That is the numeric drift recorded for the
+reduced corpus, not a layout difference.
 
-| Scenario | Mean ± sd | Spread | Vs baseline |
-| --- | --- | --- | --- |
-| baseline | 160.7 ± 10.9 s | 6.8 % | |
-| round_robin | 79.9 ± 4.3 s | 5.3 % | 2.01x |
-| affinity_hash | 80.3 ± 0.9 s | 1.1 % | 2.00x |
-| cost_aware | 85.4 ± 4.4 s | 5.1 % | 1.88x |
-
-`cost_aware` was the fastest scenario in the single sample and is now the
-slowest, and the three cluster scenarios sit within about 1.6 standard errors of
-each other. Read the A100 coordinator comparison as "all three beat the
-baseline by about 2x and do not separate", not as a ranking. Do not quote the
-n=1 speedups of 2.09x for `cost_aware` or the `affinity_hash` lead.
-
-`affinity_hash` has the tightest spread of anything measured, 0.9 s, and the
-highest cache hit rate at 13.0 %, but its latency equals `round_robin`'s. Extra
-cache hits are not converting into wall-clock time, which points at the low
-absolute hit rate as the limiter.
-
-The Kalypso queue wait is not usable yet. Its per-repeat range is 0.56 to 27.3 s
-on baseline, 0.49 to 6.69 s on `round_robin`, and 0.64 to 7.61 s on
-`cost_aware`, while `affinity_hash` stayed at 6.13 to 6.30 s. The metric covers
-admission wait only, not time queued inside vLLM, so a repeat that admits
-everything at once reports near-zero. Investigate before publishing that column.
-
-Read the cluster rows against the baseline with two caveats.
-
-- A cluster scenario gets 2x Kalypso's admission budget, because
-  `api_server.py:1570` multiplies the per-GPU KV budget by the worker count. The
-  baseline admits against 11.3 GB and the cluster against 22.7 GB. Part of the
-  speedup is that extra admitted concurrency, not only the second GPU.
-- One repeat each. The reduced-corpus work showed that generated search queries
-  drift between runs, and `cost_aware` already disagreed with the other three on
-  one verdict (52 rows against 51).
-
-The prefix cache hit rate stays under 14 % on every scenario. `affinity_hash` is
-the highest, which is the direction its design predicts, but the margin over
-`cost_aware` is small and one repeat cannot separate them.
-
-### Full-corpus baseline: the layout by GPU matrix
-
-Every cell runs `fever_no_cascade_model`, `baseline`, 1,000 claims, Qwen2.5-7B,
-no cascade, `max_model_len: 8192`, `max_num_seqs: 8`. One repeat each.
-
-| Layout | GPU | Latency | Rows | Kalypso queue wait | Cache hit | Config / run |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 GPU shared | A100-40GB | 161.6 s | 50 | 60.4 s | 6.0 % | `modal_full_fever_single_a100/run001` |
-| 1 GPU shared | L40S | 204.3 s | 51 | 66.3 s | 9.2 % | `modal_full_fever_single/run003` |
-| 2 GPU | A100-40GB | 177.7 s | 51 | not captured | 10.0 % | `modal_full_fever_baseline/run001` |
-| 2 GPU | L40S | 189.0 s | 51 | 26.3 s | 11.5 % | `modal_full_fever_baseline_l40s/run001` |
-| 3 GPU, baseline | A100-40GB | 169.7 s | 51 | 27.7 s | 10.0 % | `modal_full_fever/run002` |
-| 3 GPU, baseline | L40S | 191.5 s | 51 | 26.6 s | 11.5 % | `modal_full_fever_l40s/run001` |
-
-Three things to take from this table.
-
-- Giving ColBERT its own GPU barely helps the baseline. On L40S the second GPU
-  buys 204.3 to 189.0 s, about 8 %. On A100 the shared card is nominally the
-  faster cell at 161.6 s against 177.7 s, which is a 9 % gap on one sample and
-  should not be read as a win for sharing. The baseline is not GPU-bound.
-- The queue wait tells the same story from the other side. Sharing a card
-  leaves the leader 60 to 66 s of queue wait per task against 26 s when ColBERT
-  is elsewhere, so the shared layout spends its time waiting rather than
-  computing.
-- A100 beats L40S by 26 % on one shared card and by 6 % on two. The 2-GPU gap
-  is inside the noise of a single sample.
-
-The `modal_full_fever_baseline/run001` queue wait is blank because that run
-predates the `kalypso:*` metrics fix. Rerun it if that column matters.
-
-`modal_full_fever_single/run002` is the same 1-GPU L40S cell at
+`modal-full_fever_single/run002` is the same 1-GPU L40S cell at
 `max_num_seqs: 1` and took 648.4 s against `run003`'s 204.3 s. That 3.17x is the
-cost of serializing requests, with identical work: prompt tokens were 1,890,143
-and 1,891,264. Keep `run002` only as that comparison.
+cost of serializing requests, with identical work: 1,890,143 and 1,891,264
+prompt tokens.
 
-Kept rows vary by one or two across cells, 50 to 53 in the wider set. Prompt and
-generation token totals agree to within 0.1 %, so the runs did the same work and
-disagreed on a few verdicts. That is the numeric drift recorded for the reduced
-corpus, not a layout difference.
+Regenerate both tables with `python3 modal_fever/paper_table.py`.
 
 ### GPU capacity, measured 2026-10-26 16:18-16:20 EDT
 
@@ -532,15 +473,23 @@ Not verified:
   Three L40S Functions would not schedule on 2026-10-26 afternoon. L40S:1,
   L40S:2, A100-40GB:2, and A100-40GB:3 did. The CLI uses `Sandbox.create`, so
   probe the sandbox lane before planning a run; see the capacity table above.
-- **An app dies with the client connection, and takes the rest of its cell.**
-  The first L40S 3-GPU paper cell lost all 12 trials. Its app
-  `ap-ZcbTRhtsicKWZfXTHxmapY` logged `Stopping app - local client disconnected`
-  after 7 minutes, the first trial failed with `The Sandbox is unavailable`,
-  and the remaining trials failed with `App ... is stopped or disabled` because
-  `App.lookup` returns the stopped app. The CLI process was alive throughout and
-  ran the next four cells, so this was a connection drop, not a crash. It is the
-  same failure as `run009`. Mitigation: run one scenario per invocation, which
-  caps a drop at three trials. The rerun script is `results/run_paper_l40s3.sh`.
+- **The app was ephemeral, so a dropped client connection killed a whole cell.
+  Fixed in `fe1ea79`.** `ModalProvider.run_session` entered
+  `modal.App(name).run()`, which makes an *ephemeral* app. Modal's own docs say
+  an ephemeral app is stopped "when the server detects that the client is no
+  longer connected" (`references/guide/apps.md` in the Modal skill). One trial's
+  app logged `Stopping app - local client disconnected` seconds before the
+  sandbox died with a `KeyboardInterrupt` in `modal_runtime`, and every later
+  trial in that invocation then failed with `App ... is stopped or disabled`,
+  because `run_session` handed the same stopped app handle to `start()` for the
+  rest of the cell. The `vllm_bench` process itself never exited, which is why
+  the following cells ran normally. This cost three separate attempts on the
+  L40S 3-GPU cell.
+  `run_session` now uses `App.lookup(name, create_if_missing=True)`, which
+  returns a deployed app that outlives the client. Verified by probe: two
+  separate processes get the same app id, and after `modal app stop` the next
+  lookup returns a new id and sandboxes work, so a stale stopped app self-heals.
+  `tests/test_modal.py` asserts lookup is used and `run` is not.
 - **App creation is rate limited, and a stalled run looks like a capacity
   wait.** The first attempt at `modal-full_fever/run002` sat for seven minutes
   with no container, near-zero CPU, and no `.vllm_bench/state.json` before it
@@ -616,10 +565,13 @@ Not verified:
 3. The cascade is the last item. It needs a fourth GPU plus engine-side pinning
    (see Known issues), and a full-corpus `fever_with_cascade_model` entry. The
    paper table above is the no-cascade baseline.
-4. Clean up when done, removing only the agents that are still loaded:
+4. Remove the loaded-but-exited LaunchAgents, then the volume when the study is
+   over:
    ```bash
-   launchctl bootout gui/$(id -u)/com.kalypso.paper-table
-   modal app stop <app-id>
+   for label in paper-table paper-l40s3 paper-rr-l40s3 paper-rr-retry \
+                gpu-gamut coordinators fullfever.a100 fullfever; do
+     launchctl bootout gui/$(id -u)/com.kalypso.$label 2>/dev/null
+   done
    modal volume rm -r kalypso-fever
    ```
 

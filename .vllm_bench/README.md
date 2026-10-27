@@ -1,11 +1,20 @@
 # Kalypso benchmark integration
 
-The CLI is vendored at `vllm_benchmark/` in this repository and includes the
-`modal.volumes` extension. Install it in a host environment with Modal support:
+The CLI is an external dependency, not part of this repository. These configs
+need a `vllm-benchmark` checkout carrying the local changes in
+`docs/patches/vllm-benchmark-kalypso-fork.patch`: `modal.volumes` support,
+`kalypso:*` metrics, and a deployed Modal app. Build it, then install it into a
+host environment with Modal support:
 
 ```bash
-python -m pip install -e 'vllm_benchmark[modal]'
+git clone https://github.com/viniciusCSreis/vllm_benchmark
+cd vllm_benchmark && git checkout 9d6fed8
+git apply -p1 /path/to/multi-worker-kalypso/docs/patches/vllm-benchmark-kalypso-fork.patch
+python -m pip install '.[modal]'
 ```
+
+The published `vllm-benchmark 0.1.1` release rejects the `volumes` field, so a
+plain `pip install vllm-benchmark` will not run these configs.
 
 ## Config files
 
@@ -35,6 +44,15 @@ not the number of services.
 | 1 GPU, leader and ColBERT share GPU 0 | `modal_full_fever_single_a100` | `modal_full_fever_single` |
 | 2 GPU, leader on GPU 1, ColBERT on GPU 0 | `modal_full_fever_baseline` | `modal_full_fever_baseline_l40s` |
 | 3 GPU, worker GPU 0, ColBERT GPU 1, leader GPU 2 | `modal_full_fever` | `modal_full_fever_l40s` |
+
+`modal_full_fever_smoke` is not part of the matrix. It runs 20 claims on one
+A100-40GB in about 2 minutes for roughly $0.05, and it is the cheap way to check
+the harness and the Modal app lifetime after a change:
+
+```bash
+vllm_bench run_scenarios --config modal_full_fever_smoke \
+  --benchmark fever_no_cascade_model --scenario baseline
+```
 
 The 3-GPU configs run the four-coordinator comparison. The 1-GPU and 2-GPU
 configs run the baseline only, because a worker needs a third GPU once ColBERT
@@ -68,10 +86,9 @@ Each config sets its own `name`, so results land under
 `results/modal-<name>/runNNN/`. The run that started before the rename is at
 `results/modal-compare_coordinators/run009`; its `NOTES.md` records the layout.
 
-The CLI is vendored at `vllm_benchmark/` and includes `modal.volumes`. Install
-it editable from the repository root. The published 0.1.1 package rejects the
-`volumes` field; the upstream patch remains in
-`docs/patches/vllm-benchmark-extra-volumes.patch`.
+The CLI lives outside this repository. See the install steps at the top of this
+file. The `modal.volumes` change alone, which is upstreamable on its own, stays
+at `docs/patches/vllm-benchmark-extra-volumes.patch`.
 
 The reduced `modal_0_5b` and `modal_7b` configs stay the fast path. The full
 configs cover paper-scale retrieval and do not include the cascade model yet.

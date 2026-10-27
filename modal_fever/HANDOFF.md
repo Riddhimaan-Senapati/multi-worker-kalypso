@@ -4,7 +4,7 @@ Snapshot: 2026-10-26 16:31 EDT (20:31 UTC).
 
 Repo: `/Users/ridd/Projects/multi-worker-kalypso`
 Branch: `feat/fever-modal-upload`, pushed to origin.
-CLI: vendored at `vllm_benchmark/` in this repo.
+CLI: external `vllm-benchmark` + `docs/patches/vllm-benchmark-kalypso-fork.patch`. Not in this repo.
 
 No RunPod resources exist. Modal is authenticated as `rsenapati`. The full
 baseline is running under a LaunchAgent; see State right now.
@@ -198,8 +198,8 @@ modal volume rm -r kalypso-fever \
 | `97f7653` | Schedule the full cluster config on three A100-40GB |
 | `2e2cbee` | Cover the full FEVER layout and GPU matrix |
 
-CLI commit `a4478d0` is vendored at `vllm_benchmark/`; it adds `modal.volumes`.
-`9c78c36` is a second local CLI change on top of it.
+The CLI is no longer vendored. Its local changes now live in
+`docs/patches/vllm-benchmark-kalypso-fork.patch`.
 
 PR #25 is still open. We did not merge it. We took its upload transport and
 metrics, and ported the metrics by hand onto this branch.
@@ -314,43 +314,40 @@ migrating those callers to `MODEL=...`. That is a separate interface change.
 The shim only parses `--model` and `--model=`, sets `MODEL`, then runs vLLM
 with the positional model.
 
-## The vllm-bench CLI extension
+## The vllm-bench CLI dependency
 
-The CLI is a separate package, vendored at `vllm_benchmark/` in this repo so the
-extension is part of this branch. It is upstream `9d6fed8` plus commit
-`a4478d0`.
+The CLI is **not in this repository any more**. The vendored `vllm_benchmark/`
+tree was removed; the configs under `.vllm_bench/` still need it, so it is now an
+external checkout carrying one patch.
 
-The published `vllm-benchmark 0.1.1` rejects unknown `ModalSettings` fields, so
-the full-FEVER configs need the vendored copy.
+Rebuild it from upstream `9d6fed8` plus every local change:
 
-Change in `vllm_benchmark/`:
+```bash
+git clone https://github.com/viniciusCSreis/vllm_benchmark
+cd vllm_benchmark && git checkout 9d6fed8
+git apply -p1 /path/to/multi-worker-kalypso/docs/patches/vllm-benchmark-kalypso-fork.patch
+python -m pip install '.[modal]'
+cd tests && python -m unittest discover -s .
+```
+
+`docs/patches/vllm-benchmark-kalypso-fork.patch` carries three changes:
 
 - `modal.volumes` maps an absolute container path to an existing Volume name.
-- Config validation requires absolute, non-empty, non-nested paths.
-- The provider mounts extra Volumes next to the model cache and rejects overlap
-  with `/mnt/vllm-bench-cache`.
-- Extra Volumes must already exist; they are not created silently.
-- Tests added in `tests/test_cli.py` and `tests/test_modal.py`.
+  Config validation requires absolute, non-empty, non-nested paths, the provider
+  mounts them next to the model cache, and it rejects overlap with
+  `/mnt/vllm-bench-cache`. Extra Volumes must already exist.
+- The `kalypso:*` series survive `parse_metrics` and reach `engines.csv`.
+- `run_session` uses `App.lookup` instead of an ephemeral `App(...).run()`.
 
-Install the vendored copy editable:
+`docs/patches/vllm-benchmark-extra-volumes.patch` holds the `modal.volumes`
+change alone and is the one to send upstream.
 
-```bash
-python -m pip install -e 'vllm_benchmark[modal]'
-```
+The host venv at `/private/var/folders/5p/lfrs00fd0w94kttwx47pd57h0000gn/T/opencode/vbench`
+has this fork installed by wheel, not editable, so it keeps working now that the
+source tree is gone. Reinstall it after any change to the patch.
 
-Run its tests:
-
-```bash
-cd vllm_benchmark
-python -m unittest discover -s tests
-```
-
-The upstream patch is at `docs/patches/vllm-benchmark-extra-volumes.patch`. It
-is not required for this branch.
-
-The temp venv now has the vendored copy installed editable, and the launchd
-baseline uses it. The earlier external checkout and the fork under
-`Riddhimaan-Senapati` are redundant; this branch is the source of truth.
+The published `vllm-benchmark 0.1.1` release rejects unknown `ModalSettings`
+fields, so `pip install vllm-benchmark` will not run these configs.
 
 ## Full-FEVER config
 
@@ -426,9 +423,9 @@ being interrupted during shutdown. The trial status is `ok`.
   uploads the archive, installs the checkout, compiles the ColBERT CUDA
   extensions, sees one GPU, and commits the completion marker.
 - 84 tests in this repo.
-- 26 tests in the vendored CLI.
+- 27 tests in the external CLI checkout, run from its `tests/` directory.
 - Reduced FEVER no-cascade and cascade runs through the CLI.
-- Full config parses and merges with the vendored CLI.
+- Full config parses and merges with the external CLI checkout.
 - The full index build completed through k-means, encoding, IVF optimization,
   and metadata. The index has `metadata.json` and `ivf.pid.pt`.
 - The full-index wrapper loads both the flat reduced layout and the nested
@@ -449,6 +446,11 @@ being interrupted during shutdown. The trial status is `ok`.
   retries, forced admissions, and per-task queue wait.
 - `max_num_seqs: 8` versus `1` on the same 1-GPU L40S cell: 204.3 s against
   648.4 s.
+- The deployed-app fix (`fe1ea79`) on a real run: `modal_full_fever_smoke`, 20
+  claims, status `ok`, 40 requests, 0 retries, 5.0 s. The log shows
+  `Using Modal app` and `Finished with Modal app` instead of the old
+  `Started fresh` / `Stopping`, and the app still resolved by name after the
+  client exited, which is the property that was missing.
 
 Not verified:
 
@@ -526,7 +528,7 @@ Not verified:
 - **Engine services ignore a configured GPU pin.** `bench_util.start_engine`
   overwrites `CUDA_VISIBLE_DEVICES` with `count - 1` for the leader and
   `(replica - 1) % count` for everything else
-  (`vllm_benchmark/vllm_bench/bench_util.py:237-242`). Because `replica` counts
+  (`vllm_bench/bench_util.py:237-242` in the CLI checkout). Because `replica` counts
   within a service, every single-replica service computes GPU 0. The ICP path
   is different: `start_icp.py` keeps the value from `services.<name>.environment`.
   That is why the ColBERT pins work and a `cascade` service would collide with
@@ -544,8 +546,10 @@ Not verified:
   not committed.
 - **The CLI 0.1.1 package rejects `volumes`.** Use the patched checkout.
 - **`modal app logs kalypso-fever` fails after the app stops.** Use the app ID.
-- **The full config needs the vendored CLI.** Install
-  `-e vllm_benchmark[modal]`; the upstream patch is in `docs/patches`.
+- **The full config needs the patched CLI.** The published 0.1.1 wheel cannot
+  read `modal.volumes`. Build the checkout with
+  `docs/patches/vllm-benchmark-kalypso-fork.patch`; see the CLI dependency
+  section above.
 
 ## Next steps
 
@@ -618,7 +622,8 @@ Not verified:
 - `runpod.py`: benchmark runner and metrics capture.
 - `.vllm_bench/README.md`: CLI configs, including the full-FEVER section.
 - `.vllm_bench/configs/modal_full_fever.yaml`: the full config.
-- `vllm_benchmark/VENDORED.md`: provenance and install steps for the CLI.
+- `docs/patches/vllm-benchmark-kalypso-fork.patch`: the CLI's local changes.
+- `.vllm_bench/README.md`: config matrix and CLI install steps.
 - `docs/patches/vllm-benchmark-extra-volumes.patch`: the CLI volume patch.
 - `data/fever_readme.md`: reduced corpus provenance and limitation.
 - `AGENTS.md`: repo conventions and the request path.

@@ -1,0 +1,44 @@
+[
+  {
+    "benchmark": "fever_no_cascade_model",
+    "scenario": "baseline",
+    "repeat": 1,
+    "schema_version": 1,
+    "status": "ok",
+    "runtime_sec": 39.507676541106775,
+    "latency_sec": 35.952,
+    "output_rows": 49,
+    "error": null,
+    "global_args": {
+      "max_model_len": 8192,
+      "max_num_seqs": 2,
+      "max_num_batched_tokens": 512,
+      "gpu_memory_utilization": 0.9,
+      "dtype": "float16",
+      "model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "attention_backend": "TRITON_ATTN"
+    },
+    "scenario_args": {
+      "coordinator": "single_worker"
+    },
+    "engines": [
+      {
+        "engine": "leader-1",
+        "error": null,
+        "requests": 100.0,
+        "prompt_tokens": 62363.0,
+        "generation_tokens": 1620.0,
+        "cache_queries": 62363.0,
+        "cache_hits": 16224.0,
+        "preemptions": 0.0,
+        "request_latency_mean_sec": 14.425174293518067,
+        "queue_time_mean_sec": 12.030524733100002,
+        "time_to_first_token_mean_sec": 13.9469273686409,
+        "requests_per_sec": 2.531153658098634,
+        "prompt_tokens_per_sec": 1578.5033558000512,
+        "generation_tokens_per_sec": 41.00468926119787,
+        "cache_hit_rate": 0.26015425813382936
+      }
+    ]
+  }
+]

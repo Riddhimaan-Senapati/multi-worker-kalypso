@@ -1,0 +1,103 @@
+name: compare_coordinators
+provider: modal
+modal:
+  app: vllm-bench
+  gpu: T4:2
+  cpu: 1.0
+  memory: 16384
+  timeout: 14400
+  cache_volume: vllm-bench-model-cache
+base_image: viniciuscsreis/kalypso-bench@sha256:5dea2538648f120889f4dfb93425c8c53331050e6f2eaf9a365b44462f9d3beb
+image_workdir: /workspace/vllm
+skip_volume_mount: false
+global_args:
+  max_model_len: 8192
+  max_num_seqs: 2
+  max_num_batched_tokens: 512
+  gpu_memory_utilization: 0.9
+  dtype: float16
+  model: Qwen/Qwen2.5-0.5B-Instruct
+  attention_backend: TRITON_ATTN
+services:
+  worker:
+    role: worker
+    startup_script: .vllm_bench/scripts/start_engine.py
+    replicas: 1
+    health_port: 8000
+    health_path: /health
+    metrics_path: /metrics
+    environment: {}
+    service_args: {}
+  leader:
+    role: leader
+    startup_script: .vllm_bench/scripts/start_engine.py
+    replicas: 1
+    health_port: 8000
+    health_path: /health
+    metrics_path: /metrics
+    environment: {}
+    service_args: {}
+  icp:
+    role: icp
+    startup_script: .vllm_bench/scripts/start_icp.py
+    replicas: 1
+    health_port: 8000
+    health_path: /health
+    environment: {}
+    service_args: {}
+  cascade:
+    role: cascade
+    startup_script: .vllm_bench/scripts/start_engine.py
+    replicas: 1
+    health_port: 8000
+    health_path: /health
+    metrics_path: /metrics
+    environment: {}
+    service_args: {}
+  fever_icp:
+    role: icp
+    startup_script: .vllm_bench/scripts/start_icp.py
+    replicas: 1
+    health_port: 8000
+    health_path: /health
+    environment: {}
+    service_args: {}
+scenarios:
+  baseline:
+    args:
+      coordinator: single_worker
+    services:
+    - leader
+  round_robin:
+    args:
+      coordinator: round_robin
+    services:
+    - leader
+    - worker
+  affinity_hash:
+    args:
+      coordinator: affinity_hash
+    services:
+    - leader
+    - worker
+  cost_aware:
+    args:
+      coordinator: cost_aware
+    services:
+    - leader
+    - worker
+benchmarks:
+  fever_no_cascade_model:
+    script: .vllm_bench/scripts/benchmark.py
+    script_args:
+      dataset_percentage: 0.05
+      cascade: false
+    overwrite_global_args: {}
+    scenarios:
+    - baseline
+    services:
+    - fever_icp
+runs: 1
+startup_timeout: 1800.0
+benchmark_timeout: 3600.0
+sample_interval: 1.0

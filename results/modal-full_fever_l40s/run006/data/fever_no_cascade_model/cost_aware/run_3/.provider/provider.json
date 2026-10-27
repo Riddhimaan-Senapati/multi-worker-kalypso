@@ -1,0 +1,11 @@
+{
+  "provider": "modal",
+  "image": "viniciuscsreis/kalypso-bench@sha256:5dea2538648f120889f4dfb93425c8c53331050e6f2eaf9a365b44462f9d3beb",
+  "sandbox_id": "sb-xKOJYtZaXIJILG27aN4Yce",
+  "directory": "/Users/ridd/Projects/multi-worker-kalypso/results/modal-full_fever_l40s/run006/data/fever_no_cascade_model/cost_aware/run_3",
+  "services": [
+    "leader-1",
+    "worker-1",
+    "fever_icp-1"
+  ]
+}

@@ -1,0 +1,29 @@
+[
+  {
+    "name": "leader-1",
+    "group": "leader",
+    "role": "leader",
+    "replica": 1,
+    "url": "https://ta-01m5x0m9n5fvvq43gc73mmc52s-8000-wmyqhj11970v4m377rqdv4fbf.w.modal.host",
+    "health_path": "/health",
+    "metrics_path": "/metrics"
+  },
+  {
+    "name": "worker-1",
+    "group": "worker",
+    "role": "worker",
+    "replica": 1,
+    "url": "https://ta-01m5x0m9n5fvvq43gc73mmc52s-8001-wmyqhj11970v4m377rqdv4fbf.w.modal.host",
+    "health_path": "/health",
+    "metrics_path": "/metrics"
+  },
+  {
+    "name": "fever_icp-1",
+    "group": "fever_icp",
+    "role": "icp",
+    "replica": 1,
+    "url": "https://ta-01m5x0m9n5fvvq43gc73mmc52s-8002-wmyqhj11970v4m377rqdv4fbf.w.modal.host",
+    "health_path": "/health",
+    "metrics_path": null
+  }
+]

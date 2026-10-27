@@ -1,0 +1,60 @@
+# Benchmark runs
+
+Every completed run is stored here, one directory per config invocation:
+
+```
+results/
+  modal-<config name>/
+    runNNN/                 # one invocation; run.json lists its trials
+      config.yaml           # the effective config, merged over .vllm_bench/configs/base.yaml
+      run.json              # every planned trial
+      project.sha256        # identifies the archived source tree
+      reports/              # summary.json, runs.csv, engines.csv and charts
+      data/<benchmark>/<scenario>/run_<n>/
+        result.json         # status, latency, rows, per-engine counters
+        response.json       # the rows the client kept
+        metrics_before.json metrics_after.json metrics_samples.jsonl
+        benchmark.log
+        services/<service>/ # container.log, gpu_samples.jsonl
+```
+
+A trial is one `(benchmark, scenario, repeat)`. One run holds `runs:` repeats of
+each scenario, and each trial gets its own Modal sandbox, so repeats are separate
+machines rather than separate processes.
+
+`project.zip` is not committed. It is the source snapshot uploaded to Modal, 80 MB
+per run, and the same tree is identified by `project.sha256`. The archives and a
+second copy of every run are on the `kalypso-fever` volume under
+`results/modal/<run-id>/`, catalogued in `modal_fever/HANDOFF.md`.
+
+## Full FEVER, layout by GPU
+
+The paper table comes from six cells at `runs: 3`. Regenerate it with
+`python3 modal_fever/paper_table.py`, which reads the runs listed in `PAPER_RUNS`
+in that script.
+
+| Cell | Runs |
+| --- | --- |
+| 1 GPU A100-40GB shared | `modal-full_fever_single_a100/run002` |
+| 1 GPU L40S shared | `modal-full_fever_single/run004` |
+| 2 GPU A100-40GB | `modal-full_fever_baseline/run002` |
+| 2 GPU L40S | `modal-full_fever_baseline_l40s/run002` |
+| 3 GPU A100-40GB, four coordinators | `modal-full_fever/run003` |
+| 3 GPU L40S, four coordinators | `modal-full_fever_l40s/run003` to `run008` |
+
+The L40S 3-GPU cell is spread over six runs because it lost trials to capacity
+errors and Modal app stops.
+
+## Other directories
+
+- `modal-compare_coordinators/`: the reduced-corpus FEVER runs on the 7,298-page
+  index, including `run009`, the run that stopped when the client disconnected.
+- `modal-full_fever_single/run001` and `run002`: the 4,096-context failure and the
+  `max_num_seqs: 1` run that took 648 s.
+- `modal-validate_app_fix/`: 20 claims on one A100, the smoke run that validated
+  the deployed-app fix.
+- `a40-experiment/`, `run_pod_me/`, `runpod-*`: RunPod-era results, predating the
+  Modal work.
+
+The `*.out` and `*.err` files are LaunchAgent logs, and the `run_*.sh` scripts are
+the launch scripts that produced them.

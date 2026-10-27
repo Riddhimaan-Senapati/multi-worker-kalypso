@@ -131,6 +131,37 @@ prompt tokens.
 
 Regenerate both tables with `python3 modal_fever/paper_table.py`.
 
+### Where the paper data lives
+
+The ten runs behind the tables are on the `kalypso-fever` volume under
+`results/modal/`, alongside the twelve earlier harness runs, in the same shape:
+`run.json`, `config.yaml`, `project.sha256`, `reports/`, `data/` and a
+`MANIFEST.md` listing every trial. About 71 MB in total. `project.zip` is not
+uploaded; `project.sha256` identifies the archived tree.
+
+| Run on the volume | Cell | Local directory |
+| --- | --- | --- |
+| `20261026T222543Z-64910522` | 3 GPU A100-40GB, four coordinators | `modal-full_fever/run003` |
+| `20261026T234553Z-e63f710a` | 2 GPU A100-40GB, baseline | `modal-full_fever_baseline/run002` |
+| `20261027T000836Z-942468f3` | 2 GPU L40S, baseline | `modal-full_fever_baseline_l40s/run002` |
+| `20261027T003721Z-fb0f3dff` | 1 GPU A100-40GB shared, baseline | `modal-full_fever_single_a100/run002` |
+| `20261027T005108Z-3b1f4e65` | 1 GPU L40S shared, baseline | `modal-full_fever_single/run004` |
+| `20261027T014237Z-f4199792` | 3 GPU L40S, baseline | `modal-full_fever_l40s/run003` |
+| `20261027T015749Z-48bf90cf` | 3 GPU L40S, round_robin | `modal-full_fever_l40s/run004` |
+| `20261027T023754Z-e079b0f9` | 3 GPU L40S, affinity_hash | `modal-full_fever_l40s/run005` |
+| `20261027T025236Z-370cbb33` | 3 GPU L40S, cost_aware | `modal-full_fever_l40s/run006` |
+| `20261027T124018Z-4b72c534` | 3 GPU L40S, round_robin retry | `modal-full_fever_l40s/run008` |
+| `20261027T140644Z-papertable` | the tables and this run index | none |
+
+```bash
+modal volume get kalypso-fever results/modal/20261027T140644Z-papertable ./paper
+modal volume get kalypso-fever results/modal/20261026T222543Z-64910522 ./results/modal
+```
+
+The L40S 3-GPU cell is spread over five volume runs because it lost trials to
+capacity errors and app stops. `20261027T140644Z-papertable/RUNS.md` carries the
+same mapping inside the volume.
+
 ### GPU capacity, measured 2026-10-26 16:18-16:20 EDT
 
 A throwaway Modal function requested each shape and reported `nvidia-smi`.

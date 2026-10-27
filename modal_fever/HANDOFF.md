@@ -91,8 +91,26 @@ All eight trials are `ok`. No forced admissions, no failed or cancelled tasks,
 and no remote transport retries. Task retries were 9 for the A100 baseline and
 5 for each cluster scenario.
 
-**The table above is n=1 and the repeats contradict its A100 ranking.** The
-three-repeat A100 set finished at 19:37 UTC in `modal-full_fever/run003`:
+**The table above is n=1 and the repeats contradict it.** Five of the six cells
+finished with three repeats each between 18:25 and 21:06 UTC. The L40S 3-GPU
+cell failed on every trial and is being rerun.
+
+Three-repeat layout matrix, mean ± sample deviation:
+
+| Layout | A100-40GB | L40S |
+| --- | --- | --- |
+| 1 GPU shared | 162.1 ± 2.0 s | 198.5 ± 2.6 s |
+| 2 GPU | 156.0 ± 3.9 s | 195.4 ± 4.3 s |
+| 3 GPU | 160.7 ± 10.9 s | rerun pending |
+
+The baseline is insensitive to the layout. On A100 the three layouts land
+within 4 s of each other, 2.5 %, and on L40S the two completed cells are 1.6 %
+apart. A dedicated GPU for ColBERT buys almost nothing. What does matter is the
+GPU class: A100 is about 20 % faster than L40S at every layout, with spreads
+under 4 s.
+
+The three-repeat A100 coordinator set finished at 19:37 UTC in
+`modal-full_fever/run003`:
 
 | Scenario | Mean ± sd | Spread | Vs baseline |
 | --- | --- | --- | --- |
@@ -106,6 +124,11 @@ slowest, and the three cluster scenarios sit within about 1.6 standard errors of
 each other. Read the A100 coordinator comparison as "all three beat the
 baseline by about 2x and do not separate", not as a ranking. Do not quote the
 n=1 speedups of 2.09x for `cost_aware` or the `affinity_hash` lead.
+
+`affinity_hash` has the tightest spread of anything measured, 0.9 s, and the
+highest cache hit rate at 13.0 %, but its latency equals `round_robin`'s. Extra
+cache hits are not converting into wall-clock time, which points at the low
+absolute hit rate as the limiter.
 
 The Kalypso queue wait is not usable yet. Its per-repeat range is 0.56 to 27.3 s
 on baseline, 0.49 to 6.69 s on `round_robin`, and 0.64 to 7.61 s on
@@ -509,6 +532,15 @@ Not verified:
   Three L40S Functions would not schedule on 2026-10-26 afternoon. L40S:1,
   L40S:2, A100-40GB:2, and A100-40GB:3 did. The CLI uses `Sandbox.create`, so
   probe the sandbox lane before planning a run; see the capacity table above.
+- **An app dies with the client connection, and takes the rest of its cell.**
+  The first L40S 3-GPU paper cell lost all 12 trials. Its app
+  `ap-ZcbTRhtsicKWZfXTHxmapY` logged `Stopping app - local client disconnected`
+  after 7 minutes, the first trial failed with `The Sandbox is unavailable`,
+  and the remaining trials failed with `App ... is stopped or disabled` because
+  `App.lookup` returns the stopped app. The CLI process was alive throughout and
+  ran the next four cells, so this was a connection drop, not a crash. It is the
+  same failure as `run009`. Mitigation: run one scenario per invocation, which
+  caps a drop at three trials. The rerun script is `results/run_paper_l40s3.sh`.
 - **App creation is rate limited, and a stalled run looks like a capacity
   wait.** The first attempt at `modal-full_fever/run002` sat for seven minutes
   with no container, near-zero CPU, and no `.vllm_bench/state.json` before it

@@ -8,7 +8,7 @@ Files under *Safe to skip* are old or unused.
 
 *Before Module 0.* How to run it and what the project claims.
 
-1. **[README.md](../../README.md#L4)** (149 lines). Install steps, the 70B serve command, ICP and cascade services, and the paper citation.
+1. **[README.md](../../README.md#L4)** (157 lines). Install steps, the 70B serve command, ICP and cascade services, and the paper citation.
    Look for: The two vllm serve commands. Note --enable-prefix-caching, which Kalypso depends on.
 
 2. **[docs/getting_started/kalypso_cpu.md](../../docs/getting_started/kalypso_cpu.md#L1)** (210 lines). CPU-only setup covering macOS and WSL2, with a .venv build, CPU requirements, and smoke-test curl commands.

@@ -18,7 +18,8 @@ plain `pip install vllm-benchmark` will not run these configs.
 
 ## Config files
 
-The project uses exactly four config files:
+The configs live in `.vllm_bench/configs/`: `base.yaml`, three reduced-corpus
+environments, and the seven full-FEVER files described below.
 
 | File | Purpose |
 | --- | --- |
@@ -125,9 +126,10 @@ Modal mounts its model-cache volume at `/mnt/vllm-bench-cache` and overrides
 separate from caches baked into the Docker image. The GPU Dockerfile explicitly
 sets `PIP_CACHE_DIR` so package downloads use the BuildKit pip cache mount.
 
-Each Modal `run_scenarios` invocation creates a fresh temporary app. The CLI
-collects service logs and stops the app when the run completes or is interrupted.
-Subsequent invocations create a new app; stopped apps may remain in Modal history.
+`run_session` looks up the deployed app by name and creates it if missing, so a
+run survives a dropped client connection and a stopped app self-heals on the next
+lookup. The CLI collects service logs and stops its sandboxes when the run
+completes or is interrupted.
 
 ICP dependencies are in `requirements/kalypso-icp.txt` for BioDEX's FAISS
 service and HTTP clients, and `requirements/kalypso-fever.txt` for ColBERT and
@@ -155,15 +157,15 @@ shell does not expand them into filenames.
 
 ```bash
 # Every MedEC scenario on Apple Silicon:
-vllm_bench run_scenarios --config local_cpu_arm --benchmark medec --scenarios '*'
+vllm_bench run_scenarios --config local_arm --benchmark medec --scenarios '*'
 # Baseline across every benchmark:
-vllm_bench run_scenarios --config local_cpu_arm --benchmark '*' --scenario baseline
+vllm_bench run_scenarios --config local_arm --benchmark '*' --scenario baseline
 # Every benchmark/scenario on Modal:
-vllm_bench run_scenarios --config modal --benchmarks '*' --scenarios '*'
+vllm_bench run_scenarios --config modal_7b --benchmarks '*' --scenarios '*'
 # A subset:
-vllm_bench run_scenarios --config modal --benchmark medec contract_nli --scenario round_robin cost_aware
+vllm_bench run_scenarios --config modal_7b --benchmark medec contract_nli --scenario round_robin cost_aware
 # Start one scenario and stream logs:
-vllm_bench up --config local_cpu_arm --benchmark medec --scenario baseline
+vllm_bench up --config local_arm --benchmark medec --scenario baseline
 vllm_bench down
 ```
 
@@ -210,7 +212,7 @@ The shared image supplies both runtimes and precompiled ColBERT extensions.
 Rebuild and publish the image before using the new FEVER startup.
 
 ```bash
-vllm_bench run_scenarios --config local_cpu_arm \
+vllm_bench run_scenarios --config local_arm \
   --benchmarks fever_with_cascade_model fever_no_cascade_model \
   --scenarios baseline round_robin affinity_hash cost_aware
 ```

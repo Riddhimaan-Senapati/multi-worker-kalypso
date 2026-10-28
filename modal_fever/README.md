@@ -1,32 +1,13 @@
 # FEVER benchmark on Modal
 
 The same FEVER benchmark as the RunPod pod path, run in one Modal
-container. `runpod.py` and `tools/` are unchanged, and the pod remains the
-reference implementation. This harness only changes how the code gets onto
-the machine.
+container. The pod remains the reference implementation. This harness only
+changes how the code gets onto the machine.
 
 It follows the upload convention from PR #25. One dependency image holds the
 CUDA and vLLM stack. Every run uploads the working tree, including
 uncommitted edits, to that image and executes it there. A source edit costs
 an upload, not a 9 GB image rebuild.
-
-## How it maps onto the pod layout
-
-`runpod.py` starts its vLLM engines as subprocesses and talks to them over
-`127.0.0.1`, so all three services have to share one machine. A Modal
-container can hold several GPUs of one type, so the pod's layout carries
-over directly:
-
-| GPU | Process | Device selection |
-| --- | --- | --- |
-| 0 | leader vLLM engine | `runpod.py` sets `CUDA_VISIBLE_DEVICES=0` |
-| 1 | worker vLLM engine (`cluster_1w` only) | `runpod.py` sets `CUDA_VISIBLE_DEVICES=1` |
-| 2 | cascade model and the ColBERT service | both started with `CUDA_VISIBLE_DEVICES=2` |
-
-The cascade and ColBERT share GPU 2. The default
-`GPU_MEMORY_UTILIZATION=0.45` reserves 21.6 GB of a 48 GB card for
-Qwen2.5-7B in float16, whose weights alone are about 15.2 GB, and leaves the
-rest for the ColBERT searcher.
 
 ## Prerequisites
 
@@ -70,7 +51,8 @@ modal run --detach modal_fever/fever_benchmark.py --action full
 4. The server extracts the project under `/tmp/kalypso-projects/` and runs
    `container_startup.sh`, which installs the checkout with
    `tools/setup_runpod.sh` and then calls `modal_fever/run_action.py` with
-   the action as argv.
+   the action as argv. ColBERT answers on 8081 and the cascade on 8004, the
+   same ports as the pod path.
 5. The uploader streams the log back; the owner function writes
    `console.log`, `run.json`, and, after a volume commit,
    `completion.json`.
@@ -214,37 +196,3 @@ The entrypoint attaches `HF_TOKEN` as a Modal secret when it is set, so
 the token is never written into the script or the logs. The container
 startup script runs on the upload server, which receives the secret through
 the environment.
-
-## Notes and gotchas
-
-- **Three GPUs are requested for both scenarios.** The function is declared
-  with three GPUs, so `--scenarios single_gpu` still asks for all three. A
-  one-GPU variant would need the engine's `--engine-memory` lowered so the
-  cascade fits beside it, and the cascade and ColBERT moved to GPU 0; this
-  script does not do that yet.
-- **The root `container_startup.sh` is the FEVER entry point here.** The
-  upload server always starts that filename, so the root file forwards to
-  `modal_fever/container_startup.sh`. PR #25's BioDEX path adds its own root
-  `container_startup.sh`, so the two branches collide on this file and need
-  one dispatcher when they merge. This branch does not ship that dispatcher.
-- **`tools/setup_runpod.sh` runs on every action.** It installs the
-  uploaded checkout editable against the image's precompiled wheel and runs
-  its checks. `KALYPSO_ALLOW_CPU_ONLY=1` is not needed here because the
-  container has a GPU.
-- **FEVER ICP stays on 8081.** The cascade stays on 8004. Both match the
-  pod conventions, and `runpod.py` health-checks both before every repeat.
-- **Uploads come from the working tree.** Uncommitted edits and untracked
-  files are included; `.git`, `.venv`, `results`, and model caches are not.
-  Set `KALYPSO_PROJECT_ARCHIVE` to a saved tarball to reuse it; the launcher
-  creates it only when the file is missing.
-- **Results land on the volume**, under
-  `/fever/results/modal/<run-id>/runpod-<stamp>/`, so a detached run can be
-  inspected or downloaded as one directory:
-  `modal volume get kalypso-fever results/modal/<run-id> ./results/modal`.
-
-## Status
-
-The upload path has not completed an end-to-end FEVER run on Modal yet. The
-dependency image is published, and PR #25's BioDEX path uses the same image
-and upload server. Run `probe` first, then `build`, then `sample`, and treat
-anything after that as new ground.

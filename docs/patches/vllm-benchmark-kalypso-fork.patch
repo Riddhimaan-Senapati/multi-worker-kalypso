@@ -11,8 +11,7 @@ repository vendored before the package was removed. Apply from the package root:
 
 It contains three changes:
 
-1. `modal.volumes`, the upstreamable piece also kept separately at
-   `vllm-benchmark-extra-volumes.patch`.
+1. `modal.volumes`, the upstreamable piece.
 2. `kalypso:*` scheduler metrics in `parse_metrics` and the report maps, so a
    Kalypso run reports task counts, retries, forced admissions and per-task
    queue wait.

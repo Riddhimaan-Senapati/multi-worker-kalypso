@@ -9,7 +9,7 @@ Two draft pull requests, nothing merged.
 
 | PR | Branch | Base | Contents | Files |
 | --- | --- | --- | --- | --- |
-| [#64](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/64) | `fever/harness` | `main` | Serving metrics, harness, configs, tooling, cleanup, docs | 61, +6.0k / −1.0k |
+| [#64](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/64) | `fever/harness` | `main` | Serving metrics, harness, configs, tooling, cleanup, docs | 59, +5,628 / −1,031 |
 | [#55](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/55) | `fever/results` | `main` | Every recorded run, data only | 936, +279.6k |
 
 The cleanup deletes four modules no caller imports and folds the duplicated
@@ -26,7 +26,7 @@ PRs #48, #49, #51, #52 and #53 are closed, along with the seven-PR stack #56 to
 `fever/harness` and `fever/results` both root on `main`, so neither contains the
 other and they can merge in either order.
 
-84 tests pass on `fever/harness` with
+77 tests pass on `fever/harness` with
 `.venv/bin/python -m unittest discover -s tests/kalypso`. The results branch has
 no test of its own and runs `main`'s suite.
 
@@ -45,8 +45,9 @@ The data says three things.
   and sit within noise of each other. `cost_aware` looked best on one sample at
   2.09x and is the slowest across three at 1.88x.
 
-`results/PAPER_TABLES.md` has the tables and
-`results/modal-paper-summary/summary.md` has them plus the four-panel chart.
+The tables are in `results/PAPER_TABLES.md` on PR #55.
+`modal_fever/summarize_runs.py` rebuilds them into
+`results/modal-paper-summary/summary.md`, which adds the four-panel chart.
 
 ## Next work, in order
 
@@ -86,7 +87,6 @@ already has that fork installed as a wheel and also has matplotlib, which
   --benchmark fever_no_cascade_model --scenario baseline
 
 # rebuild the tables and the combined chart from recorded runs
-python3 modal_fever/paper_table.py
 python modal_fever/summarize_runs.py --out results/modal-paper-summary
 ```
 
@@ -127,14 +127,17 @@ pushes over 2 GB. `project.sha256` in each run identifies the tree.
 ## What was deleted, and why
 
 The vendored CLI went to an external checkout plus a patch. The RunPod era
-went too: deployment images, A40 tuning scripts, and the a40, run_pod_me and
-runpod-stamped results. So did the reduced-corpus runs, the runs with no passing
-trial, the per-run chart PNGs, and four files the reading-order guide already
-called dead. The cleanup is one commit, and its diff lists every removal. The
-local coordinator comparison script `tools/run_and_report_benchmarks.py` and the
-standalone copy of the volume patch went too. The Modal harness is the benchmark
-path, and `tools/kalypso_bench/run_matrix.py` still compares coordinators
-locally. The volume change is inside the fork patch.
+went too: deployment images, A40 tuning scripts, the unused A40 runtime
+estimate, and the a40, run_pod_me and runpod-stamped results. So did the
+reduced-corpus runs, the runs with no passing trial, the per-run chart PNGs, and
+four files the reading-order guide already called dead.
+The old paper-table script went when `summarize_runs.py` absorbed the table
+code, and `tools/run_and_report_benchmarks.py`, the local coordinator comparison
+script, went with it. The branch also drops the standalone copy of the volume
+patch; that change lives in the fork patch. The removals are spread across the
+branch's refactor commits, and each diff lists its own. The Modal harness is the
+benchmark path, and `tools/kalypso_bench/run_matrix.py` still compares
+coordinators locally.
 
 ## Cost
 

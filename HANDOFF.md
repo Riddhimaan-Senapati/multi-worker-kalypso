@@ -5,28 +5,28 @@ harness in detail.
 
 ## Where things stand
 
-Two independent stacks, three draft pull requests, nothing merged.
+Two draft pull requests, nothing merged.
 
 | PR | Branch | Base | Contents | Files |
 | --- | --- | --- | --- | --- |
-| [#52](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/52) | `fever/harness` | `main` | Serving metrics, the harness, six configs, tooling, docs | 52, +6.4k / −39 |
-| [#53](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/53) | `fever/dedupe-clients` | `fever/harness` | Bench client dedupe and dead code | 11, +138 / −990 |
+| [#52](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/52) | `fever/harness` | `main` | Serving metrics, the harness, six configs, tooling, docs, bench client dedupe | 63, +6.7k / −1.0k |
 | [#55](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/55) | `fever/results` | `main` | Every recorded run, data only | 936, +279.6k |
 
-The code pair is stack #54 on GitHub. The results PR is standalone: a GitHub
-stack needs at least two PRs, so `gh stack submit` created the PR without a
-stack object. Splitting the runs from `modal-paper-summary/` would give it one.
+The code used to be stack #54. [#53](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/53)
+held the bench client dedupe on top of the harness. Its commits are now part of
+#52, so the code reviews as one PR, and #53 is closed. The results PR has no
+GitHub stack object because a stack needs at least two PRs, and one code PR is
+all that is left.
 
 PRs #48, #49 and #51 are closed. They were an earlier single stack whose top
 layer carried the code underneath the data. GitHub still holds their commits.
 
-## The three branches
+## The two branches
 
 `fever/harness` and `fever/results` both root on `main`, so neither contains the
-other and they can merge in either order. `fever/dedupe-clients` sits on the
-harness because it rewrites files the harness adds.
+other and they can merge in either order.
 
-89 tests pass on both code branches with
+88 tests pass on `fever/harness` with
 `.venv/bin/python -m unittest discover -s tests/kalypso`. The results branch has
 no test of its own and runs `main`'s suite.
 

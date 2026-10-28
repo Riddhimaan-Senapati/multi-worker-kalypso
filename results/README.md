@@ -28,7 +28,7 @@ second copy of every run are on the `kalypso-fever` volume under
 `results/modal/<run-id>/`, catalogued in `modal_fever/HANDOFF.md`.
 
 `modal-paper-summary/summary.md` collects the whole batch into one file: the
-layout and coordinator tables, work per engine, and three charts. Regenerate it
+layout and coordinator tables, work per engine, and one four-panel chart. Regenerate it
 with `python modal_fever/summarize_runs.py`.
 
 ## Full FEVER, layout by GPU

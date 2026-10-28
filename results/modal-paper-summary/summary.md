@@ -62,6 +62,4 @@ takes the last card and the worker the first.
 
 ## Charts
 
-![latency_by_cell.png](latency_by_cell.png)
-![coordinators_by_gpu.png](coordinators_by_gpu.png)
-![memory_constraint.png](memory_constraint.png)
+![charts.png](charts.png)

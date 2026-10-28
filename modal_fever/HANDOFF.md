@@ -157,8 +157,8 @@ modal volume get kalypso-fever results/modal/20261026T222543Z-64910522 ./results
 ```
 
 `results/modal-paper-summary/summary.md` is the one-file view: both tables, work
-per engine, and three charts (latency by cell, coordinators by GPU class, memory
-reservation against use). Build it with `python modal_fever/summarize_runs.py`.
+per engine, and one four-panel chart: latency by cell, coordinators by GPU class,
+memory reserved against used, and peak KV occupancy. Build it with `python modal_fever/summarize_runs.py`.
 
 That summary surfaced one hardware fact worth knowing: 4 of the 19 A100 trials
 reported an 80 GiB card while the request was A100-40GB:2 or :3. Their latency

@@ -3,8 +3,8 @@
 
 The Modal counterpart of `tools/kalypso_bench/summarize.py`: that script reads a
 `run_matrix.py` folder, this one reads the CLI's `results/modal-<config>/runNNN`
-layout. Both write summary.md, runs.csv, per_engine.csv and three cross-run
-charts into one folder.
+layout. It writes summary.md, runs.csv, per_engine.csv and a single four-panel
+chart into one folder.
 
     python modal_fever/summarize_runs.py [--out results/modal-paper-summary]
 
@@ -215,137 +215,138 @@ def bar_panel(ax, labels, series, colours, ylabel, title):
     ax.set_xticklabels(labels, rotation=15)
     ax.set_ylabel(ylabel)
     ax.set_title(title)
-    ax.legend(fontsize=8)
+    tallest = max((m or 0) + (s or 0) for _, stats in series.items() for m, s in stats)
+    ax.set_ylim(0, tallest * 1.25)
+    ax.legend(fontsize=8, loc="upper left")
 
 
 def make_charts(out, trials):
+    """One figure, four panels: layout, coordinators, memory reserved, memory live."""
     try:
         import matplotlib
 
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
     except ImportError:
-        print("matplotlib not installed; skipping charts")
+        print("matplotlib not installed; skipping the chart")
         return []
 
     colours = ["#4C72B0", "#C44E52", "#55A868"]
-    written = []
-
-    # 1. Latency by layout and GPU class, baseline scenario only.
     layouts = sorted(LAYOUT_ORDER, key=LAYOUT_ORDER.get)
-    series = {}
-    for gpu in ("A100-40GB", "L40S"):
-        series[gpu] = [
-            mean_std(
-                [t["latency"] for t in ok_trials(trials, layout=l, gpu=gpu, scenario="baseline")]
-            )
-            for l in layouts
-        ]
-    fig, ax = plt.subplots(figsize=(8, 4))
-    bar_panel(
-        ax,
-        layouts,
-        series,
-        colours,
-        "seconds",
-        "Baseline latency by layout and GPU class (lower is better)",
-    )
-    fig.tight_layout()
-    fig.savefig(out / "latency_by_cell.png", dpi=150)
-    plt.close(fig)
-    written.append("latency_by_cell.png")
-
-    # 2. Coordinators on the 3-GPU cells, both GPU classes.
-    cluster = {}
-    for gpu in ("A100-40GB", "L40S"):
-        cluster[gpu] = [
-            mean_std([t["latency"] for t in ok_trials(trials, layout="3 GPU", gpu=gpu, scenario=s)])
-            for s in SCENARIOS
-        ]
-    fig, ax = plt.subplots(figsize=(8.5, 4))
-    bar_panel(
-        ax,
-        SCENARIOS,
-        cluster,
-        colours,
-        "seconds",
-        "Coordinators on 3 GPUs: 1,000 claims, 3 repeats (lower is better)",
-    )
-    fig.tight_layout()
-    fig.savefig(out / "coordinators_by_gpu.png", dpi=150)
-    plt.close(fig)
-    written.append("coordinators_by_gpu.png")
-
-    # 3. Memory: what each cell reserved for the leader against what it used,
-    # and how much of the KV cache was live. This is the constraint view.
     cells = [
         (layout, gpu)
         for layout in layouts
         for gpu in ("A100-40GB", "L40S")
         if ok_trials(trials, layout=layout, gpu=gpu, scenario="baseline")
     ]
-    labels = [f"{l.replace(' GPU shared', '')} {g}" for l, g in cells]
-    reserve = [ok_trials(trials, layout=l, gpu=g, scenario="baseline")[0]["reserve_gib"] for l, g in cells]
-    total = [ok_trials(trials, layout=l, gpu=g, scenario="baseline")[0]["gpu_total_gib"] for l, g in cells]
-    peak = [
-        mean_std([t["peak_gib"] for t in ok_trials(trials, layout=l, gpu=g, scenario="baseline")])
-        for l, g in cells
-    ]
-    kv = [
-        mean_std([t["peak_kv"] for t in ok_trials(trials, layout=l, gpu=g, scenario="baseline")])
-        for l, g in cells
-    ]
+    labels = [f"{layout.replace(' GPU shared', '')}\n{gpu}" for layout, gpu in cells]
 
-    fig, (left, right) = plt.subplots(1, 2, figsize=(12.5, 4.4))
-    positions = range(len(cells))
+    figure, axes = plt.subplots(2, 2, figsize=(13.5, 9))
+    latency_ax, coordinator_ax, memory_ax, kv_ax = axes.ravel()
+
+    series = {
+        gpu: [
+            mean_std(
+                [t["latency"] for t in ok_trials(trials, layout=layout, gpu=gpu, scenario="baseline")]
+            )
+            for layout in layouts
+        ]
+        for gpu in ("A100-40GB", "L40S")
+    }
+    bar_panel(
+        latency_ax,
+        layouts,
+        series,
+        colours,
+        "seconds",
+        "Baseline latency by layout and GPU class (lower is better)",
+    )
+
+    cluster = {
+        gpu: [
+            mean_std([t["latency"] for t in ok_trials(trials, layout="3 GPU", gpu=gpu, scenario=s)])
+            for s in SCENARIOS
+        ]
+        for gpu in ("A100-40GB", "L40S")
+    }
+    bar_panel(
+        coordinator_ax,
+        SCENARIOS,
+        cluster,
+        colours,
+        "seconds",
+        "Coordinators on 3 GPUs, 3 repeats (lower is better)",
+    )
+
     for index, (layout, gpu) in enumerate(cells):
-        sel = ok_trials(trials, layout=layout, gpu=gpu, scenario="baseline")
-        totals = [t["gpu_total_gib"] for t in sel]
-        # One dot per trial: averaging across a 40 GiB and an 80 GiB card would
-        # put "used" above "total".
-        left.vlines(index, min(totals), max(totals), color="#DDDDDD", linewidth=16)
-        left.scatter(
-            [index] * len(sel),
-            [t["peak_gib"] for t in sel],
+        selected = ok_trials(trials, layout=layout, gpu=gpu, scenario="baseline")
+        totals = [t["gpu_total_gib"] for t in selected]
+        # One dot per repeat: four A100 trials landed on 80 GiB cards, and
+        # averaging those against a 40 GiB card total would exceed the card.
+        memory_ax.vlines(index, min(totals), max(totals), color="#DDDDDD", linewidth=14)
+        memory_ax.scatter(
+            [index] * len(selected),
+            [t["peak_gib"] for t in selected],
             color="#C44E52",
-            s=36,
+            s=34,
             zorder=3,
             label="peak used, one dot per repeat" if index == 0 else None,
         )
-        reserve = statistics.median(t["reserve_gib"] for t in sel)
-        left.hlines(
-            reserve,
+        memory_ax.hlines(
+            statistics.median(t["reserve_gib"] for t in selected),
             index - 0.3,
             index + 0.3,
             color="#4C72B0",
             linewidth=4,
             label="reserved for leader" if index == 0 else None,
         )
-    left.plot([], [], color="#DDDDDD", linewidth=10, label="GPU total")
-    left.set_xticks(list(positions))
-    left.set_xticklabels(labels, rotation=20, fontsize=8)
-    left.set_ylabel("GiB")
-    left.set_title("Reserved versus used, per card")
-    left.legend(fontsize=7, loc="upper left")
+    memory_ax.plot([], [], color="#DDDDDD", linewidth=10, label="GPU total")
+    memory_ax.set_xticks(range(len(cells)))
+    memory_ax.set_xticklabels(labels, fontsize=7)
+    memory_ax.set_ylabel("GiB")
+    memory_ax.set_title("Memory reserved versus used, per card")
+    memory_ax.legend(fontsize=7, loc="upper left")
 
-    right.bar(
-        positions,
-        [(m or 0) for m, _ in kv],
-        yerr=[(s or 0) for _, s in kv],
+    kv = [
+        mean_std([t["peak_kv"] for t in ok_trials(trials, layout=layout, gpu=gpu, scenario="baseline")])
+        for layout, gpu in cells
+    ]
+    kv_ax.bar(
+        range(len(cells)),
+        [
+            (m or 0)
+            for m, _ in [
+                mean_std(
+                    [t["peak_kv"] for t in ok_trials(trials, layout=layout, gpu=gpu, scenario="baseline")]
+                )
+                for layout, gpu in cells
+            ]
+        ],
+        yerr=[
+            (s or 0)
+            for _, s in [
+                mean_std(
+                    [t["peak_kv"] for t in ok_trials(trials, layout=layout, gpu=gpu, scenario="baseline")]
+                )
+                for layout, gpu in cells
+            ]
+        ],
         capsize=3,
         width=0.55,
         color="#55A868",
     )
-    right.set_xticks(list(positions))
-    right.set_xticklabels(labels, rotation=20, fontsize=8)
-    right.set_ylabel("% of KV cache")
-    right.set_title("Peak KV cache occupancy")
-    fig.suptitle("Memory constraint per cell, baseline scenario", fontsize=11)
-    fig.tight_layout()
-    fig.savefig(out / "memory_constraint.png", dpi=150)
-    plt.close(fig)
-    written.append("memory_constraint.png")
-    return written
+    kv_ax.set_xticks(range(len(cells)))
+    kv_ax.set_xticklabels(labels, fontsize=7)
+    kv_ax.set_ylabel("% of KV cache")
+    kv_ax.set_title("Peak KV cache occupancy, baseline scenario")
+
+    figure.suptitle(
+        "Full FEVER, 1,000 claims, three repeats per scenario", fontsize=12
+    )
+    figure.tight_layout()
+    figure.savefig(out / "charts.png", dpi=150)
+    plt.close(figure)
+    return ["charts.png"]
 
 
 def build_markdown(trials, charts):

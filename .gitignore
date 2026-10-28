@@ -249,3 +249,6 @@ vllm/kalypso/data/json
 # Uploaded source archives. Inputs, not results: 31 of them hold 2.3 GB, and a
 # push over 2 GB is rejected. Each run's project.sha256 identifies the tree.
 /results/**/project.zip
+
+# The summariser's tables are results, despite the repo-wide *.csv rule.
+!/results/modal-paper-summary/*.csv

@@ -7,11 +7,9 @@ Branch: `fever/harness` (PR #64). The repository-level
 handoff is `../HANDOFF.md`; this file covers the harness in detail.
 CLI: external `vllm-benchmark` + `docs/patches/vllm-benchmark-kalypso-fork.patch`. Not in this repo.
 
-No RunPod resources exist. Modal is authenticated as `rsenapati`. The full
-baseline is running under a LaunchAgent; see State right now.
-
-State is changing while the baseline runs. Check the live app and volume
-before trusting the ETA below.
+No RunPod resources exist. Modal is authenticated as `rsenapati`. No benchmark
+is running. The recorded results are in `results/`, and #55 carries the full
+set.
 
 ## What this branch is for
 

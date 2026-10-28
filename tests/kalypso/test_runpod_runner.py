@@ -142,40 +142,6 @@ class RunnerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             self.run_suite(tmp, interrupted=True)
 
-    def test_estimate_is_offline_and_keeps_unknown_full_suite_total(self):
-        args = ["runpod.py", "--suite", "all", "--estimate", "--timeout", "contract-nli=2400",
-                "--total-timeout", "900"]
-        with patch.object(sys, "argv", args), patch.object(subprocess, "check_output") as gpu, \
-                patch.object(runner, "Process") as process, contextlib.redirect_stdout(io.StringIO()) as out:
-            self.assertEqual(runner.main(), 0)
-        gpu.assert_not_called()
-        process.assert_not_called()
-        self.assertNotIn("360–900 s", out.getvalue())
-        self.assertIn("7B profile has no measured ETA", out.getvalue())
-        self.assertIn("cap 2400 s", out.getvalue())
-        self.assertIn("completion time is unknown", out.getvalue())
-
-    def test_estimate_suppresses_extrapolation_for_other_model(self):
-        with patch.object(sys, "argv", ["runpod.py", "--estimate", "--model", "other/model"]), \
-                contextlib.redirect_stdout(io.StringIO()) as out:
-            self.assertEqual(runner.main(), 0)
-        self.assertIn("numeric request estimates suppressed", out.getvalue())
-        self.assertNotIn("13.7–14", out.getvalue())
-
-    def test_old_calibration_requires_explicit_legacy_profile(self):
-        with patch.object(sys, "argv", ["runpod.py", "--estimate", "--profile", "a40-0.5b"]), \
-                patch.dict(os.environ, {}, clear=True), contextlib.redirect_stdout(io.StringIO()) as out:
-            self.assertEqual(runner.main(), 0)
-        self.assertIn("13.7–14", out.getvalue())
-
-    def test_model_environment_and_explicit_argument_override_profile(self):
-        for extra, expected in (([], "env/model"), (["--model", "cli/model"], "cli/model")):
-            with patch.object(sys, "argv", ["runpod.py", "--estimate", *extra]), \
-                    patch.dict(os.environ, {"MODEL": "env/model"}), contextlib.redirect_stdout(io.StringIO()) as out:
-                self.assertEqual(runner.main(), 0)
-            self.assertIn(f"model: {expected};", out.getvalue())
-            self.assertNotIn("13.7–14", out.getvalue())
-
     def test_serving_scripts_consume_model_flag_and_preserve_options(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)

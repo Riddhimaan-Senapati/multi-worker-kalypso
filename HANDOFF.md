@@ -9,7 +9,7 @@ Two draft pull requests, nothing merged.
 
 | PR | Branch | Base | Contents | Files |
 | --- | --- | --- | --- | --- |
-| [#64](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/64) | `fever/harness` | `main` | Serving metrics, harness, configs, tooling, cleanup, docs | 62, +6.2k / −1.0k |
+| [#64](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/64) | `fever/harness` | `main` | Serving metrics, harness, configs, tooling, cleanup, docs | 61, +6.0k / −1.0k |
 | [#55](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/55) | `fever/results` | `main` | Every recorded run, data only | 936, +279.6k |
 
 The cleanup deletes four modules no caller imports and folds the duplicated
@@ -26,7 +26,7 @@ PRs #48, #49, #51, #52 and #53 are closed, along with the seven-PR stack #56 to
 `fever/harness` and `fever/results` both root on `main`, so neither contains the
 other and they can merge in either order.
 
-88 tests pass on `fever/harness` with
+84 tests pass on `fever/harness` with
 `.venv/bin/python -m unittest discover -s tests/kalypso`. The results branch has
 no test of its own and runs `main`'s suite.
 

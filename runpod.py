@@ -57,57 +57,6 @@ class RunBudget:
             raise BudgetExceeded("Total experiment budget exhausted")
 
 
-def estimate_plan(args):
-    history = json.loads((ROOT / "tools/runpod_estimates.json").read_text())
-    calibration = history["calibration"]
-    applicable = not args.sample and all(getattr(args, key) == calibration[key] for key in (
-        "model", "max_num_seqs", "max_num_batched_tokens", "max_model_len", "gpu_memory_utilization"))
-    rows, unknown = [], []
-    subtotal = [0.0, 0.0]
-    startup = [0.0, 0.0]
-    for scenario in args.scenarios:
-        for i, value in enumerate(calibration["startup_seconds_per_engine"]):
-            startup[i] += value * (2 if scenario == "cluster_1w" else 1)
-        for name in args.benchmarks:
-            historical = history["benchmarks"][name]
-            seconds = historical.get(scenario, {}).get("seconds") if applicable else None
-            row = {"scenario": scenario, "benchmark": name, "kind": historical["kind"] if applicable else "uncalibrated",
-                   "seconds_per_request": seconds, "repeats": args.repeats,
-                   "timeout_seconds": args.timeouts[name],
-                   "basis": historical["basis"] if applicable else "No completed measurement for this configuration; historical 0.5B timings do not apply."}
-            if seconds:
-                for i, value in enumerate(seconds):
-                    subtotal[i] += value * args.repeats
-            else:
-                unknown.append(f"{scenario}/{name}")
-            rows.append(row)
-    return {"calibration": calibration, "applicable_to_configuration": applicable,
-            "gpu_verified": False, "benchmarks": rows,
-            "startup_seconds": startup if applicable else None,
-            "known_request_subtotal_seconds": subtotal,
-            "total_seconds": [subtotal[i] + startup[i] for i in (0, 1)] if applicable and not unknown else None,
-            "unknown_benchmarks": unknown, "total_budget_seconds": args.total_timeout,
-            "notes": "Historical calibration: A40 + Qwen2.5-0.5B at 0.7 memory. The 7B profile has no measured ETA. Time limits are spending budgets, not completion estimates. Cleanup, restart and initial model downloads add time."}
-
-
-def print_estimate(plan):
-    print("A40 runtime estimate (seconds per request; startup excluded):")
-    for row in plan["benchmarks"]:
-        seconds = row["seconds_per_request"]
-        duration = f"{seconds[0]:g}–{seconds[1]:g} s" if seconds else "unknown"
-        print(f"  {row['scenario']}/{row['benchmark']}: {duration} ({row['kind']}); cap {row['timeout_seconds']:g} s")
-    if plan["total_seconds"]:
-        print("Estimated selected-suite total including startup: " +
-              "–".join(f"{s / 60:.1f}" for s in plan["total_seconds"]) + " min")
-    else:
-        print("Full-suite completion time is unknown; missing timings: " + ", ".join(plan["unknown_benchmarks"]))
-    print(plan["notes"])
-    if not plan["applicable_to_configuration"]:
-        print("Configuration differs from calibration; numeric request estimates suppressed.")
-    if plan["total_budget_seconds"]:
-        print(f"Total work budget: {plan['total_budget_seconds'] / 60:g} min; process cleanup follows.")
-
-
 def save(path, value):
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n")
 
@@ -359,7 +308,6 @@ def main():
     parser.add_argument("--suite", choices=SUITES, default="short",
                         help="short: MEDEC; large: MEDEC, Contract-NLI, BioDEX; all: includes FEVER")
     parser.add_argument("--benchmarks", nargs="+", choices=CLIENTS, help="Overrides --suite")
-    parser.add_argument("--estimate", action="store_true", help="Print estimates without GPU, network or server access")
     parser.add_argument("--total-timeout", type=float, help="Global work budget in seconds, including startup")
     parser.add_argument("--timeout", action="append", default=[], metavar="BENCHMARK=SECONDS",
                         help="Per-benchmark override; repeat for different benchmarks")
@@ -424,12 +372,8 @@ def main():
         parser.error("Server ports must be distinct and between 1 and 65535")
     if not 0 < args.gpu_memory_utilization < 1:
         parser.error("GPU memory utilization must be between 0 and 1")
-    plan = estimate_plan(args)
     print(f"Profile: {args.profile}; model: {args.model}; memory: {args.gpu_memory_utilization:g}; "
           f"sequences: {args.max_num_seqs}; batch tokens: {args.max_num_batched_tokens}; context: {args.max_model_len}")
-    print_estimate(plan)
-    if args.estimate:
-        return 0
     import requests  # Fail before starting servers if client dependencies are absent.
     del requests
     for port in ([args.port, args.worker_port] if "cluster_1w" in args.scenarios else [args.port]):
@@ -451,11 +395,7 @@ def main():
     for key, command in (("git_revision", ["git", "rev-parse", "HEAD"]),
                          ("git_status", ["git", "status", "--short"])):
         config[key] = subprocess.run(command, cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    selected_gpu_lines = [line for line in inventory.splitlines()
-                          if set(required_gpus).intersection(field.strip() for field in line.split(",")[:2])]
-    plan["gpu_verified"] = all("A40" in line for line in selected_gpu_lines)
     save(output / "config.json", config)
-    save(output / "estimate.json", plan)
     base = dict(os.environ, MODEL=args.model, VLLM_PYTHON=sys.executable,
                 GPU_MEMORY_UTILIZATION=str(args.gpu_memory_utilization),
                 FINAL_BENCHMARK="0" if args.sample else "1", PYTHONUNBUFFERED="1",

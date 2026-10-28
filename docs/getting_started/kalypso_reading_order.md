@@ -266,15 +266,3 @@ Files under *Safe to skip* are old or unused.
 
 51. **[.github/workflows/build-kalypso.yml](../../.github/workflows/build-kalypso.yml#L1)** (59 lines). Builds and pushes the image to GHCR on main pushes that touch the port files.
    Look for: The paths filter, the native arm64 runner, and the disk cleanup step.
-
-## Safe to skip
-
-*Never, unless you are deleting them.* Leftover or unused code.
-
-- **[vllm/kalypso/controller/pipeline.py](../../vllm/kalypso/controller/pipeline.py#L1)** (62 lines). An older SemanticPipeline class. Stage replaced it.
-
-- **[vllm/kalypso/sem_ops/endpoint.py](../../vllm/kalypso/sem_ops/endpoint.py#L1)** (58 lines). An old request builder with a hard-coded 8B model name.
-
-- **[vllm/kalypso/test.py](../../vllm/kalypso/test.py#L1)** (301 lines). A standalone script that checks pin and unpin rules on mock operators. It does not import Kalypso.
-
-- **[kalypso-guide.html](../../kalypso-guide.html#L1)** (182 lines). An earlier stand-alone HTML guide that came in with the Kalypso source.

@@ -36,6 +36,10 @@ class SummarizeRunsTests(unittest.TestCase):
             )
             self.assertEqual(summarize_runs.engine_samples(service), (37049.0, 40960.0))
 
+    def test_results_directory_swaps_the_provider_separator(self):
+        directory = summarize_runs.results_directory(Path("results"), "modal_full_fever_l40s")
+        self.assertEqual(directory, Path("results/modal-full_fever_l40s"))
+
     def test_peak_kv_reads_the_leader_gauge_only(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "metrics_samples.jsonl"

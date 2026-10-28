@@ -9,8 +9,7 @@ chart into one folder.
     python modal_fever/summarize_runs.py [--out results/modal-paper-summary]
 
 Needs matplotlib for the charts; without it the tables and CSVs are still
-written. The runs are fixed by `PAPER_RUNS` in paper_table.py, so the numbers
-here always match `python modal_fever/paper_table.py`.
+written. The runs are fixed by `PAPER_RUNS` below.
 """
 
 import argparse
@@ -20,12 +19,39 @@ import statistics
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
-import paper_table  # noqa: E402  (same directory, imported after the path fix)
-
 GPU_ORDER = {"A100-40GB": 0, "L40S": 1}
 LAYOUT_ORDER = {"1 GPU shared": 1, "2 GPU": 2, "3 GPU": 3}
 SCENARIOS = ["baseline", "round_robin", "affinity_hash", "cost_aware"]
+
+# The three-repeat batch behind the paper. Earlier single-repeat runs are left
+# out on purpose: including them inflates n and blends measurements taken under
+# different code. Update this list when the batch is rerun.
+PAPER_RUNS = {
+    "modal_full_fever_single_a100": ("run002",),
+    "modal_full_fever_single": ("run004",),
+    "modal_full_fever_baseline": ("run002",),
+    "modal_full_fever_baseline_l40s": ("run002",),
+    "modal_full_fever": ("run003",),
+    # The L40S 3-GPU cell lost trials to capacity and client drops, so its
+    # repeats are spread over five runs. round_robin is run004 repeat 3 plus
+    # run008 repeats 1 and 2.
+    "modal_full_fever_l40s": ("run003", "run004", "run005", "run006", "run008"),
+}
+
+CELLS = [
+    ("modal_full_fever_single_a100", "1 GPU shared", "A100-40GB"),
+    ("modal_full_fever_single", "1 GPU shared", "L40S"),
+    ("modal_full_fever_baseline", "2 GPU", "A100-40GB"),
+    ("modal_full_fever_baseline_l40s", "2 GPU", "L40S"),
+    ("modal_full_fever", "3 GPU", "A100-40GB"),
+    ("modal_full_fever_l40s", "3 GPU", "L40S"),
+]
+
+
+def results_directory(results_root, config):
+    """CLI result directories are `<provider>-<config>`, as in modal-full_fever."""
+    provider, _, name = config.partition("_")
+    return results_root / f"{provider}-{name}"
 
 
 def engine_samples(service_dir):
@@ -62,9 +88,9 @@ def peak_kv(metrics_path):
 def load():
     """Every trial in the paper batch, with its engines and memory readings."""
     trials = []
-    for config, layout, gpu in paper_table.CELLS:
-        for name in paper_table.PAPER_RUNS.get(config, ()):
-            run = paper_table.results_directory(Path("results"), config) / name
+    for config, layout, gpu in CELLS:
+        for name in PAPER_RUNS.get(config, ()):
+            run = results_directory(Path("results"), config) / name
             if not run.is_dir():
                 continue
             config_yaml = run / "config.yaml"

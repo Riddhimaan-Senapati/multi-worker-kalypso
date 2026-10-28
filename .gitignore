@@ -252,3 +252,8 @@ vllm/kalypso/data/json
 
 # The summariser's tables are results, despite the repo-wide *.csv rule.
 !/results/modal-paper-summary/*.csv
+
+# Per-run charts. The combined view is results/modal-paper-summary/charts.png,
+# and these are regenerable with `vllm_bench report <run dir>`. The CSV and JSON
+# next to them are kept.
+/results/**/reports/*.png

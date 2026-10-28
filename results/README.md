@@ -9,7 +9,7 @@ results/
       config.yaml           # the effective config, merged over .vllm_bench/configs/base.yaml
       run.json              # every planned trial
       project.sha256        # identifies the archived source tree
-      reports/              # summary.json, runs.csv, engines.csv and charts
+      reports/              # summary.json, runs.csv, engines.csv (no charts, by design)
       data/<benchmark>/<scenario>/run_<n>/
         result.json         # status, latency, rows, per-engine counters
         response.json       # the rows the client kept
@@ -17,6 +17,11 @@ results/
         benchmark.log
         services/<service>/ # container.log, gpu_samples.jsonl
 ```
+
+Per-run charts are not kept. Each `reports/` folder holds only the tables, and
+the charts live in the one combined figure at `modal-paper-summary/charts.png`.
+`vllm_bench report <run dir>` regenerates a run's own charts if one is ever
+needed on its own.
 
 A trial is one `(benchmark, scenario, repeat)`. One run holds `runs:` repeats of
 each scenario, and each trial gets its own Modal sandbox, so repeats are separate

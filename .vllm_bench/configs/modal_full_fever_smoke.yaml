@@ -1,0 +1,44 @@
+# Smoke test, 20 claims on one A100-40GB. About 2 minutes and $0.05, and it
+# exercises startup, the Modal app lifetime and a full trial without loading the
+# 5.4M-document index. Derived from modal_full_fever_single_a100; the only
+# differences are 2 % of the claims, one repeat, and its own app name.
+runs: 1
+name: full_fever_smoke
+provider: modal
+modal:
+  app: vllm-bench-smoke
+  gpu: A100-40GB:1
+  cpu: 16
+  memory: 65536
+  timeout: 14400
+  cache_volume: vllm-bench-model-cache
+  volumes:
+    /fever: kalypso-fever
+global_args:
+  model: Qwen/Qwen2.5-7B-Instruct
+  max_model_len: 8192
+  max_num_seqs: 8
+  max_num_batched_tokens: 1024
+  # Half of 40 GB for the leader leaves the rest of the card for the full
+  # ColBERT index. The 0.5 split matches modal_full_fever_single on L40S.
+  gpu_memory_utilization: 0.5
+  dtype: float16
+services:
+  fever_icp:
+    # Share the only GPU with the leader.
+    service_args:
+      icl_gpu: true
+    environment:
+      CUDA_VISIBLE_DEVICES: "0"
+      FEVER_COLBERT_WIKI_PATH: /workspace/project/vllm/kalypso/icp/colbert_wiki
+      FEVER_COLBERT_EXPERIMENT_ROOT: /fever/fever_icp/indexes
+      FEVER_COLBERT_COLLECTION: /fever/fever_icp/collections/wikipedia.tsv
+      FEVER_COLBERT_ROOT: /fever/fever_icp
+      FEVER_COLBERT_INDEX_NAME: fever_factool_wikipedia_colbert
+      FEVER_COLBERT_EXPERIMENT: wikipedia
+benchmarks:
+  fever_no_cascade_model:
+    script_args:
+      # 20 claims: enough to exercise startup, the app lifetime and a full trial.
+      dataset_percentage: 0.02
+      cascade: false

@@ -72,6 +72,9 @@ package in `requirements/`, needs a new image.
 Run `probe` first. It is the cheapest way to find out that the image,
 CUDA, or the FEVER interpreter is wrong before paying for an index build.
 
+The `sample` and `full` actions run the cascade, so the image installs
+`litellm`. The cascade server uses a 32768-token context.
+
 Options for `sample` and `full`:
 
 ```bash

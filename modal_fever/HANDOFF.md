@@ -202,6 +202,10 @@ fields, so `pip install vllm-benchmark` will not run these configs.
 - **Full-corpus prompts exceed 4096 tokens.** One prompt was 4,278 tokens.
   Both full configs use 8192 context. If a prompt exceeds 8192, raise the limit
   or reduce retrieved passages.
+- **The cascade helper needs `litellm` and a 32k context.** The harness image
+  installs `litellm`, and the ICP requirements list it. `run_action.py` starts
+  the cascade with `MAX_MODEL_LEN=32768`; 2048 rejected a 2,226-token FEVER
+  prompt. The 10-claim sample now returns `ok` on both scenarios.
 - **A plain `screen` or `nohup` CLI client dies with the agent turn.** The
   LaunchAgent is the reliable path. Its stdout and stderr must be separate
   files; the same-file configuration lost the startup log.

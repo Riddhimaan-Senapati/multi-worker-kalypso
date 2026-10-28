@@ -9,7 +9,7 @@ Two draft pull requests, nothing merged.
 
 | PR | Branch | Base | Contents | Files |
 | --- | --- | --- | --- | --- |
-| [#64](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/64) | `fever/harness` | `main` | Serving metrics, harness, configs, tooling, cleanup, docs | 59, +5.2k / −1.0k |
+| [#64](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/64) | `fever/harness` | `main` | Serving metrics, harness, configs, tooling, cleanup, docs | 60, +5.3k / −1.0k |
 | [#55](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/55) | `fever/results` | `main` | Every recorded run, data only | 936, +279.6k |
 
 The cleanup deletes four modules no caller imports and folds the duplicated
@@ -26,7 +26,7 @@ PRs #48, #49, #51, #52 and #53 are closed, along with the seven-PR stack #56 to
 `fever/harness` and `fever/results` both root on `main`, so neither contains the
 other and they can merge in either order.
 
-77 tests pass on `fever/harness` with
+79 tests pass on `fever/harness` with
 `.venv/bin/python -m unittest discover -s tests/kalypso`. The results branch has
 no test of its own and runs `main`'s suite.
 
@@ -59,8 +59,10 @@ The tables are in `results/PAPER_TABLES.md` on PR #55.
 3. **Four of nineteen A100 trials ran on 80 GiB cards** although the config
    asked for `A100-40GB`. Latency did not track the larger card, but the A100
    cells are not uniform hardware. Either pin the GPU size or report the mix.
-4. **The cascade has never run.** It needs a fourth GPU, engine-side GPU
-   pinning, and a full-corpus `fever_with_cascade_model` entry.
+4. **The cascade has run on the 10-claim sample.** Both scenarios returned `ok`
+   on the fixed image. The sample kept 0 of 10 rows, which fits the 5 % keep
+   rate but is one sample. A full-corpus `fever_with_cascade_model` entry is
+   still missing.
 5. **Only three repeats exist.** Enough to see the spread, not enough for a
    paper claim on small differences.
 

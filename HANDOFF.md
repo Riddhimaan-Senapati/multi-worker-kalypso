@@ -5,36 +5,30 @@ harness in detail.
 
 ## Where things stand
 
-The code is a seven-PR stack, #56 to #62, stack #63. Nothing is merged. #55 is
-the data and stays independent on `main`.
+Two draft pull requests, nothing merged.
 
 | PR | Branch | Base | Contents | Files |
 | --- | --- | --- | --- | --- |
-| [#56](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/56) | `fever/serving-metrics` | `main` | Scheduler metrics, remote retry | 6, +592 / −11 |
-| [#57](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/57) | `fever/cleanup` | `fever/serving-metrics` | Client dedupe, dead code, prepare fix | 12, +145 / −982 |
-| [#58](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/58) | `fever/icp-data` | `fever/cleanup` | ColBERT index and vector service | 6, +419 |
-| [#59](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/59) | `fever/runpod-transport` | `fever/icp-data` | Upload transport, runner, serve scripts | 15, +1,982 / −19 |
-| [#60](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/60) | `fever/modal-harness` | `fever/runpod-transport` | Modal harness, seven configs | 13, +1,045 / −3 |
-| [#61](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/61) | `fever/results-analysis` | `fever/modal-harness` | Paper tables and summary | 4, +857 |
-| [#62](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/62) | `fever/docs` | `fever/results-analysis` | Handoffs, patches, ignore rules | 8, +1.7k / −15 |
+| [#64](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/64) | `fever/harness` | `main` | Serving metrics, harness, configs, tooling, cleanup, docs | 64, +6.7k / −1.0k |
 | [#55](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/55) | `fever/results` | `main` | Every recorded run, data only | 936, +279.6k |
 
-The stack replaces #52 and #53, which are closed. Its tip holds the same tree as
-#52 except for one fix. The dedupe deleted `vllm/kalypso/sem_ops/endpoint.py`,
-and `docker/kalypso/prepare.py` still read that file as a patch target, so #57
-removes it from the list. #52 would have failed the next image build on `main`.
+The cleanup deletes four modules no caller imports and folds the duplicated
+benchmark client code into `vllm/kalypso/benchmark/builder.py`. It also fixes a
+break that deletion would have caused. `docker/kalypso/prepare.py` still read
+`vllm/kalypso/sem_ops/endpoint.py` as a patch target, so this branch drops it
+from the list. Without the fix, the next image build on `main` fails at prepare.
 
-PRs #48, #49 and #51 are closed. They were an earlier single stack whose top
-layer carried the code underneath the data. GitHub still holds their commits.
+PRs #48, #49, #51, #52 and #53 are closed, along with the seven-PR stack #56 to
+#62. Their content is in #64.
 
-## The stack
+## The two branches
 
-Each branch is one commit on the one below it, so a reviewer can select a single
-commit and read that layer alone. 88 tests pass at the tip, and every layer
-passes the suite on its own.
+`fever/harness` and `fever/results` both root on `main`, so neither contains the
+other and they can merge in either order.
 
-`fever/results` roots on `main`, so it can merge in any order relative to the
-stack.
+88 tests pass on `fever/harness` with
+`.venv/bin/python -m unittest discover -s tests/kalypso`. The results branch has
+no test of its own and runs `main`'s suite.
 
 ## What the work is
 
@@ -56,7 +50,7 @@ The data says three things.
 
 ## Next work, in order
 
-1. **Land the stack bottom-up.** #56 first, #62 last. #55 can merge at any time.
+1. **Decide the merge order.** Nothing depends on order now.
 2. **The queue-wait column is not publishable.** Kalypso's
    `task_queue_wait` measures admission wait only, not time queued inside vLLM,
    and swings 0.5 s to 27 s between repeats of the same scenario. Reproduce with
@@ -136,7 +130,7 @@ The vendored CLI went to an external checkout plus a patch. The RunPod era
 went too: deployment images, A40 tuning scripts, and the a40, run_pod_me and
 runpod-stamped results. So did the reduced-corpus runs, the runs with no passing
 trial, the per-run chart PNGs, and four files the reading-order guide already
-called dead. The cleanup is one commit in #57, and its diff lists every removal.
+called dead. The cleanup is one commit, and its diff lists every removal.
 
 ## Cost
 

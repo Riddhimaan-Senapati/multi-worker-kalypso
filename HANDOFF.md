@@ -5,12 +5,12 @@ harness in detail.
 
 ## Where things stand
 
-One draft pull request, nothing merged. The results PR #55 was closed. Its runs
-and figures moved into #64.
+One draft pull request, nothing merged. The results PR #55 was closed. Its run
+data stays local and ignored, and the figure index rides with #64.
 
 | PR | Branch | Base | Contents | Files |
 | --- | --- | --- | --- | --- |
-| [#64](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/64) | `fever/harness` | `main` | Serving metrics, harness, configs, tooling, cleanup, docs, FEVER runs, figure index | 1,008, +285k / −1.0k |
+| [#64](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/64) | `fever/harness` | `main` | Serving metrics, harness, configs, tooling, cleanup, docs, figure index | 73, +5.6k / −1.0k |
 
 The cleanup deletes four modules no caller imports and folds the duplicated
 benchmark client code into `vllm/kalypso/benchmark/builder.py`. It also fixes a
@@ -19,7 +19,8 @@ break that deletion would have caused. `docker/kalypso/prepare.py` still read
 from the list. Without the fix, the next image build on `main` fails at prepare.
 
 PRs #48, #49, #51, #52, #53 and #55 are closed, along with the seven-PR stack
-#56 to #62. Their content is in #64.
+#56 to #62. The code and the figure index are in #64; the #55 run data is local
+and on the volume.
 
 ## The branch
 
@@ -45,10 +46,10 @@ The data says three things.
   and sit within noise of each other. `cost_aware` looked best on one sample at
   2.09x and is the slowest across three at 1.88x.
 
-The tables are in `results-riddhimaan/PAPER_TABLES.md`.
+The tracked tables are in `figures/fever/summary.md`. The full tables and the
+combined chart are in the local, ignored `results-riddhimaan/`;
 `modal_fever/summarize_runs.py` rebuilds them into
-`results-riddhimaan/modal-paper-summary/summary.md`, which adds the four-panel
-chart.
+`results-riddhimaan/modal-paper-summary/summary.md`.
 
 ## Next work, in order
 
@@ -99,8 +100,9 @@ the shape.
 
 ## Where the data lives
 
-- In the repo: `results-riddhimaan/modal-<config>/runNNN/`, one directory per
-  config invocation, `run.json` listing its trials.
+- Local working copy: `results-riddhimaan/modal-<config>/runNNN/`, ignored by
+  git. It holds one directory per config invocation, with `run.json` listing
+  its trials.
 - The figure index is `figures/fever/summary.md`; the PNGs are generated and
   ignored, with the folder layout kept by `.gitkeep` files.
 - On the Modal volume `kalypso-fever` at `results/modal/<run-id>/`, a second copy
@@ -110,9 +112,8 @@ the shape.
 
 `project.zip` is excluded from git in both places. It is the 80 MB source
 snapshot uploaded to each sandbox, 2.3 GB across the batch, and GitHub rejects
-pushes over 2 GB. `project.sha256` in each run identifies the tree. The
-`results-riddhimaan/.gitignore` also keeps `project.zip` and per-run
-`reports/*.png` out of the tree.
+pushes over 2 GB. `project.sha256` in each run identifies the tree. The root `.gitignore` ignores
+`results-riddhimaan/`; `figures/fever/.gitignore` keeps the curated PNGs out.
 
 ## Gotchas that cost time
 
@@ -139,8 +140,8 @@ went too: deployment images, A40 tuning scripts, the unused A40 runtime
 estimate, and the a40, run_pod_me and runpod-stamped results. So did the
 reduced-corpus runs, the runs with no passing trial, the per-run chart PNGs, and
 four files the reading-order guide already called dead. The results PR #55 was
-closed, and its runs and curated figures moved into `results-riddhimaan/` and
-`figures/fever/` here.
+closed. Its runs stay in the local ignored `results-riddhimaan/` and on the
+volume; the figure index rides in `figures/fever/`.
 The old paper-table script went when `summarize_runs.py` absorbed the table
 code, and `tools/run_and_report_benchmarks.py`, the local coordinator comparison
 script, went with it. The branch also drops the standalone copy of the volume

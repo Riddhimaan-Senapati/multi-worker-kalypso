@@ -404,10 +404,14 @@ cp results-riddhimaan/<run>/reports/*.png figures/fever/<folder>/
 
 - Figure index: `figures/fever/summary.md`
 - Generated PNGs: `figures/fever/<variant>/`, ignored in git
-- Run data and logs: `results-riddhimaan/modal-<config>/runNNN/`, with
-  `config.yaml`, `run.json`, the per-trial `data/`, and the service logs
+- Local working copy: `results-riddhimaan/modal-<config>/runNNN/`, ignored by
+  git, with `config.yaml`, `run.json`, the per-trial `data/`, and the service
+  logs
+- Durable copy: the `kalypso-fever` volume under `results/modal/<run-id>/`
 - LaunchAgent logs and launch scripts: `results-riddhimaan/*.out`,
-  `results-riddhimaan/*.err`, and `results-riddhimaan/run_*.sh`
-- Tables: `results-riddhimaan/PAPER_TABLES.md`
-- Combined summary: `results-riddhimaan/modal-paper-summary/summary.md`
-- The results PR #55 is closed; the data and figures ride with the code PR
+  `results-riddhimaan/*.err`, and `results-riddhimaan/run_*.sh`, local
+- Tables: `figures/fever/summary.md` (tracked) and
+  `results-riddhimaan/PAPER_TABLES.md` (local)
+- Combined summary: `results-riddhimaan/modal-paper-summary/summary.md`, local
+- The results PR #55 is closed; the figure index rides with the code PR; the
+  runs stay local and on the volume

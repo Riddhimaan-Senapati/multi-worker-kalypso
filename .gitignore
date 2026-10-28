@@ -257,3 +257,6 @@ vllm/kalypso/data/json
 # and these are regenerable with `vllm_bench report <run dir>`. The CSV and JSON
 # next to them are kept.
 /results/**/reports/*.png
+
+# Local FEVER run data. The durable copy is on the kalypso-fever volume.
+/results-riddhimaan/

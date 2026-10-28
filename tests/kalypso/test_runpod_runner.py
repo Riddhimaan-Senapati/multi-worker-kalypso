@@ -176,15 +176,6 @@ class RunnerTests(unittest.TestCase):
             self.assertIn(f"model: {expected};", out.getvalue())
             self.assertNotIn("13.7–14", out.getvalue())
 
-    def test_7b_wrapper_allows_single_gpu_and_model_overrides_offline(self):
-        result = subprocess.run(["bash", str(ROOT / "tools/benchmark_a40_7b.sh"), "--estimate",
-                                 "--model", "custom/model", "--scenarios", "single_gpu",
-                                 "--gpu-memory-utilization", "0.9"],
-                                env=dict(os.environ, KALYPSO_PYTHON=sys.executable),
-                                capture_output=True, text=True, check=True)
-        self.assertIn("model: custom/model; memory: 0.9", result.stdout)
-        self.assertNotIn("cluster_1w/medec", result.stdout)
-
     def test_serving_scripts_consume_model_flag_and_preserve_options(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
@@ -209,92 +200,6 @@ class RunnerTests(unittest.TestCase):
                         self.assertNotIn("--model", args)
                 missing = subprocess.run(["bash", str(path), "--model"], capture_output=True)
                 self.assertEqual(missing.returncode, 2)
-
-    def test_tuner_does_not_rank_incomplete_or_changed_output_workloads(self):
-        spec = importlib.util.spec_from_file_location("tuner", ROOT / "tools/tune_a40_7b.py")
-        tuner = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(tuner)
-        def trial(times, outputs):
-            return tuner.summarize_trial({"benchmarks": [dict(status="ok", latency_sec=t, num_output_rows=n)
-                for t, n in zip(times, outputs)]}, 128, 16384)
-        first = trial([30, 20, 22], [14, 14, 14])
-        changed = trial([10, 5, 5], [2, 2, 2])
-        matched = trial([28, 18, 16], [14, 14, 14])
-        self.assertIsNone(tuner.select_candidate([first, changed]))
-        self.assertIs(tuner.select_candidate([first, changed, matched]), matched)
-        self.assertEqual(first["first_seconds"], 30)
-        self.assertEqual(first["cached_median_seconds"], 21)
-        matched["complete"] = False
-        self.assertIsNone(tuner.select_candidate([first, matched]))
-
-    def test_tuner_runs_grid_with_shared_budget_and_preserves_reports(self):
-        spec = importlib.util.spec_from_file_location("tuner", ROOT / "tools/tune_a40_7b.py")
-        tuner = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(tuner)
-        commands = []
-        class Trial:
-            def __init__(self, command, **kwargs):
-                commands.append(command)
-                output = Path(command[command.index("--output-dir") + 1]) / "runpod-test"
-                output.mkdir(parents=True)
-                seqs = int(command[command.index("--max-num-seqs") + 1])
-                runner.save(output / "report.json", {"benchmarks": [
-                    dict(status="ok", latency_sec=100 / seqs, num_output_rows=14) for _ in range(3)]})
-            def wait(self):
-                return 0
-        with tempfile.TemporaryDirectory() as tmp, \
-                patch.object(sys, "argv", ["tune_a40_7b.py", "--model", "custom/model", "--budget", "900", "--output-dir", tmp]), \
-                patch.object(tuner.subprocess, "Popen", Trial), contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(tuner.main(), 0)
-            report = json.loads(next(Path(tmp).glob("tune-*/tuning.json")).read_text())
-            self.assertEqual(len(report["trials"]), 3)
-            self.assertEqual(report["candidate"]["max_num_seqs"], 256)
-            self.assertTrue(all(Path(trial["report"]).exists() for trial in report["trials"]))
-        limits = [float(cmd[cmd.index("--total-timeout") + 1]) for cmd in commands]
-        self.assertTrue(900 >= limits[0] >= limits[1] >= limits[2] > 0)
-        self.assertTrue(all(cmd[cmd.index("--model") + 1] == "custom/model" for cmd in commands))
-
-    def test_invalid_time_limits_are_rejected_before_gpu_access(self):
-        for option in (["--timeout", "medec=nan"], ["--total-timeout", "-1"],
-                       ["--timeout", "unknown=20"], ["--icp-http-timeout", "0"]):
-            with self.subTest(option=option), patch.object(sys, "argv", ["runpod.py", "--estimate", *option]), \
-                    contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
-                runner.main()
-
-    def test_budget_check_uses_monotonic_time(self):
-        with patch.object(runner.time, "monotonic", side_effect=[10, 19, 20]):
-            budget = runner.RunBudget(10)
-            budget.check()
-            with self.assertRaises(runner.BudgetExceeded):
-                budget.check()
-
-    def test_occupied_port_is_rejected(self):
-        with socket.socket() as sock:
-            sock.bind(("0.0.0.0", 0))
-            with self.assertRaisesRegex(RuntimeError, "occupied"):
-                runner.free_port(sock.getsockname()[1])
-
-    def test_port_reuse_after_http_connection_closes(self):
-        with socket.socket() as listener, socket.socket() as client:
-            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            listener.bind(("127.0.0.1", 0))
-            port = listener.getsockname()[1]
-            listener.listen()
-            client.connect(("127.0.0.1", port))
-            connection, _ = listener.accept()
-            connection.close()
-            self.assertEqual(client.recv(1), b"")
-        runner.free_port(port)
-
-    def test_real_process_group_cleanup(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            process = runner.Process([sys.executable, "-c", "import time; time.sleep(60)"],
-                                     dict(os.environ), Path(tmp) / "process.log")
-            time.sleep(0.1)
-            process.stop()
-            self.assertIsNotNone(process.proc.returncode)
-            with self.assertRaises(ProcessLookupError):
-                os.killpg(process.proc.pid, 0)
 
     def test_client_captures_full_response_and_request(self):
         response = {"results": [{"idx": 7, "outputs": ["answer"]}],

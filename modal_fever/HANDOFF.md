@@ -341,8 +341,8 @@ Compatibility fixes after the merge:
 - `KALYPSO_ICP_HTTP_TIMEOUT` remains configurable on top of main's full-URL
   change.
 - The serving-script test checks `python -m vllm.entrypoints.cli.main serve`.
-- `docker/runpod/README.md` no longer claims the serve script checks the
-  editable install or defaults batch tokens to 512.
+- The RunPod image README, which made those claims, was deleted with the rest of
+  the RunPod deployment.
 
 ### Why the `--model` shim is still there
 

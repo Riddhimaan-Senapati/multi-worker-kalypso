@@ -7,7 +7,7 @@ cd "$repo_root"
 venv="${KALYPSO_VENV:-/opt/venv}"
 wheel=/opt/vllm-wheel/vllm-0.13.0rc4-cp38-abi3-manylinux_2_31_x86_64.whl
 if [[ ! -x "$venv/bin/python" || ! -f "$wheel" ]]; then
-    echo 'Use the image built with docker/Dockerfile.runpod.' >&2
+    echo 'Use an image that ships Python 3.12, CUDA 12.9 and the vLLM v0.13.0rc4 wheel.' >&2
     exit 1
 fi
 

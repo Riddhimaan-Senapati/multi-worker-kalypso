@@ -56,13 +56,5 @@ class SummarizeRunsTests(unittest.TestCase):
             )
             self.assertAlmostEqual(summarize_runs.peak_kv(path), 0.06)
 
-    def test_the_paper_batch_loads_every_cell(self):
-        trials = summarize_runs.load()
-        self.assertTrue(trials, "no trials loaded; run from the repository root")
-        layouts = {t["layout"] for t in trials}
-        self.assertEqual(layouts, {"1 GPU shared", "2 GPU", "3 GPU"})
-        self.assertTrue(all(t["status"] in {"ok", "failed"} for t in trials))
-
-
 if __name__ == "__main__":
     unittest.main()

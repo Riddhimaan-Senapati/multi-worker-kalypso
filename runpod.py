@@ -3,7 +3,7 @@
 
 Run with the Python environment installed by tools/setup_runpod.sh.
 Only processes created by this script are stopped. See --help and
-docker/runpod/README.md for external FEVER prerequisites.
+modal_fever/README.md for external FEVER prerequisites.
 """
 from __future__ import annotations
 

@@ -154,6 +154,7 @@ def benchmark(args):
                 PORT=str(CASCADE_PORT),
                 GPU_MEMORY_UTILIZATION=args.cascade_memory,
                 MAX_NUM_BATCHED_TOKENS="512",
+                MAX_MODEL_LEN="32768",
             ),
             f"http://127.0.0.1:{CASCADE_PORT}/v1/models",
             lambda payload: args.cascade_model

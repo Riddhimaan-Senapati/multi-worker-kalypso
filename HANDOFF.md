@@ -10,7 +10,7 @@ and figures moved into #64.
 
 | PR | Branch | Base | Contents | Files |
 | --- | --- | --- | --- | --- |
-| [#64](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/64) | `fever/harness` | `main` | Serving metrics, harness, configs, tooling, cleanup, docs, FEVER runs, figures | 1,127, +285k / −1.0k |
+| [#64](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/64) | `fever/harness` | `main` | Serving metrics, harness, configs, tooling, cleanup, docs, FEVER runs, figure index | 1,008, +285k / −1.0k |
 
 The cleanup deletes four modules no caller imports and folds the duplicated
 benchmark client code into `vllm/kalypso/benchmark/builder.py`. It also fixes a
@@ -101,8 +101,8 @@ the shape.
 
 - In the repo: `results-riddhimaan/modal-<config>/runNNN/`, one directory per
   config invocation, `run.json` listing its trials.
-- The per-GPU figures are in `figures/fever/`, one folder per variant, with
-  `figures/fever/summary.md` embedding all of them.
+- The figure index is `figures/fever/summary.md`; the PNGs are generated and
+  ignored, with the folder layout kept by `.gitkeep` files.
 - On the Modal volume `kalypso-fever` at `results/modal/<run-id>/`, a second copy
   of the ten paper runs plus the harness-era runs. `modal_fever/HANDOFF.md` maps
   cell to run id, and `results/modal/20261027T140644Z-papertable/RUNS.md` has the

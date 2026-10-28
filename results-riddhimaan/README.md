@@ -21,9 +21,10 @@ results-riddhimaan/
 ```
 
 Per-run charts are not kept under `results-riddhimaan/`. Each `reports/` folder
-holds only the tables. The curated per-GPU figures are in `../figures/fever/`,
-one folder per variant, and `../figures/fever/summary.md` embeds all of them.
-The combined four-panel chart is at `modal-paper-summary/charts.png`.
+holds only the tables. The figure index is `../figures/fever/summary.md`. The
+PNGs are generated and ignored in git, and the folder layout is kept with
+`.gitkeep` files. The combined four-panel chart is at
+`modal-paper-summary/charts.png`.
 `vllm_bench report <run dir>` regenerates a run's own charts if one is ever
 needed on its own.
 
@@ -42,8 +43,9 @@ Regenerate it with `python modal_fever/summarize_runs.py`.
 
 ## Figures
 
-`figures/fever/summary.md` embeds the 13 per-run charts for each GPU variant.
-The folders are `figures/fever/a100-40gb-1gpu/`, `l40s-1gpu/`, `a100-40gb-2gpu/`,
+`figures/fever/summary.md` embeds the 13 per-run charts for each GPU variant and
+lists the run that produces each set. The PNGs are generated and ignored; the
+folders are `figures/fever/a100-40gb-1gpu/`, `l40s-1gpu/`, `a100-40gb-2gpu/`,
 `l40s-2gpu/`, `a100-40gb-3gpu/`, and `l40s-3gpu/<run>/`.
 
 ## Full FEVER, layout by GPU

@@ -13,6 +13,10 @@ one run. The charts show the individual successful trials. The tables below
 summarize the batch; the full summary, including work per engine, is in
 `../../results-riddhimaan/modal-paper-summary/summary.md`.
 
+The PNGs are ignored in git. This file is the index and the folder layout is
+kept with `.gitkeep` files. Regenerate the charts with `vllm_bench report` as
+described at the end.
+
 ## Layout and GPU class
 
 | Cell | Latency (s) | Rows | Cache hit | Leader reserve | Peak used | Peak KV | n |
@@ -373,9 +377,33 @@ Run: `results-riddhimaan/modal-full_fever_l40s/run008`. round_robin retry, two r
 
 ![gpu_usage.png](l40s-3gpu/run008-round-robin-retry/gpu_usage.png)
 
+## Regenerating the charts
+
+The PNGs are ignored in git. From the repo root, run the report on each run and
+copy its 13 charts into the matching folder.
+
+| Run | Folder |
+| --- | --- |
+| `modal-full_fever_single_a100/run002` | `a100-40gb-1gpu` |
+| `modal-full_fever_single/run004` | `l40s-1gpu` |
+| `modal-full_fever_baseline/run002` | `a100-40gb-2gpu` |
+| `modal-full_fever_baseline_l40s/run002` | `l40s-2gpu` |
+| `modal-full_fever/run003` | `a100-40gb-3gpu` |
+| `modal-full_fever_l40s/run003` | `l40s-3gpu/run003-baseline` |
+| `modal-full_fever_l40s/run004` | `l40s-3gpu/run004-round-robin` |
+| `modal-full_fever_l40s/run005` | `l40s-3gpu/run005-affinity-hash` |
+| `modal-full_fever_l40s/run006` | `l40s-3gpu/run006-cost-aware` |
+| `modal-full_fever_l40s/run008` | `l40s-3gpu/run008-round-robin-retry` |
+
+```bash
+vllm_bench report results-riddhimaan/<run>
+cp results-riddhimaan/<run>/reports/*.png figures/fever/<folder>/
+```
+
 ## Where the figures and results live
 
-- Figures: `figures/fever/<variant>/`, one folder per GPU variant
+- Figure index: `figures/fever/summary.md`
+- Generated PNGs: `figures/fever/<variant>/`, ignored in git
 - Run data and logs: `results-riddhimaan/modal-<config>/runNNN/`, with
   `config.yaml`, `run.json`, the per-trial `data/`, and the service logs
 - LaunchAgent logs and launch scripts: `results-riddhimaan/*.out`,

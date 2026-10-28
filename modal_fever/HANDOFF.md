@@ -9,7 +9,7 @@ CLI: external `vllm-benchmark` + `docs/patches/vllm-benchmark-kalypso-fork.patch
 
 No RunPod resources exist. Modal is authenticated as `rsenapati`. No benchmark
 is running. The recorded results are in `results-riddhimaan/`. The per-GPU
-figures are in `figures/fever/`, and `figures/fever/summary.md` embeds them all.
+figure index is `figures/fever/summary.md`; the PNGs are generated and ignored.
 
 ## What this branch is for
 

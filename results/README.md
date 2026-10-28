@@ -47,12 +47,15 @@ errors and Modal app stops.
 
 ## Other directories
 
-- `modal-compare_coordinators/`: the reduced-corpus FEVER runs on the 7,298-page
-  index, including `run009`, the run that stopped when the client disconnected.
-- `modal-full_fever_single/run001` and `run002`: the 4,096-context failure and the
-  `max_num_seqs: 1` run that took 648 s.
+- `modal-full_fever_single/run002`: the `max_num_seqs: 1` run that took 648 s,
+  kept only as the before side of the 3.17x concurrency comparison.
 - `modal-validate_app_fix/`: 20 claims on one A100, the smoke run that validated
   the deployed-app fix.
+
+The reduced-corpus runs, which used the 7,298-page index instead of the full
+5.4M-document one, and every run that produced no passing trial, were deleted on
+2026-10-27. They remain in git history before commit `0f2a2fa` if they are ever
+needed again.
 - `a40-experiment/`, `run_pod_me/`, `runpod-*`: RunPod-era results, predating the
   Modal work.
 

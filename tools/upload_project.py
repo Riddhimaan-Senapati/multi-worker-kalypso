@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Upload the current working tree, including uncommitted edits, to /run."""
+"""Upload a project archive to the container's /run endpoint and stream its log."""
 
 import argparse
 import gzip
@@ -10,7 +10,6 @@ import os
 import subprocess
 import sys
 import tarfile
-import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -92,7 +91,7 @@ def pack_project(root, archive):
 
 
 def create_archive(root, destination):
-    """Save a reproducible snapshot shared by the HTTP and Modal launchers."""
+    """Save a reproducible snapshot of the working tree."""
     with destination.open("wb") as archive:
         pack_project(root.resolve(), archive)
     with destination.open("rb") as archive:
@@ -109,46 +108,21 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url", help="Container URL, e.g. http://localhost:8080")
     parser.add_argument(
-        "--project", type=Path, default=Path(__file__).resolve().parents[1]
-    )
-    parser.add_argument(
-        "--archive", type=Path, help="Upload an existing project .tar.gz"
+        "--archive", type=Path, required=True, help="Project .tar.gz to upload"
     )
     args = parser.parse_args(argv)
-    root = args.project.resolve()
-    if not args.archive and not (root / "container_startup.sh").is_file():
-        parser.error("The project must contain container_startup.sh")
     url = urlsplit(args.url)
-    if (
-        url.scheme not in ("http", "https")
-        or not url.hostname
-        or url.query
-        or url.fragment
-    ):
-        parser.error("Expected an http(s) base URL without query or fragment")
-    connection_type = (
-        http.client.HTTPSConnection
-        if url.scheme == "https"
-        else http.client.HTTPConnection
-    )
-    connection = connection_type(url.hostname, url.port, timeout=None)
+    if url.scheme != "http" or not url.hostname or url.query or url.fragment:
+        parser.error("Expected an http base URL without query or fragment")
+    length = args.archive.stat().st_size
+    headers = {
+        "Content-Type": "application/gzip",
+        "Content-Length": str(length),
+        "Authorization": f"Bearer {os.environ['KALYPSO_UPLOAD_TOKEN']}",
+    }
+    connection = http.client.HTTPConnection(url.hostname, url.port, timeout=None)
     try:
-        with (
-            args.archive.open("rb") if args.archive else tempfile.TemporaryFile()
-        ) as archive:
-            if not args.archive:
-                print(f"Packing {root} ...", flush=True)
-                pack_project(root, archive)
-            archive.seek(0, 2)
-            length = archive.tell()
-            archive.seek(0)
-            headers = {
-                "Content-Type": "application/gzip",
-                "Content-Length": str(length),
-            }
-            token = os.environ.get("KALYPSO_UPLOAD_TOKEN")
-            if token:
-                headers["Authorization"] = f"Bearer {token}"
+        with args.archive.open("rb") as archive:
             print(f"Uploading {length / 1024**2:.1f} MiB ...", flush=True)
             connection.request("POST", url.path.rstrip("/") + "/run", archive, headers)
             response = connection.getresponse()

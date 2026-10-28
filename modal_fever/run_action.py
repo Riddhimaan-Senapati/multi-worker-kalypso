@@ -27,8 +27,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FEVER_ROOT = Path(os.environ.get("FEVER_ROOT", "/fever/fever_icp"))
 RESULTS_ROOT = Path(os.environ.get("KALYPSO_RESULTS_DIR", "/fever/results"))
-ICP_PORT = int(os.environ.get("FEVER_ICP_PORT", "8081"))
-CASCADE_PORT = int(os.environ.get("FEVER_CASCADE_PORT", "8004"))
+ICP_PORT = 8081
+CASCADE_PORT = 8004
 SERVICE_GPU = "2"
 INDEX = FEVER_ROOT / "indexes/wikipedia/indexes/fever_factool_wikipedia_colbert"
 

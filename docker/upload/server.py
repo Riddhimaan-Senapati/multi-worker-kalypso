@@ -8,15 +8,13 @@ import signal
 import subprocess
 import tarfile
 import tempfile
-import threading
 from contextlib import suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-RUN_LOCK = threading.Lock()
 ACTIVE_PROCESS = None
-MAX_UPLOAD = int(os.environ.get("KALYPSO_MAX_UPLOAD_BYTES", 2 * 1024**3))
-MAX_EXTRACTED = int(os.environ.get("KALYPSO_MAX_EXTRACTED_BYTES", 8 * 1024**3))
+MAX_UPLOAD = 2 * 1024**3
+MAX_EXTRACTED = 8 * 1024**3
 RUNS_ROOT = Path(os.environ.get("KALYPSO_RUNS_DIR", "/workspace/runs"))
 
 
@@ -60,7 +58,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/health":
             self.send_error(404)
             return
-        body = json.dumps({"status": "ok", "busy": RUN_LOCK.locked()}).encode()
+        body = json.dumps({"status": "ok"}).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -88,9 +86,6 @@ class Handler(BaseHTTPRequestHandler):
         if not 0 < length <= MAX_UPLOAD or self.headers.get("Transfer-Encoding"):
             self.send_error(413, "A bounded Content-Length is required")
             return
-        if not RUN_LOCK.acquire(blocking=False):
-            self.send_error(409, "Another project is running")
-            return
 
         streaming = False
         try:
@@ -110,7 +105,6 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self.send_error(400, str(error))
         finally:
-            RUN_LOCK.release()
             self.close_connection = True
 
     def receive_project(self, length):

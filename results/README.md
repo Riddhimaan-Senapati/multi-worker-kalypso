@@ -27,6 +27,10 @@ per run, and the same tree is identified by `project.sha256`. The archives and a
 second copy of every run are on the `kalypso-fever` volume under
 `results/modal/<run-id>/`, catalogued in `modal_fever/HANDOFF.md`.
 
+`modal-paper-summary/summary.md` collects the whole batch into one file: the
+layout and coordinator tables, work per engine, and three charts. Regenerate it
+with `python modal_fever/summarize_runs.py`.
+
 ## Full FEVER, layout by GPU
 
 The paper table comes from six cells at `runs: 3`. Regenerate it with

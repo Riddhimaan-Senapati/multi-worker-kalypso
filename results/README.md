@@ -65,8 +65,10 @@ The reduced-corpus runs, which used the 7,298-page index instead of the full
 5.4M-document one, and every run that produced no passing trial, were deleted on
 2026-10-27. They remain in git history before commit `0f2a2fa` if they are ever
 needed again.
-- `a40-experiment/`, `run_pod_me/`, `runpod-*`: RunPod-era results, predating the
-  Modal work.
+- `contract-nli-mac/`: the earlier local contract-NLI run, kept as the reference
+  example of the `summarize.py` output format.
+
+The RunPod-era results that predate the Modal work were deleted on 2026-10-28.
 
 The `*.out` and `*.err` files are LaunchAgent logs, and the `run_*.sh` scripts are
 the launch scripts that produced them.

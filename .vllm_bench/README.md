@@ -1,11 +1,20 @@
 # Kalypso benchmark integration
 
-The standalone CLI lives in `../vllm_benchmark`. Install it locally while the
-package is unpublished:
+The CLI is an external dependency, not part of this repository. These configs
+need a `vllm-benchmark` checkout carrying the local changes in
+`docs/patches/vllm-benchmark-kalypso-fork.patch`: `modal.volumes` support,
+`kalypso:*` metrics, and a deployed Modal app. Build it, then install it into a
+host environment with Modal support:
 
 ```bash
-python -m pip install -r requirements/kalypso-benchmark-cli.txt
+git clone https://github.com/viniciusCSreis/vllm_benchmark
+cd vllm_benchmark && git checkout 9d6fed8
+git apply -p1 /path/to/multi-worker-kalypso/docs/patches/vllm-benchmark-kalypso-fork.patch
+python -m pip install '.[modal]'
 ```
+
+The published `vllm-benchmark 0.1.1` release rejects the `volumes` field, so a
+plain `pip install vllm-benchmark` will not run these configs.
 
 ## Config files
 
@@ -23,6 +32,66 @@ Silicon or `--config modal_0_5b` / `--config modal_7b` for Modal.
 `base.yaml` holds shared definitions and is not a runnable environment by itself.
 Change `global_args.model` in an environment file to select another model.
 Benchmark selection does not require another config file.
+
+### Full FEVER corpus
+
+Six configs cover the layout by GPU matrix on the full 5.4M-document index from
+the `kalypso-fever` volume. A layout is the number of GPUs the scenario gets,
+not the number of services.
+
+| Layout | A100-40GB | L40S |
+| --- | --- | --- |
+| 1 GPU, leader and ColBERT share GPU 0 | `modal_full_fever_single_a100` | `modal_full_fever_single` |
+| 2 GPU, leader on GPU 1, ColBERT on GPU 0 | `modal_full_fever_baseline` | `modal_full_fever_baseline_l40s` |
+| 3 GPU, worker GPU 0, ColBERT GPU 1, leader GPU 2 | `modal_full_fever` | `modal_full_fever_l40s` |
+
+`modal_full_fever_smoke` is not part of the matrix. It runs 20 claims on one
+A100-40GB in about 2 minutes for roughly $0.05, and it is the cheap way to check
+the harness and the Modal app lifetime after a change:
+
+```bash
+vllm_bench run_scenarios --config modal_full_fever_smoke \
+  --benchmark fever_no_cascade_model --scenario baseline
+```
+
+The 3-GPU configs run the four-coordinator comparison. The 1-GPU and 2-GPU
+configs run the baseline only, because a worker needs a third GPU once ColBERT
+has one of its own. Every config runs 1,000 claims with Qwen2.5-7B, no cascade,
+`max_model_len: 8192`, `max_num_seqs: 8`, and `max_num_batched_tokens: 1024`.
+Only `gpu_memory_utilization` differs: 0.9 when the leader has its own GPU, 0.5
+when it shares one with ColBERT.
+
+Build the index once into that volume:
+
+```bash
+modal run modal_fever/fever_benchmark.py --action build
+```
+
+Then run one cell:
+
+```bash
+vllm_bench run_scenarios --config modal_full_fever_baseline \
+  --benchmark fever_no_cascade_model --scenario baseline
+```
+
+Or the four coordinators on a 3-GPU cell:
+
+```bash
+vllm_bench run_scenarios --config modal_full_fever_l40s \
+  --benchmark fever_no_cascade_model \
+  --scenario baseline round_robin affinity_hash cost_aware
+```
+
+Each config sets its own `name`, so results land under
+`results/modal-<name>/runNNN/`. The reduced-corpus runs and the attempts that
+produced no data were deleted, so only the full-corpus runs remain.
+
+The CLI lives outside this repository. See the install steps at the top of this
+file. The `modal.volumes` change alone, which is upstreamable on its own, stays
+at `docs/patches/vllm-benchmark-extra-volumes.patch`.
+
+The reduced `modal_0_5b` and `modal_7b` configs stay the fast path. The full
+configs cover paper-scale retrieval and do not include the cascade model yet.
 
 ## Build images
 

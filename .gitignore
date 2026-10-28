@@ -243,8 +243,17 @@ vllm/kalypso/data/json
 
 # Standalone benchmark CLI runtime and generated wheel
 /.vllm-bench/
-/results/
 /.vllm_bench/docker/wheels/
-results
-
 /.vllm_bench/state.json
+
+# Uploaded source archives. Inputs, not results: 31 of them hold 2.3 GB, and a
+# push over 2 GB is rejected. Each run's project.sha256 identifies the tree.
+/results/**/project.zip
+
+# The summariser's tables are results, despite the repo-wide *.csv rule.
+!/results/modal-paper-summary/*.csv
+
+# Per-run charts. The combined view is results/modal-paper-summary/charts.png,
+# and these are regenerable with `vllm_bench report <run dir>`. The CSV and JSON
+# next to them are kept.
+/results/**/reports/*.png

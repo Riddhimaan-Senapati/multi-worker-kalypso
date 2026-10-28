@@ -1,0 +1,62 @@
+# syntax=docker/dockerfile:1
+# Development environment for this repository's historical v0.13.0rc4 fork.
+# No repository checkout or model weights are baked into this image.
+FROM nvidia/cuda:12.9.1-runtime-ubuntu24.04
+
+ARG TARGETARCH
+RUN test "$TARGETARCH" = amd64
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    VIRTUAL_ENV=/opt/venv \
+    PATH=/opt/venv/bin:$PATH \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONUNBUFFERED=1 \
+    HF_HUB_ENABLE_HF_TRANSFER=0 \
+    HF_HOME=/workspace/.cache/huggingface \
+    VLLM_CACHE_ROOT=/workspace/.cache/vllm \
+    XDG_CACHE_HOME=/workspace/.cache \
+    VLLM_ENABLE_V1_MULTIPROCESSING=0 \
+    KALYPSO_VENV=/opt/venv \
+    HOST=0.0.0.0 \
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        python3.12 python3.12-venv python3.12-dev git curl ca-certificates bc \
+        openssh-server libnuma1 libgomp1 libibverbs1 gcc g++ tini \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3.12 -m venv /opt/venv \
+    && python -m pip install --upgrade pip
+
+COPY requirements/build.txt requirements/common.txt requirements/cuda.txt /opt/kalypso/requirements/
+COPY docker/runpod/constraints.txt /opt/kalypso/constraints.txt
+
+# Install CUDA 12.9 Torch first; constraints prevent subsequent installs from
+# silently replacing it with another CUDA variant.
+RUN python -m pip install \
+        torch==2.9.0+cu129 torchvision==0.24.0+cu129 torchaudio==2.9.0+cu129 \
+        --index-url https://download.pytorch.org/whl/cu129
+
+# Keep the wheel so installing a cloned fork later needs neither CUDA builds
+# nor another download. This exact commit is v0.13.0rc4, not v0.13.0 final.
+RUN mkdir -p /opt/vllm-wheel && curl --fail --location --retry 5 \
+        https://wheels.vllm.ai/55f1fc1b1b4044e5b5055c968cf6d956a865476f/vllm-0.13.0rc4-cp38-abi3-manylinux_2_31_x86_64.whl \
+        -o /opt/vllm-wheel/vllm-0.13.0rc4-cp38-abi3-manylinux_2_31_x86_64.whl \
+    && python -m pip install -c /opt/kalypso/constraints.txt \
+        -r /opt/kalypso/requirements/build.txt \
+        -r /opt/kalypso/requirements/cuda.txt \
+        /opt/vllm-wheel/*.whl datasets \
+    && python -m pip check \
+    && python -c "import torch; from importlib.metadata import version; assert torch.__version__ == '2.9.0+cu129'; assert torch.version.cuda == '12.9'; assert version('vllm') == '0.13.0rc4'" \
+    && python -m pip freeze > /opt/kalypso/image-packages.txt
+
+COPY docker/runpod/start.sh /usr/local/bin/kalypso-start
+COPY docker/runpod/sshd_config /etc/ssh/kalypso_sshd_config
+COPY docker/runpod/env.sh /etc/profile.d/kalypso.sh
+RUN chmod +x /usr/local/bin/kalypso-start && mkdir -p /workspace /run/sshd \
+    && rm -f /etc/ssh/ssh_host_* \
+    && printf '\nPasswordAuthentication no\nPermitRootLogin prohibit-password\n' >> /etc/ssh/sshd_config
+
+WORKDIR /workspace
+EXPOSE 22 8000
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/kalypso-start"]
+CMD ["sleep", "infinity"]

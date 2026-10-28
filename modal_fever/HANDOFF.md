@@ -3,7 +3,8 @@
 Snapshot: 2026-10-26 16:31 EDT (20:31 UTC).
 
 Repo: `/Users/ridd/Projects/multi-worker-kalypso`
-Branch: `feat/fever-modal-upload`, pushed to origin.
+Branch: `fever/harness` (PR #52). The repository-level handoff is
+`../HANDOFF.md`; this file covers the harness in detail.
 CLI: external `vllm-benchmark` + `docs/patches/vllm-benchmark-kalypso-fork.patch`. Not in this repo.
 
 No RunPod resources exist. Modal is authenticated as `rsenapati`. The full

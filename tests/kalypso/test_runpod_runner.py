@@ -66,8 +66,7 @@ class RunnerTests(unittest.TestCase):
                 if expired and any("--_client" in command for command, _ in started):
                     raise runner.BudgetExceeded("Test budget expired")
 
-        args = ["runpod.py", "--output-dir", tmp, "--benchmarks", "medec", "contract-nli", "fever",
-                "--ssh-host", "example.com", "--ssh-port", "12345"]
+        args = ["runpod.py", "--output-dir", tmp, "--benchmarks", "medec", "contract-nli", "fever"]
         if fail_fast:
             args.append("--fail-fast")
         if model:
@@ -76,7 +75,7 @@ class RunnerTests(unittest.TestCase):
                 patch.object(runner, "Process", FakeProcess), patch.object(runner, "free_port"), \
                 patch.object(runner, "fetch", side_effect=OSError("no ColBERT service")), \
                 patch.object(subprocess, "check_output", return_value="0, GPU-a, A40, 48GB\n1, GPU-b, A40, 48GB\n"), \
-                contextlib.redirect_stdout(io.StringIO()) as out:
+                contextlib.redirect_stdout(io.StringIO()):
             code = runner.main()
         self.assertEqual(code, 124 if expired else 130 if interrupted else 1)
         self.assertEqual(len(started), len(stopped))
@@ -88,11 +87,10 @@ class RunnerTests(unittest.TestCase):
             if expired:
                 self.assertTrue(all(r["status"] == "budget_exceeded" for r in report["benchmarks"]))
                 self.assertEqual(sum("--_client" in command for command, _ in started), 1)
-            self.assertTrue(Path(str(folder) + ".tar.gz").exists())
+            self.assertTrue((folder / "report.md").exists())
             return
         self.assertEqual(len(report["benchmarks"]), 6)
-        self.assertTrue(Path(str(folder) + ".tar.gz").exists())
-        self.assertIn("scp -P 12345", out.getvalue())
+        self.assertTrue((folder / "report.md").exists())
         servers = [(cmd, env) for cmd, env in started if "tools/serve_gpu.sh" in cmd]
         expected_devices = ["0", "0", "1", "0", "1", "0"] if failure and not fail_fast else ["0", "1", "0"]
         self.assertEqual([env["CUDA_VISIBLE_DEVICES"] for _, env in servers], expected_devices)
@@ -113,14 +111,12 @@ class RunnerTests(unittest.TestCase):
             if failure and not fail_fast:
                 self.assertEqual(rows[1]["engine_generation"], 2)
             self.assertEqual(rows[2]["status"], "blocked")
-        if not failure:
-            self.assertIn("2.000", (folder / "comparison.md").read_text())
 
     def test_success_blocked_fever_and_unique_reports(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.run_suite(tmp)
             self.run_suite(tmp)
-            self.assertEqual(len(list(Path(tmp).glob("*.tar.gz"))), 2)
+            self.assertEqual(len(list(Path(tmp).glob("runpod-*"))), 2)
 
     def test_custom_model_reaches_both_engines_and_clients(self):
         with tempfile.TemporaryDirectory() as tmp:

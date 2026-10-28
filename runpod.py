@@ -15,7 +15,6 @@ import json
 import os
 from pathlib import Path
 import runpy
-import shlex
 import signal
 import socket
 import subprocess
@@ -27,20 +26,16 @@ ROOT = Path(__file__).resolve().parent
 CLIENTS = {
     "medec": "client_medec_filter_map_map.py",
     "contract-nli": "client_contract_nli_filter_join_map.py",
-    "biodex": "client_biodex_map_icp.py",
     "fever": "client_fever_factool_map_search_filter_op.py",
 }
 
 
-SUITES = {"short": ["medec"], "large": ["medec", "contract-nli", "biodex"], "all": list(CLIENTS)}
-DEFAULT_TIMEOUTS = {"medec": 900, "contract-nli": 3600, "biodex": 3600, "fever": 3600}
+SUITES = {"short": ["medec"], "large": ["medec", "contract-nli"], "all": list(CLIENTS)}
+DEFAULT_TIMEOUTS = {"medec": 900, "contract-nli": 3600, "fever": 3600}
 PROFILES = {
     "a40-7b": dict(model="Qwen/Qwen2.5-7B-Instruct", max_num_seqs=128,
                    max_num_batched_tokens=16384, max_model_len=32768,
-                   gpu_memory_utilization=0.95, icp_gpu="cpu"),
-    "a40-0.5b": dict(model="Qwen/Qwen2.5-0.5B-Instruct", max_num_seqs=128,
-                     max_num_batched_tokens=8192, max_model_len=32768,
-                     gpu_memory_utilization=0.7, icp_gpu="auto"),
+                   gpu_memory_utilization=0.95),
 }
 
 
@@ -286,17 +281,6 @@ def report(directory, rows, config):
     (directory / "report.md").write_text("\n".join(lines) + "\n")
 
 
-def copy_command(archive, args):
-    connection = os.environ.get("SSH_CONNECTION", "").split()
-    host = args.ssh_host or "POD_PUBLIC_IP"
-    port = args.ssh_port or "EXTERNAL_SSH_PORT"
-    if not args.ssh_host and connection:
-        print("RunPod may map a different external IP/port; use Connect → SSH over exposed TCP.")
-    source = f"{args.ssh_user}@{host}:{shlex.quote(str(archive))}"
-    print("\nRun on your LOCAL machine to download the results:")
-    print(f"scp -P {shlex.quote(str(port))} {shlex.quote(source)} ./")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", choices=PROFILES, default="a40-7b",
@@ -306,7 +290,7 @@ def main():
     parser.add_argument("--gpus", nargs=2, default=["0", "1"], metavar=("LEADER", "WORKER"))
     parser.add_argument("--sample", action="store_true", help="Use bundled samples; default: full datasets")
     parser.add_argument("--suite", choices=SUITES, default="short",
-                        help="short: MEDEC; large: MEDEC, Contract-NLI, BioDEX; all: includes FEVER")
+                        help="short: MEDEC; large: MEDEC, Contract-NLI; all: includes FEVER")
     parser.add_argument("--benchmarks", nargs="+", choices=CLIENTS, help="Overrides --suite")
     parser.add_argument("--total-timeout", type=float, help="Global work budget in seconds, including startup")
     parser.add_argument("--timeout", action="append", default=[], metavar="BENCHMARK=SECONDS",
@@ -321,8 +305,6 @@ def main():
     parser.add_argument("--scenarios", nargs="+", choices=("single_gpu", "cluster_1w"),
                         default=["single_gpu", "cluster_1w"])
     parser.add_argument("--gpu-memory-utilization", type=float)
-    parser.add_argument("--icp-gpu",
-                        help="BioDEX embedding device: auto (leader GPU), cpu, or GPU ID/UUID")
     parser.add_argument("--icp-http-timeout", type=float, default=600,
                         help="ICP HTTP timeout, including index construction (seconds)")
     parser.add_argument("--port", type=int, default=8000)
@@ -331,9 +313,6 @@ def main():
     parser.add_argument("--benchmark-timeout", type=float,
                         help="Fallback limit for every benchmark; default: MEDEC 900 s, others 3600 s")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "results")
-    parser.add_argument("--ssh-host", help="Public SSH IP from RunPod Connect")
-    parser.add_argument("--ssh-port", type=int, help="External mapped SSH port from RunPod Connect")
-    parser.add_argument("--ssh-user", default="root")
     args = parser.parse_args()
     for key, value in PROFILES[args.profile].items():
         if getattr(args, key) is None:
@@ -358,10 +337,6 @@ def main():
     import math
     if args.repeats < 1 or any(not math.isfinite(value) or value <= 0 for value in limits):
         parser.error("Repeats and timeouts must be positive")
-    if args.icp_gpu == "auto":
-        args.icp_gpu = args.gpus[0]
-    elif args.icp_gpu == "cpu":
-        args.icp_gpu = None
     if args.max_model_len < 1:
         parser.error("Model context length must be positive")
     if args.max_num_seqs < 1 or args.max_num_batched_tokens < args.max_num_seqs:
@@ -385,8 +360,6 @@ def main():
     required_gpus = args.gpus if "cluster_1w" in args.scenarios else args.gpus[:1]
     if not set(required_gpus) <= available:
         parser.error(f"GPU IDs/UUIDs not available:\n{inventory}")
-    if args.icp_gpu and args.icp_gpu not in available:
-        parser.error("ICP GPU ID/UUID is not available")
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
     output = args.output_dir.resolve() / f"runpod-{stamp}"
     output.mkdir(parents=True, exist_ok=False)
@@ -403,7 +376,7 @@ def main():
                 KALYPSO_VENV=os.environ.get("KALYPSO_VENV", sys.prefix))
     # Reject inherited path overrides: both scenarios must use the selected vendored data.
     for key in ("MEDEC_CSV", "CONTRACT_NLI_CONTRACT_DIR", "CONTRACT_NLI_HYPOTHESIS_DIR",
-                "BIODEX_ARTICLE_DIR", "BIODEX_REACTION_DIR", "FEVER_CLAIMS_CSV"):
+                "FEVER_CLAIMS_CSV"):
         base.pop(key, None)
     base.update(MAX_NUM_SEQS=str(args.max_num_seqs),
                 MAX_NUM_BATCHED_TOKENS=str(args.max_num_batched_tokens),
@@ -473,24 +446,6 @@ def main():
                 for name in args.benchmarks:
                     budget.check()
                     blocked = None
-                    if name == "biodex" and not scenario_error:
-                        host = base.get("BIODEX_ICP_ADDRESS", "127.0.0.1")
-                        port = int(base.get("BIODEX_ICP_PORT", "8080"))
-                        try:
-                            try:
-                                health = json.loads(fetch(f"http://{host}:{port}/health"))
-                            except Exception:
-                                if host not in ("127.0.0.1", "localhost"):
-                                    raise RuntimeError("External BioDEX ICP service is unavailable")
-                                start([sys.executable, "vllm/kalypso/icp/vector_service.py", "--port", str(port)],
-                                      dict(base, CUDA_VISIBLE_DEVICES=args.icp_gpu or ""), "biodex-icp.log", port)
-                                health = json.loads(fetch(f"http://{host}:{port}/health"))
-                            if health.get("backend") != "faiss":
-                                raise RuntimeError("BioDEX requires the FAISS ICP backend")
-                        except BudgetExceeded:
-                            raise
-                        except Exception as exc:
-                            blocked = f"BioDEX ICP unavailable: {exc}. Requires faiss-cpu and sentence-transformers."
                     if name == "fever" and not scenario_error:
                         try:
                             host = base.get("FEVER_ICP_ADDRESS", "127.0.0.1")
@@ -605,30 +560,7 @@ def main():
             report(directory, [r for r in all_rows if r["scenario"] == scenario], config)
         save(output / "config.json", config)
         report(output, all_rows, config)
-        comparison = ["# Single GPU vs leader + worker", "",
-                      "Ratio = single GPU seconds / cluster seconds. Greater than 1 means faster cluster.",
-                      "Compare output counts too: different outputs can mean different amounts of work.", "",
-                      "| Benchmark | Repeat | Single seconds | Cluster seconds | Ratio | Outputs single / cluster | Same output count? |",
-                      "| --- | --- | --- | --- | --- | --- | --- |"]
-        for row in all_rows:
-            if row["scenario"] != "single_gpu" or row["status"] != "ok":
-                continue
-            peer = next((r for r in all_rows if r["scenario"] == "cluster_1w"
-                         and r["benchmark"] == row["benchmark"] and r["repeat"] == row["repeat"]
-                         and r["status"] == "ok"), None)
-            if peer and peer["latency_sec"] > 0:
-                ratio = row["latency_sec"] / peer["latency_sec"]
-                comparison.append(f"| {row['benchmark']} | {row['repeat']} | {row['latency_sec']} | "
-                                  f"{peer['latency_sec']} | {ratio:.3f} | "
-                                  f"{row['num_output_rows']} / {peer['num_output_rows']} | "
-                                  f"{'yes' if row['num_output_rows'] == peer['num_output_rows'] else 'NO'} |")
-        (output / "comparison.md").write_text("\n".join(comparison) + "\n")
-        import tarfile
-        archive = Path(str(output) + ".tar.gz")
-        with tarfile.open(archive, "w:gz") as tar:
-            tar.add(output, arcname=output.name)
-        print(f"\nReports: {output}\nArchive: {archive}")
-        copy_command(archive, args)
+        print(f"\nReports: {output}")
     return 124 if budget_exceeded else 130 if interrupted else (1 if any(r["status"] != "ok" for r in all_rows) else 0)
 
 

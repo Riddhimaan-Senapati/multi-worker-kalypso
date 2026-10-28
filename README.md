@@ -31,6 +31,9 @@ recomputation and improve query completion time.
 
 ## Installation
 
+For a machine with precompiled CUDA kernels (no local vLLM CUDA build), clone
+this repository and install it with `bash tools/setup_runpod.sh`.
+
 Clone the repository and install vLLM from source, Kalypso is built on top of vLLM as a Semantic Query Processing component:
 
 ```bash
@@ -121,6 +124,58 @@ Each dataset's path can still be overridden directly with `MEDEC_CSV`,
 `BIODEX_ARTICLE_DIR`, `BIODEX_REACTION_DIR`, and `FEVER_CLAIMS_CSV`.
 The full datasets are sized for GPU servers; on a CPU-only machine expect
 minutes per 10 records (see `docs/getting_started/kalypso_macos.md`).
+
+### Compare coordinators on GPUs or CPU
+
+Run the Python script in the repository environment:
+
+```bash
+.venv/bin/python tools/run_and_report_benchmarks.py
+.venv/bin/python tools/run_and_report_benchmarks.py --model-fast
+.venv/bin/python tools/run_and_report_benchmarks.py --cpu
+```
+
+Edit the constants at the top of the script to change `COORDINATORS`, `RUNS`,
+`FULL_DATASET`, `OUTPUT_ROOT`, ports, GPUs, or model settings. `--model-fast`
+selects `Qwen/Qwen2.5-0.5B-Instruct` instead of the default
+`Qwen/Qwen2.5-7B-Instruct`. `--cpu` uses `serve_cpu.sh` for both servers and
+always selects the 0.5B model, with `CPU_MODEL` settings: 2 sequences, 512 batched
+tokens, and an 8192-token context. `FULL_DATASET = False` uses the 10-record
+sample; set it to `True` for the full BioDEX dataset.
+
+GPU mode assumes two CUDA GPUs; CPU mode uses the local CPU installation.
+Both modes assume installed dependencies, including
+`faiss-cpu`, `sentence-transformers`, and `matplotlib`. The ports are 8000 for
+ICP, 8001 for the worker, and 8002 for the leader. GPU mode places the worker on
+GPU 1 and the leader on GPU 0; CPU mode runs both on the CPU. ICP starts once.
+Both vLLM servers restart between coordinators and stay running for all five
+repeats. `single_worker` uses only the leader's engine; the other server is idle.
+
+All subprocess logs stream to the terminal with source labels: cyan for ICP,
+yellow for the worker, magenta for the leader, and green for benchmark runs.
+The same logs are saved to files without the runner's color codes.
+
+Each `result-YYYY_MM_DD_HH_MM_SS/` directory contains `icp.log`, `summary.json`,
+and median/average charts (`runtime_comparison.png` and `.svg`). Each coordinator
+subdirectory contains separate `worker.log` and `leader.log` files, client logs
+and complete responses (`run_N.log` and `run_N.json`), and `result.json`:
+
+```json
+[
+  {"run_id": 1, "runtime_sec": 12.34, "similar_to": [1, 4]},
+  {"run_id": 2, "runtime_sec": 13.45, "similar_to": [2]},
+  {"run_id": 3, "runtime_sec": 11.23, "similar_to": [3, 5]},
+  {"run_id": 4, "runtime_sec": 12.12, "similar_to": [1, 4]},
+  {"run_id": 5, "runtime_sec": 11.98, "similar_to": [3, 5]}
+]
+```
+
+After each run, `result.json` is rewritten with updated matching-run lists.
+Comparisons use returned row contents, ignoring row order and response metadata
+such as IDs and timing; duplicate rows still count. Runtime measures the client
+process, excluding server startup. There is no extra warmup or cache reset, and
+the first run is included in the statistics. Servers stop on completion, failure,
+or Ctrl+C.
 
 
 ## Citation

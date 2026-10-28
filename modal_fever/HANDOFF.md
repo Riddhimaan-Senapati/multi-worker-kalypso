@@ -145,7 +145,8 @@ cd tests && python -m unittest discover -s .
 - The `kalypso:*` series survive `parse_metrics` and reach `engines.csv`.
 - `run_session` uses `App.lookup` instead of an ephemeral `App(...).run()`.
 
-The `modal.volumes` change inside that patch is the part to send upstream.
+The `modal.volumes` change is pushed upstream as `feat/extra-volumes`
+(`a4478d0`). It stays in the fork patch until that merges.
 
 The host venv at `/private/var/folders/5p/lfrs00fd0w94kttwx47pd57h0000gn/T/opencode/vbench`
 has this fork installed by wheel, not editable, so it keeps working now that the

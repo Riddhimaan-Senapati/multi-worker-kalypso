@@ -392,7 +392,7 @@ def build_markdown(trials, charts):
     odd = [t for t in trials if t["status"] == "ok" and t["gpu_total_gib"] > 50 and t["gpu"].startswith("A100")]
     if odd:
         listed = ", ".join(
-            f"{t['cell'].split('_')[-1]} {t['scenario']} rep {t['repeat']}" for t in odd
+            f"{t['layout']} {t['scenario']} repeat {t['repeat']}" for t in odd
         )
         lines += [
             "",

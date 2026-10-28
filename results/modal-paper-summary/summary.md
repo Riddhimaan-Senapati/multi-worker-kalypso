@@ -20,7 +20,7 @@ Values are mean ± sample deviation over successful repeats.
 | 3 GPU, A100-40GB | 160.7 ± 10.9 | 51 | 10.8 % ± 1.4 % | 36–72 GiB | 48.1 ± 20.6 GiB | 0.9 % ± 0.5 % | 3/3 |
 | 3 GPU, L40S | 194.6 ± 1.4 | 51 | 11.5 % | 40 GiB | 40.6 ± 0.0 GiB | 0.9 % ± 0.2 % | 3/3 |
 
-Note: 4 A100 trials reported an 80 GiB card while the rest reported 40 GiB, so Modal did not always allocate the requested size. Those repeats are baseline baseline rep 2, fever baseline rep 3, fever cost_aware rep 3, fever round_robin rep 3. Latency does not track the larger card.
+Note: 4 A100 trials reported an 80 GiB card while the rest reported 40 GiB, so Modal did not always allocate the requested size. Those repeats are 2 GPU baseline repeat 2, 3 GPU baseline repeat 3, 3 GPU cost_aware repeat 3, 3 GPU round_robin repeat 3. Latency does not track the larger card.
 
 ## Coordinators on three GPUs
 

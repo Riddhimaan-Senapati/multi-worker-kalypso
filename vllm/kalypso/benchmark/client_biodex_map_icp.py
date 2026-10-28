@@ -1,15 +1,13 @@
 import json
 import os
-import threading
-import time
-from contextlib import contextmanager
 from pathlib import Path
 
-import requests
-
 import scenarios
+from builder import (
+    SemanticQueryBuilder as BaseSemanticQueryBuilder,
+    response_summary,
+)
 from cli_utils import dataset_path, parse_query_args
-
 
 DEFAULT_ICP_ADDRESS = "127.0.0.1"
 DEFAULT_ICP_PORT = 8080
@@ -21,54 +19,8 @@ DEFAULT_ICP_ORACLE_MAX_TOKENS = 8
 
 DEFAULT_ARTICLE_DIR = dataset_path("articles_500", "biodex/articles_500")
 DEFAULT_REACTION_DIR = dataset_path("reactions", "biodex/reactions")
-TIMER_INTERVAL_SECONDS = int(os.environ.get("QLLM_TIMER_INTERVAL_SECONDS", "60"))
 
-
-def _response_summary(result: dict) -> dict:
-    return {
-        "request_id": result.get("request_id"),
-        "predicate_result": result.get("predicate_result"),
-        "num_output_rows": result.get("num_output_rows"),
-        "latency_sec": result.get("latency_sec"),
-        "response_keys": sorted(result.keys()),
-    }
-
-
-@contextmanager
-def request_timer(label: str, interval_seconds: int = TIMER_INTERVAL_SECONDS):
-    start = time.perf_counter()
-    stop_event = threading.Event()
-
-    def log_elapsed():
-        while not stop_event.wait(interval_seconds):
-            elapsed = time.perf_counter() - start
-            print(f"  TIMER: {label} still running ({elapsed:.0f}s)", flush=True)
-
-    timer_thread = threading.Thread(target=log_elapsed, daemon=True)
-    timer_thread.start()
-    try:
-        yield
-    finally:
-        stop_event.set()
-        timer_thread.join(timeout=1)
-
-
-class SemanticQueryBuilder:
-    def __init__(self, data_path: str, model_name: str | None = None):
-        self.data_path = data_path
-        self.model_name = model_name
-        self.plan = []
-
-    def sem_map(self, prompt: str):
-        self.plan.append(
-            {
-                "op": "sem_map",
-                "args": {
-                    "prompt": prompt,
-                },
-            }
-        )
-        return self
+class SemanticQueryBuilder(BaseSemanticQueryBuilder):
 
     def cartesian_product(
         self,
@@ -109,39 +61,6 @@ class SemanticQueryBuilder:
             }
         )
         return self
-
-    def build(self) -> dict:
-        payload = {
-            "data_path": self.data_path,
-            "ops": self.plan,
-        }
-        if self.model_name is not None:
-            payload["model_name"] = self.model_name
-        return payload
-
-    def execute(self, endpoint: str):
-        payload = self.build()
-        print(json.dumps(payload, indent=2))
-
-        start = time.perf_counter()
-        with request_timer("QLLM request"):
-            response = requests.post(
-                endpoint,
-                json=payload,
-                headers={"Content-Type": "application/json"},
-            )
-        elapsed = time.perf_counter() - start
-
-        try:
-            response.raise_for_status()
-        except requests.HTTPError:
-            print("Server error response:")
-            print(response.text)
-            raise
-
-        print(f"Request latency: {elapsed:.3f} seconds")
-        return response.json(), elapsed
-
 
 if __name__ == "__main__":
     model_name, endpoint = parse_query_args()
@@ -185,8 +104,7 @@ if __name__ == "__main__":
         )
     )
 
-
-    result, latency = query.execute(endpoint)
+    result, latency = query.execute(endpoint, echo_errors=True)
 
     result_path = os.environ.get("KALYPSO_RESULT_PATH") or os.environ.get(
         "BIODEX_RESULT_PATH"
@@ -195,5 +113,5 @@ if __name__ == "__main__":
         Path(result_path).write_text(json.dumps(result, indent=2), encoding="utf-8")
 
     print("\nResponse Summary:")
-    print(json.dumps(_response_summary(result), indent=2))
+    print(json.dumps(response_summary(result), indent=2))
     print(f"\nTotal request time: {latency:.3f} seconds")

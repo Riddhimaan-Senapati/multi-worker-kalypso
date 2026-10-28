@@ -423,6 +423,7 @@ class CascadeOperator(BaseOp):
             "model": f"hosted_vllm/{self.model_name}",
             "messages": messages,
             "api_base": self.api_base,
+            "api_key": "EMPTY",
             "max_tokens": self.max_tokens,
             "temperature": self.temperature,
             "seed": self.seed,
@@ -484,7 +485,6 @@ class CascadeOperator(BaseOp):
             positive_prob = None
         else:
             resolved = self._resolve_with_thresholds(helper_probs)
-            print(resolved)
             if resolved is None or resolved[0] is None:
                 verdict, resolved_by = await self._fallback_to_main_executor(ctx, prompt, priority)
                 passed = self.FALSE not in verdict

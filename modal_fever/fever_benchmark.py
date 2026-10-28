@@ -53,6 +53,9 @@ image = (
         "cuda-nvcc-12-9 cuda-cudart-dev-12-9 "
         "&& rm -rf /var/lib/apt/lists/*"
     )
+    .run_commands(
+        "python -m pip install 'litellm>=1.75.0,<2' && python -m pip check"
+    )
     .entrypoint([])
 )
 

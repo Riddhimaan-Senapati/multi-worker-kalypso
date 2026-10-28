@@ -1,0 +1,13 @@
+benchmark,scenario,repeat,status,runtime_sec,latency_sec,output_rows,error
+contract_nli,baseline,1,ok,1426.7850648749154,1426.482,333,
+contract_nli,baseline,2,ok,1470.0891064170282,1469.737,333,
+contract_nli,baseline,3,ok,1491.6130672500003,1491.213,333,
+contract_nli,round_robin,1,ok,1297.2379230420338,1296.831,333,
+contract_nli,round_robin,2,ok,1293.2360096670454,1292.85,333,
+contract_nli,round_robin,3,ok,1329.5578462079866,1329.176,333,
+contract_nli,affinity_hash,1,ok,1279.7292586669791,1279.33,333,
+contract_nli,affinity_hash,2,ok,1338.5957549160812,1338.228,333,
+contract_nli,affinity_hash,3,ok,1359.1753532919101,1358.813,333,
+contract_nli,cost_aware,1,ok,1280.538595458027,1280.201,333,
+contract_nli,cost_aware,2,ok,1237.406914375024,1237.078,333,
+contract_nli,cost_aware,3,ok,1255.3363042499404,1254.971,333,

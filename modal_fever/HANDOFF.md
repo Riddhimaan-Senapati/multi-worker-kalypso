@@ -332,7 +332,7 @@ Conflicts and resolutions:
 | File | Resolution |
 | --- | --- |
 | `.gitignore` | Main's `/results/` and `.vllm_bench` rules |
-| `requirements/kalypso-icp.txt` | Kept `matplotlib` for `run_and_report_benchmarks.py` |
+| `requirements/kalypso-icp.txt` | Kept `matplotlib` for `modal_fever/summarize_runs.py` |
 | `tools/serve_gpu.sh`, `serve_cpu.sh` | Main's `VLLM_PYTHON` launcher, plus `--model` shim and venv fallbacks |
 | `client_biodex_map_icp.py` | Accepts both `KALYPSO_RESULT_PATH` and `BIODEX_RESULT_PATH` |
 
@@ -379,8 +379,7 @@ cd tests && python -m unittest discover -s .
 - The `kalypso:*` series survive `parse_metrics` and reach `engines.csv`.
 - `run_session` uses `App.lookup` instead of an ephemeral `App(...).run()`.
 
-`docs/patches/vllm-benchmark-extra-volumes.patch` holds the `modal.volumes`
-change alone and is the one to send upstream.
+The `modal.volumes` change inside that patch is the part to send upstream.
 
 The host venv at `/private/var/folders/5p/lfrs00fd0w94kttwx47pd57h0000gn/T/opencode/vbench`
 has this fork installed by wheel, not editable, so it keeps working now that the
@@ -659,10 +658,8 @@ Not verified:
 - `modal_fever/fever_benchmark.py`, `modal_fever/run_action.py`: the harness.
 - `vllm/kalypso/metrics.py`: scheduler metrics.
 - `runpod.py`: benchmark runner and metrics capture.
-- `.vllm_bench/README.md`: CLI configs, including the full-FEVER section.
 - `.vllm_bench/configs/modal_full_fever.yaml`: the full config.
 - `docs/patches/vllm-benchmark-kalypso-fork.patch`: the CLI's local changes.
 - `.vllm_bench/README.md`: config matrix and CLI install steps.
-- `docs/patches/vllm-benchmark-extra-volumes.patch`: the CLI volume patch.
 - `data/fever_readme.md`: reduced corpus provenance and limitation.
 - `AGENTS.md`: repo conventions and the request path.

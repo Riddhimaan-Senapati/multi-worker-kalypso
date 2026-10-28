@@ -9,7 +9,7 @@ Two draft pull requests, nothing merged.
 
 | PR | Branch | Base | Contents | Files |
 | --- | --- | --- | --- | --- |
-| [#64](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/64) | `fever/harness` | `main` | Serving metrics, harness, configs, tooling, cleanup, docs | 64, +6.7k / −1.0k |
+| [#64](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/64) | `fever/harness` | `main` | Serving metrics, harness, configs, tooling, cleanup, docs | 62, +6.2k / −1.0k |
 | [#55](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/55) | `fever/results` | `main` | Every recorded run, data only | 936, +279.6k |
 
 The cleanup deletes four modules no caller imports and folds the duplicated
@@ -130,7 +130,11 @@ The vendored CLI went to an external checkout plus a patch. The RunPod era
 went too: deployment images, A40 tuning scripts, and the a40, run_pod_me and
 runpod-stamped results. So did the reduced-corpus runs, the runs with no passing
 trial, the per-run chart PNGs, and four files the reading-order guide already
-called dead. The cleanup is one commit, and its diff lists every removal.
+called dead. The cleanup is one commit, and its diff lists every removal. The
+local coordinator comparison script `tools/run_and_report_benchmarks.py` and the
+standalone copy of the volume patch went too. The Modal harness is the benchmark
+path, and `tools/kalypso_bench/run_matrix.py` still compares coordinators
+locally. The volume change is inside the fork patch.
 
 ## Cost
 

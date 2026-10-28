@@ -87,8 +87,7 @@ Each config sets its own `name`, so results land under
 produced no data were deleted, so only the full-corpus runs remain.
 
 The CLI lives outside this repository. See the install steps at the top of this
-file. The `modal.volumes` change alone, which is upstreamable on its own, stays
-at `docs/patches/vllm-benchmark-extra-volumes.patch`.
+file. The `modal.volumes` change is part of the fork patch.
 
 The reduced `modal_0_5b` and `modal_7b` configs stay the fast path. The full
 configs cover paper-scale retrieval and do not include the cascade model yet.

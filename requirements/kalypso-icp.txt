@@ -10,4 +10,4 @@ fastapi >= 0.115.0
 pydantic >= 2.12.0
 uvicorn
 requests >= 2.26.0
-matplotlib  # charts in tools/run_and_report_benchmarks.py
+matplotlib  # charts in modal_fever/summarize_runs.py

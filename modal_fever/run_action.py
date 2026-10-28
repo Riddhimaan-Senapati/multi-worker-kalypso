@@ -208,7 +208,7 @@ def benchmark(args):
                     process.wait(timeout=60)
                 except subprocess.TimeoutExpired:
                     os.killpg(process.pid, signal.SIGKILL)
-    # runpod.py writes both runpod-<stamp>/ and runpod-<stamp>.tar.gz.
+    # runpod.py writes runpod-<stamp>/.
     runs = [path for path in output_root.glob("runpod-*") if path.is_dir()]
     if not runs:
         raise RuntimeError(f"runpod.py wrote no results under {output_root}")

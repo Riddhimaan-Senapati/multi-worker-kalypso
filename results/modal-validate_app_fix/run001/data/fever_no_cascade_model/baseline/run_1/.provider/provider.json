@@ -1,0 +1,10 @@
+{
+  "provider": "modal",
+  "image": "viniciuscsreis/kalypso-bench@sha256:5dea2538648f120889f4dfb93425c8c53331050e6f2eaf9a365b44462f9d3beb",
+  "sandbox_id": "sb-q9bMMvV2Gt5fjZhgtQiWZx",
+  "directory": "/Users/ridd/Projects/multi-worker-kalypso/results/modal-validate_app_fix/run001/data/fever_no_cascade_model/baseline/run_1",
+  "services": [
+    "leader-1",
+    "fever_icp-1"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "config": {
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "gpus": [
+      "0",
+      "1"
+    ],
+    "sample": false,
+    "benchmarks": [
+      "medec"
+    ],
+    "repeats": 1,
+    "max_model_len": 32768,
+    "gpu_memory_utilization": 0.7,
+    "port": 8000,
+    "worker_port": 8001,
+    "startup_timeout": 1200,
+    "benchmark_timeout": 180.0,
+    "output_dir": "/root/multi-worker-kalypso/results/runpod-20261012T033030.049087Z",
+    "ssh_host": "194.68.245.118",
+    "ssh_port": 22015,
+    "ssh_user": "root",
+    "gpu_inventory": "0, GPU-956c8197-6dbd-d761-e412-f7f8f20d5b56, NVIDIA A40, 46068 MiB\n1, GPU-9e32c9ec-be2d-dc0c-fdd6-924c1124c0d6, NVIDIA A40, 46068 MiB\n",
+    "python": "/opt/venv/bin/python",
+    "started_utc": "20261012T033030.049087Z",
+    "git_revision": "bf9d2f9e2a36f48428cab1646a63161b78e38214",
+    "git_status": "M runpod.py\n M tools/setup_runpod.sh"
+  },
+  "benchmarks": [
+    {
+      "scenario": "single_gpu",
+      "benchmark": "medec",
+      "repeat": 1,
+      "status": "ok",
+      "status_code": 200,
+      "client_latency_sec": 21.564972377964295,
+      "data_path": "/root/multi-worker-kalypso/data/full/medec/MEDEC-TrainingSet-1000.csv",
+      "num_input_rows": 1000,
+      "latency_sec": 21.554,
+      "num_output_rows": 14,
+      "request_id": "eb2d156a0aac4ae0bb9847f85f372795"
+    },
+    {
+      "scenario": "cluster_1w",
+      "benchmark": "medec",
+      "repeat": 1,
+      "status": "ok",
+      "status_code": 200,
+      "client_latency_sec": 19.35168759402586,
+      "data_path": "/root/multi-worker-kalypso/data/full/medec/MEDEC-TrainingSet-1000.csv",
+      "num_input_rows": 1000,
+      "latency_sec": 19.339,
+      "num_output_rows": 16,
+      "request_id": "12275afa5fdb42628fa7105cba767799"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "provider": "modal",
+  "image": "viniciuscsreis/kalypso-bench@sha256:5dea2538648f120889f4dfb93425c8c53331050e6f2eaf9a365b44462f9d3beb",
+  "sandbox_id": "sb-DSQmhxDmFLBq0VnlZiuZnG",
+  "directory": "/Users/ridd/Projects/multi-worker-kalypso/results/modal-full_fever_l40s/run005/data/fever_no_cascade_model/affinity_hash/run_3",
+  "services": [
+    "leader-1",
+    "worker-1",
+    "fever_icp-1"
+  ]
+}

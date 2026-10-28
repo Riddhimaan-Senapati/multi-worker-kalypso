@@ -2,11 +2,11 @@
 """Summarize the full-FEVER paper batch into one markdown file with charts.
 
 The Modal counterpart of `tools/kalypso_bench/summarize.py`: that script reads a
-`run_matrix.py` folder, this one reads the CLI's `results/modal-<config>/runNNN`
-layout. It writes summary.md, runs.csv, per_engine.csv and a single four-panel
-chart into one folder.
+`run_matrix.py` folder, this one reads the CLI's
+`results-riddhimaan/modal-<config>/runNNN` layout. It writes summary.md,
+runs.csv, per_engine.csv and a single four-panel chart into one folder.
 
-    python modal_fever/summarize_runs.py [--out results/modal-paper-summary]
+    python modal_fever/summarize_runs.py [--out results-riddhimaan/modal-paper-summary]
 
 Needs matplotlib for the charts; without it the tables and CSVs are still
 written. The runs are fixed by `PAPER_RUNS` below.
@@ -90,7 +90,7 @@ def load():
     trials = []
     for config, layout, gpu in CELLS:
         for name in PAPER_RUNS.get(config, ()):
-            run = results_directory(Path("results"), config) / name
+            run = results_directory(Path("results-riddhimaan"), config) / name
             if not run.is_dir():
                 continue
             config_yaml = run / "config.yaml"
@@ -507,7 +507,7 @@ def build_markdown(trials, charts):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", default="results/modal-paper-summary", type=Path)
+    parser.add_argument("--out", default="results-riddhimaan/modal-paper-summary", type=Path)
     arguments = parser.parse_args()
 
     trials = load()

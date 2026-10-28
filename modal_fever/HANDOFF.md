@@ -8,8 +8,8 @@ handoff is `../HANDOFF.md`; this file covers the harness in detail.
 CLI: external `vllm-benchmark` + `docs/patches/vllm-benchmark-kalypso-fork.patch`. Not in this repo.
 
 No RunPod resources exist. Modal is authenticated as `rsenapati`. No benchmark
-is running. The recorded results are in `results/`, and #55 carries the full
-set.
+is running. The recorded results are in `results-riddhimaan/`. The per-GPU
+figures are in `figures/fever/`, and `figures/fever/summary.md` embeds them all.
 
 ## What this branch is for
 
@@ -29,10 +29,12 @@ The ten runs behind the tables are on the `kalypso-fever` volume under
 `MANIFEST.md` listing every trial. About 71 MB in total. `project.zip` is not
 uploaded; `project.sha256` identifies the archived tree.
 
-The two tables are in `results/PAPER_TABLES.md` on PR #55.
-`results/modal-paper-summary/summary.md` is the one-file view: both tables, work
-per engine, and one four-panel chart: latency by cell, coordinators by GPU class,
-memory reserved against used, and peak KV occupancy. Build it with
+In this repo, the same runs are under `results-riddhimaan/`.
+
+The two tables are in `results-riddhimaan/PAPER_TABLES.md`.
+`results-riddhimaan/modal-paper-summary/summary.md` is the one-file view: both
+tables, work per engine, and one four-panel chart: latency by cell, coordinators
+by GPU class, memory reserved against used, and peak KV occupancy. Build it with
 `python modal_fever/summarize_runs.py`; that also writes `runs.csv`,
 `per_engine.csv`, and `charts.png` when matplotlib is available.
 
@@ -247,7 +249,9 @@ fields, so `pip install vllm-benchmark` will not run these configs.
 ## Where to read
 
 - `modal_fever/summarize_runs.py`: builds the layout and coordinator tables
-  from recorded runs into `results/modal-paper-summary/`.
+  from recorded runs into `results-riddhimaan/modal-paper-summary/`.
+- `figures/fever/summary.md`: embeds the 13 per-run charts for each GPU variant
+  and names the run and the data folder each came from.
 - `modal_fever/README.md`: Modal harness usage, actions, volume layout, costs.
 - `modal_fever/fever_benchmark.py`, `modal_fever/run_action.py`: the harness.
 - `vllm/kalypso/metrics.py`: scheduler metrics.

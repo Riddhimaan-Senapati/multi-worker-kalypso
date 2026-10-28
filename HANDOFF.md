@@ -5,12 +5,12 @@ harness in detail.
 
 ## Where things stand
 
-Two draft pull requests, nothing merged.
+One draft pull request, nothing merged. The results PR #55 was closed. Its runs
+and figures moved into #64.
 
 | PR | Branch | Base | Contents | Files |
 | --- | --- | --- | --- | --- |
-| [#64](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/64) | `fever/harness` | `main` | Serving metrics, harness, configs, tooling, cleanup, docs | 61, +5.1k / −1.0k |
-| [#55](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/55) | `fever/results` | `main` | Every recorded run, data only | 936, +279.6k |
+| [#64](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/64) | `fever/harness` | `main` | Serving metrics, harness, configs, tooling, cleanup, docs, FEVER runs, figures | 1,127, +285k / −1.0k |
 
 The cleanup deletes four modules no caller imports and folds the duplicated
 benchmark client code into `vllm/kalypso/benchmark/builder.py`. It also fixes a
@@ -18,17 +18,17 @@ break that deletion would have caused. `docker/kalypso/prepare.py` still read
 `vllm/kalypso/sem_ops/endpoint.py` as a patch target, so this branch drops it
 from the list. Without the fix, the next image build on `main` fails at prepare.
 
-PRs #48, #49, #51, #52 and #53 are closed, along with the seven-PR stack #56 to
-#62. Their content is in #64.
+PRs #48, #49, #51, #52, #53 and #55 are closed, along with the seven-PR stack
+#56 to #62. Their content is in #64.
 
-## The two branches
+## The branch
 
-`fever/harness` and `fever/results` both root on `main`, so neither contains the
-other and they can merge in either order.
+`fever/harness` is the one branch. It roots on `main` and carries the code, the
+recorded runs, and the figures. The `fever/results` branch was deleted with
+#55.
 
 79 tests pass on `fever/harness` with
-`.venv/bin/python -m unittest discover -s tests/kalypso`. The results branch has
-no test of its own and runs `main`'s suite.
+`.venv/bin/python -m unittest discover -s tests/kalypso`.
 
 ## What the work is
 
@@ -45,13 +45,14 @@ The data says three things.
   and sit within noise of each other. `cost_aware` looked best on one sample at
   2.09x and is the slowest across three at 1.88x.
 
-The tables are in `results/PAPER_TABLES.md` on PR #55.
+The tables are in `results-riddhimaan/PAPER_TABLES.md`.
 `modal_fever/summarize_runs.py` rebuilds them into
-`results/modal-paper-summary/summary.md`, which adds the four-panel chart.
+`results-riddhimaan/modal-paper-summary/summary.md`, which adds the four-panel
+chart.
 
 ## Next work, in order
 
-1. **Decide the merge order.** Nothing depends on order now.
+1. **Land #64.** The results and figures ride with the code PR.
 2. **The queue-wait column is not publishable.** Kalypso's
    `task_queue_wait` measures admission wait only, not time queued inside vLLM,
    and swings 0.5 s to 27 s between repeats of the same scenario. Reproduce with
@@ -89,16 +90,19 @@ already has that fork installed as a wheel and also has matplotlib, which
   --benchmark fever_no_cascade_model --scenario baseline
 
 # rebuild the tables and the combined chart from recorded runs
-python modal_fever/summarize_runs.py --out results/modal-paper-summary
+python modal_fever/summarize_runs.py --out results-riddhimaan/modal-paper-summary
 ```
 
 Every run needs a Modal app and a sandbox. Launch long cells under a
-`launchd` job, not `nohup`. The scripts under `results/run_*.sh` show the shape.
+`launchd` job, not `nohup`. The scripts under `results-riddhimaan/run_*.sh` show
+the shape.
 
 ## Where the data lives
 
-- In the repo: `results/modal-<config>/runNNN/`, one directory per config
-  invocation, `run.json` listing its trials.
+- In the repo: `results-riddhimaan/modal-<config>/runNNN/`, one directory per
+  config invocation, `run.json` listing its trials.
+- The per-GPU figures are in `figures/fever/`, one folder per variant, with
+  `figures/fever/summary.md` embedding all of them.
 - On the Modal volume `kalypso-fever` at `results/modal/<run-id>/`, a second copy
   of the ten paper runs plus the harness-era runs. `modal_fever/HANDOFF.md` maps
   cell to run id, and `results/modal/20261027T140644Z-papertable/RUNS.md` has the
@@ -106,7 +110,9 @@ Every run needs a Modal app and a sandbox. Launch long cells under a
 
 `project.zip` is excluded from git in both places. It is the 80 MB source
 snapshot uploaded to each sandbox, 2.3 GB across the batch, and GitHub rejects
-pushes over 2 GB. `project.sha256` in each run identifies the tree.
+pushes over 2 GB. `project.sha256` in each run identifies the tree. The
+`results-riddhimaan/.gitignore` also keeps `project.zip` and per-run
+`reports/*.png` out of the tree.
 
 ## Gotchas that cost time
 
@@ -132,7 +138,9 @@ The vendored CLI went to an external checkout plus a patch. The RunPod era
 went too: deployment images, A40 tuning scripts, the unused A40 runtime
 estimate, and the a40, run_pod_me and runpod-stamped results. So did the
 reduced-corpus runs, the runs with no passing trial, the per-run chart PNGs, and
-four files the reading-order guide already called dead.
+four files the reading-order guide already called dead. The results PR #55 was
+closed, and its runs and curated figures moved into `results-riddhimaan/` and
+`figures/fever/` here.
 The old paper-table script went when `summarize_runs.py` absorbed the table
 code, and `tools/run_and_report_benchmarks.py`, the local coordinator comparison
 script, went with it. The branch also drops the standalone copy of the volume

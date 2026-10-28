@@ -1,0 +1,1744 @@
+[16:19:25] Result directory: /Users/ridd/Projects/multi-worker-kalypso/results/modal-full_fever_baseline/run001
+[16:19:25] Saving project snapshot (excluding results, environments, and caches)...
+[16:19:27] Snapshot saved: 3811 files, 72.6 MiB
+[16:19:27] Saved effective config and run manifest.
+✓ Initialized. View run at 
+https://modal.com/apps/rsenapati/main/ap-gPBCXtJmBg8sJKUt4tBsuN
+✓ Created objects.
+[16:19:28] Started fresh Modal app: ap-gPBCXtJmBg8sJKUt4tBsuN
+[16:19:28] Starting Modal with image: viniciuscsreis/kalypso-bench@sha256:5dea2538648f120889f4dfb93425c8c53331050e6f2eaf9a365b44462f9d3beb
+[16:19:28] Resources: 16 CPUs, 65536 MiB RAM, GPU: A100-40GB:2
+[16:19:29] Uploading project snapshot to Modal...
+[16:19:43] Started 2 services in parallel on Modal.
+[16:19:43] Waiting for 2 service(s) to become healthy (timeout: 1800s).
+[16:19:43] Health check leader-1: https://ta-01m5wxwen45v13erdn90thh2ps-8000-vsbi2a3wea94xuoujz2vi5nry.w.modal.host/health
+[16:19:43] Health check fever_icp-1: https://ta-01m5wxwen45v13erdn90thh2ps-8001-vsbi2a3wea94xuoujz2vi5nry.w.modal.host/health
+fever_icp-1 | INFO:     Started server process [20]
+fever_icp-1 | INFO:     Waiting for application startup.
+[16:19:54] Still waiting for leader-1, fever_icp-1 (11s elapsed). Models may still be loading; see the service startup logs.
+leader-1 | torch: 2.9.0+cu129 CUDA: 12.9 vllm: 0.13.0rc4 platform: cuda
+fever_icp-1 | [Oct 26, 20:20:01] #> Loading collection...
+[16:20:06] Still waiting for leader-1, fever_icp-1 (23s elapsed). Models may still be loading; see the service startup logs.
+[16:20:17] Still waiting for leader-1, fever_icp-1 (34s elapsed). Models may still be loading; see the service startup logs.
+leader-1 | WARNING 10-26 20:20:17 [argparse_utils.py:342] Found duplicate keys --dtype, --port, --max-num-seqs, --gpu-memory-utilization, --enable-prefix-caching, --max-model-len, --host
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:20:17 [api_server.py:1646] vLLM API server version 0.13.0rc4
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:20:17 [utils.py:253] non-default args: {'model_tag': 'Qwen/Qwen2.5-7B-Instruct', 'host': '0.0.0.0', 'disable_uvicorn_access_log': True, 'model': 'Qwen/Qwen2.5-7B-Instruct', 'dtype': 'float16', 'max_model_len': 8192, 'enforce_eager': True, 'enable_prefix_caching': True, 'max_num_batched_tokens': 1024, 'max_num_seqs': 8}
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:20:18 [model.py:514] Resolved architecture: Qwen2ForCausalLM
+leader-1 | [0;36m(APIServer pid=22)[0;0m WARNING 10-26 20:20:18 [model.py:2005] Casting torch.bfloat16 to torch.float16.
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:20:18 [model.py:1661] Using max model len 8192
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:20:19 [scheduler.py:230] Chunked prefill is enabled with max_num_batched_tokens=1024.
+leader-1 | [0;36m(APIServer pid=22)[0;0m WARNING 10-26 20:20:19 [vllm.py:622] Enforce eager set, overriding optimization level to -O0
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:20:19 [vllm.py:722] Cudagraph is disabled under eager mode
+[16:20:28] Still waiting for leader-1, fever_icp-1 (45s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 | 0M 1M 2M 3M 4M 5M 
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m INFO 10-26 20:20:38 [core.py:93] Initializing a V1 LLM engine (v0.13.0rc4) with config: model='Qwen/Qwen2.5-7B-Instruct', speculative_config=None, tokenizer='Qwen/Qwen2.5-7B-Instruct', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.float16, max_seq_len=8192, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, disable_custom_all_reduce=False, quantization=None, enforce_eager=True, kv_cache_dtype=auto, device_config=cuda, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_fallback=False, disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None, kv_cache_metrics=False, kv_cache_metrics_sample=0.01, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False), seed=0, served_model_name=Qwen/Qwen2.5-7B-Instruct, enable_prefix_caching=True, enable_chunked_prefill=True, pooler_config=None, compilation_config={'level': None, 'mode': <CompilationMode.NONE: 0>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['all'], 'splitting_ops': [], 'compile_mm_encoder': False, 'compile_sizes': [], 'compile_ranges_split_points': [1024], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.NONE: 0>, 'cudagraph_num_of_warmups': 0, 'cudagraph_capture_sizes': [], 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': False, 'fuse_act_quant': False, 'fuse_attn_quant': False, 'eliminate_noops': False, 'enable_sp': False, 'fuse_gemm_comms': False, 'fuse_allreduce_rms': False}, 'max_cudagraph_capture_size': 0, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False}, 'local_cache_dir': None}
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m INFO 10-26 20:20:39 [parallel_state.py:1203] world_size=1 rank=0 local_rank=0 distributed_init_method=tcp://172.20.8.99:23213 backend=nccl
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m INFO 10-26 20:20:39 [parallel_state.py:1411] rank 0 in world size 1 is assigned as DP rank 0, PP rank 0, PCP rank 0, TP rank 0, EP rank 0
+[16:20:40] Still waiting for leader-1, fever_icp-1 (57s elapsed). Models may still be loading; see the service startup logs.
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m INFO 10-26 20:20:40 [gpu_model_runner.py:3562] Starting to load model Qwen/Qwen2.5-7B-Instruct...
+fever_icp-1 | /opt/venv/lib/python3.12/site-packages/colbert/utils/amp.py:12: FutureWarning: `torch.cuda.amp.GradScaler(args...)` is deprecated. Please use `torch.amp.GradScaler('cuda', args...)` instead.
+fever_icp-1 |   self.scaler = torch.cuda.amp.GradScaler()
+fever_icp-1 | [Oct 26, 20:20:41] #> Loading codec...
+fever_icp-1 | [Oct 26, 20:20:42] Loading decompress_residuals_cpp extension (set COLBERT_LOAD_TORCH_EXTENSION_VERBOSE=True for more info)...
+fever_icp-1 | [Oct 26, 20:20:46] Loading packbits_cpp extension (set COLBERT_LOAD_TORCH_EXTENSION_VERBOSE=True for more info)...
+fever_icp-1 | [Oct 26, 20:20:46] #> Loading IVF...
+fever_icp-1 | [Oct 26, 20:20:48] #> Loading doclens...
+fever_icp-1 | 
+fever_icp-1 |   0%|          | 0/216 [00:00<?, ?it/s]
+fever_icp-1 |   0%|          | 1/216 [00:00<00:32,  6.69it/s]
+fever_icp-1 |   1%|          | 2/216 [00:00<00:34,  6.26it/s]
+fever_icp-1 |   1%|▏         | 3/216 [00:00<00:32,  6.49it/s]
+fever_icp-1 |   2%|▏         | 4/216 [00:00<00:38,  5.47it/s]
+fever_icp-1 |   2%|▏         | 5/216 [00:00<00:33,  6.28it/s]
+fever_icp-1 |   3%|▎         | 6/216 [00:00<00:34,  6.10it/s]
+fever_icp-1 |   3%|▎         | 7/216 [00:01<00:33,  6.27it/s]
+fever_icp-1 |   4%|▎         | 8/216 [00:01<00:33,  6.27it/s]
+fever_icp-1 |   4%|▍         | 9/216 [00:01<00:33,  6.25it/s]
+fever_icp-1 |   5%|▍         | 10/216 [00:01<00:31,  6.53it/s]
+fever_icp-1 |   5%|▌         | 11/216 [00:01<00:31,  6.43it/s]
+fever_icp-1 |   6%|▌         | 12/216 [00:01<00:31,  6.58it/s]
+fever_icp-1 |   6%|▌         | 13/216 [00:02<00:33,  5.99it/s]
+fever_icp-1 |   6%|▋         | 14/216 [00:02<00:33,  6.09it/s]
+[16:20:51] Still waiting for leader-1, fever_icp-1 (68s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |   7%|▋         | 15/216 [00:02<00:31,  6.39it/s]
+fever_icp-1 |   7%|▋         | 16/216 [00:02<00:32,  6.20it/s]
+fever_icp-1 |   8%|▊         | 17/216 [00:02<00:33,  5.98it/s]
+fever_icp-1 |   8%|▊         | 18/216 [00:02<00:31,  6.34it/s]
+fever_icp-1 |   9%|▉         | 19/216 [00:03<00:30,  6.45it/s]
+fever_icp-1 |   9%|▉         | 20/216 [00:03<00:31,  6.22it/s]
+fever_icp-1 |  10%|▉         | 21/216 [00:03<00:31,  6.11it/s]
+fever_icp-1 |  10%|█         | 22/216 [00:03<00:32,  6.03it/s]
+fever_icp-1 |  11%|█         | 23/216 [00:03<00:28,  6.72it/s]
+fever_icp-1 |  11%|█         | 24/216 [00:03<00:27,  7.02it/s]
+fever_icp-1 |  12%|█▏        | 25/216 [00:03<00:29,  6.50it/s]
+fever_icp-1 |  12%|█▏        | 26/216 [00:04<00:30,  6.27it/s]
+fever_icp-1 |  12%|█▎        | 27/216 [00:04<00:32,  5.78it/s]
+fever_icp-1 |  13%|█▎        | 28/216 [00:04<00:33,  5.62it/s]
+fever_icp-1 |  13%|█▎        | 29/216 [00:04<00:35,  5.25it/s]
+fever_icp-1 |  14%|█▍        | 30/216 [00:04<00:37,  4.92it/s]
+fever_icp-1 |  14%|█▍        | 31/216 [00:05<00:34,  5.31it/s]
+fever_icp-1 |  15%|█▍        | 32/216 [00:05<00:36,  5.00it/s]
+fever_icp-1 |  15%|█▌        | 33/216 [00:05<00:35,  5.22it/s]
+fever_icp-1 |  16%|█▌        | 34/216 [00:05<00:32,  5.65it/s]
+fever_icp-1 |  16%|█▌        | 35/216 [00:05<00:30,  6.01it/s]
+fever_icp-1 |  17%|█▋        | 36/216 [00:05<00:29,  6.09it/s]
+fever_icp-1 |  17%|█▋        | 37/216 [00:06<00:28,  6.28it/s]
+fever_icp-1 |  18%|█▊        | 38/216 [00:06<00:29,  6.02it/s]
+fever_icp-1 |  18%|█▊        | 39/216 [00:06<00:30,  5.85it/s]
+fever_icp-1 |  19%|█▊        | 40/216 [00:06<00:30,  5.75it/s]
+fever_icp-1 |  19%|█▉        | 41/216 [00:06<00:29,  5.91it/s]
+fever_icp-1 |  19%|█▉        | 42/216 [00:06<00:27,  6.32it/s]
+fever_icp-1 |  20%|█▉        | 43/216 [00:07<00:28,  6.05it/s]
+fever_icp-1 |  20%|██        | 44/216 [00:07<00:31,  5.52it/s]
+fever_icp-1 |  21%|██        | 45/216 [00:07<00:29,  5.89it/s]
+fever_icp-1 |  21%|██▏       | 46/216 [00:07<00:29,  5.83it/s]
+fever_icp-1 |  22%|██▏       | 47/216 [00:07<00:28,  6.00it/s]
+fever_icp-1 |  22%|██▏       | 48/216 [00:07<00:26,  6.27it/s]
+fever_icp-1 |  23%|██▎       | 49/216 [00:08<00:26,  6.24it/s]
+fever_icp-1 |  23%|██▎       | 50/216 [00:08<00:27,  6.05it/s]
+fever_icp-1 |  24%|██▎       | 51/216 [00:08<00:27,  6.02it/s]
+fever_icp-1 |  24%|██▍       | 52/216 [00:08<00:27,  6.04it/s]
+fever_icp-1 |  25%|██▍       | 53/216 [00:08<00:24,  6.66it/s]
+fever_icp-1 |  25%|██▌       | 54/216 [00:09<00:32,  5.01it/s]
+fever_icp-1 |  25%|██▌       | 55/216 [00:09<00:30,  5.36it/s]
+fever_icp-1 |  26%|██▌       | 56/216 [00:09<00:29,  5.46it/s]
+fever_icp-1 |  26%|██▋       | 57/216 [00:09<00:27,  5.86it/s]
+fever_icp-1 |  27%|██▋       | 58/216 [00:09<00:25,  6.08it/s]
+fever_icp-1 |  27%|██▋       | 59/216 [00:09<00:25,  6.26it/s]
+fever_icp-1 |  28%|██▊       | 60/216 [00:09<00:24,  6.42it/s]
+fever_icp-1 |  28%|██▊       | 61/216 [00:10<00:23,  6.74it/s]
+fever_icp-1 |  29%|██▊       | 62/216 [00:10<00:22,  6.79it/s]
+fever_icp-1 |  29%|██▉       | 63/216 [00:10<00:23,  6.47it/s]
+fever_icp-1 |  30%|██▉       | 64/216 [00:10<00:26,  5.83it/s]
+fever_icp-1 |  30%|███       | 65/216 [00:10<00:27,  5.46it/s]
+fever_icp-1 |  31%|███       | 66/216 [00:11<00:25,  5.81it/s]
+fever_icp-1 |  31%|███       | 67/216 [00:11<00:25,  5.85it/s]
+fever_icp-1 |  31%|███▏      | 68/216 [00:11<00:37,  4.00it/s]
+fever_icp-1 |  32%|███▏      | 69/216 [00:11<00:32,  4.59it/s]
+fever_icp-1 |  32%|███▏      | 70/216 [00:11<00:29,  5.01it/s]
+fever_icp-1 |  33%|███▎      | 71/216 [00:12<00:27,  5.30it/s]
+fever_icp-1 |  33%|███▎      | 72/216 [00:12<00:24,  5.90it/s]
+fever_icp-1 |  34%|███▍      | 73/216 [00:12<00:22,  6.27it/s]
+fever_icp-1 |  34%|███▍      | 74/216 [00:12<00:21,  6.72it/s]
+fever_icp-1 |  35%|███▍      | 75/216 [00:12<00:20,  6.79it/s]
+fever_icp-1 |  35%|███▌      | 76/216 [00:13<00:33,  4.14it/s]
+fever_icp-1 |  36%|███▌      | 77/216 [00:13<00:32,  4.22it/s]
+fever_icp-1 |  36%|███▌      | 78/216 [00:13<00:28,  4.82it/s]
+[16:21:02] Still waiting for leader-1, fever_icp-1 (79s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  37%|███▋      | 79/216 [00:13<00:25,  5.43it/s]
+fever_icp-1 |  37%|███▋      | 80/216 [00:13<00:24,  5.56it/s]
+fever_icp-1 |  38%|███▊      | 81/216 [00:13<00:22,  5.99it/s]
+fever_icp-1 |  38%|███▊      | 82/216 [00:14<00:23,  5.67it/s]
+fever_icp-1 |  38%|███▊      | 83/216 [00:14<00:23,  5.76it/s]
+fever_icp-1 |  39%|███▉      | 84/216 [00:14<00:22,  5.85it/s]
+fever_icp-1 |  39%|███▉      | 85/216 [00:14<00:24,  5.37it/s]
+fever_icp-1 |  40%|███▉      | 86/216 [00:14<00:22,  5.76it/s]
+fever_icp-1 |  40%|████      | 87/216 [00:14<00:21,  6.10it/s]
+fever_icp-1 |  41%|████      | 88/216 [00:15<00:20,  6.21it/s]
+fever_icp-1 |  41%|████      | 89/216 [00:15<00:20,  6.34it/s]
+fever_icp-1 |  42%|████▏     | 90/216 [00:15<00:22,  5.72it/s]
+fever_icp-1 |  42%|████▏     | 91/216 [00:15<00:22,  5.65it/s]
+fever_icp-1 |  43%|████▎     | 92/216 [00:15<00:21,  5.83it/s]
+fever_icp-1 |  43%|████▎     | 93/216 [00:15<00:23,  5.29it/s]
+fever_icp-1 |  44%|████▎     | 94/216 [00:16<00:21,  5.78it/s]
+fever_icp-1 |  44%|████▍     | 95/216 [00:16<00:22,  5.40it/s]
+fever_icp-1 |  44%|████▍     | 96/216 [00:16<00:20,  5.84it/s]
+fever_icp-1 |  45%|████▍     | 97/216 [00:16<00:18,  6.46it/s]
+fever_icp-1 |  45%|████▌     | 98/216 [00:16<00:17,  6.82it/s]
+fever_icp-1 |  46%|████▌     | 99/216 [00:16<00:16,  6.88it/s]
+fever_icp-1 |  46%|████▋     | 100/216 [00:16<00:15,  7.29it/s]
+fever_icp-1 |  47%|████▋     | 101/216 [00:17<00:16,  6.86it/s]
+fever_icp-1 |  47%|████▋     | 102/216 [00:17<00:17,  6.61it/s]
+fever_icp-1 |  48%|████▊     | 103/216 [00:17<00:17,  6.34it/s]
+fever_icp-1 |  48%|████▊     | 104/216 [00:17<00:16,  6.61it/s]
+fever_icp-1 |  49%|████▊     | 105/216 [00:17<00:15,  7.01it/s]
+fever_icp-1 |  49%|████▉     | 106/216 [00:17<00:16,  6.62it/s]
+fever_icp-1 |  50%|████▉     | 107/216 [00:18<00:15,  7.24it/s]
+fever_icp-1 |  50%|█████     | 108/216 [00:18<00:22,  4.90it/s]
+fever_icp-1 |  50%|█████     | 109/216 [00:18<00:19,  5.35it/s]
+fever_icp-1 |  51%|█████     | 110/216 [00:18<00:18,  5.80it/s]
+fever_icp-1 |  51%|█████▏    | 111/216 [00:18<00:16,  6.20it/s]
+fever_icp-1 |  52%|█████▏    | 112/216 [00:18<00:15,  6.67it/s]
+fever_icp-1 |  52%|█████▏    | 113/216 [00:19<00:20,  5.14it/s]
+fever_icp-1 |  53%|█████▎    | 114/216 [00:19<00:21,  4.71it/s]
+fever_icp-1 |  53%|█████▎    | 115/216 [00:19<00:19,  5.09it/s]
+fever_icp-1 |  54%|█████▎    | 116/216 [00:19<00:17,  5.59it/s]
+fever_icp-1 |  54%|█████▍    | 117/216 [00:19<00:17,  5.74it/s]
+fever_icp-1 |  55%|█████▍    | 118/216 [00:20<00:15,  6.15it/s]
+fever_icp-1 |  55%|█████▌    | 119/216 [00:20<00:14,  6.53it/s]
+fever_icp-1 |  56%|█████▌    | 120/216 [00:20<00:14,  6.62it/s]
+fever_icp-1 |  56%|█████▌    | 121/216 [00:20<00:14,  6.69it/s]
+fever_icp-1 |  56%|█████▋    | 122/216 [00:20<00:13,  7.21it/s]
+fever_icp-1 |  57%|█████▋    | 123/216 [00:20<00:14,  6.55it/s]
+fever_icp-1 |  57%|█████▋    | 124/216 [00:20<00:14,  6.54it/s]
+fever_icp-1 |  58%|█████▊    | 125/216 [00:21<00:13,  6.85it/s]
+fever_icp-1 |  58%|█████▊    | 126/216 [00:21<00:14,  6.12it/s]
+fever_icp-1 |  59%|█████▉    | 127/216 [00:21<00:20,  4.32it/s]
+fever_icp-1 |  59%|█████▉    | 128/216 [00:21<00:18,  4.65it/s]
+fever_icp-1 |  60%|█████▉    | 129/216 [00:22<00:17,  5.02it/s]
+fever_icp-1 |  60%|██████    | 130/216 [00:22<00:15,  5.59it/s]
+fever_icp-1 |  61%|██████    | 131/216 [00:22<00:14,  5.80it/s]
+fever_icp-1 |  61%|██████    | 132/216 [00:22<00:14,  5.84it/s]
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m INFO 10-26 20:21:11 [cuda.py:351] Using FLASH_ATTN attention backend out of potential backends: ('FLASH_ATTN', 'FLASHINFER', 'TRITON_ATTN', 'FLEX_ATTENTION')
+fever_icp-1 |  62%|██████▏   | 133/216 [00:22<00:14,  5.71it/s]
+fever_icp-1 |  62%|██████▏   | 134/216 [00:22<00:13,  6.12it/s]
+fever_icp-1 |  62%|██████▎   | 135/216 [00:22<00:12,  6.39it/s]
+fever_icp-1 |  63%|██████▎   | 136/216 [00:23<00:12,  6.17it/s]
+fever_icp-1 |  63%|██████▎   | 137/216 [00:23<00:12,  6.35it/s]
+fever_icp-1 |  64%|██████▍   | 138/216 [00:23<00:12,  6.38it/s]
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m 
+leader-1 | Loading safetensors checkpoint shards:   0% Completed | 0/4 [00:00<?, ?it/s]
+fever_icp-1 |  64%|██████▍   | 139/216 [00:23<00:12,  6.41it/s]
+fever_icp-1 |  65%|██████▍   | 140/216 [00:23<00:15,  4.98it/s]
+fever_icp-1 |  65%|██████▌   | 141/216 [00:24<00:17,  4.28it/s]
+fever_icp-1 |  66%|██████▌   | 142/216 [00:24<00:19,  3.83it/s]
+[16:21:13] Still waiting for leader-1, fever_icp-1 (90s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  66%|██████▌   | 143/216 [00:24<00:19,  3.77it/s]
+fever_icp-1 |  67%|██████▋   | 144/216 [00:25<00:20,  3.59it/s]
+fever_icp-1 |  67%|██████▋   | 145/216 [00:25<00:18,  3.79it/s]
+fever_icp-1 |  68%|██████▊   | 146/216 [00:25<00:17,  4.05it/s]
+fever_icp-1 |  68%|██████▊   | 147/216 [00:25<00:16,  4.26it/s]
+fever_icp-1 |  69%|██████▊   | 148/216 [00:25<00:15,  4.47it/s]
+fever_icp-1 |  69%|██████▉   | 149/216 [00:26<00:15,  4.21it/s]
+fever_icp-1 |  69%|██████▉   | 150/216 [00:26<00:13,  4.87it/s]
+fever_icp-1 |  70%|██████▉   | 151/216 [00:26<00:12,  5.27it/s]
+fever_icp-1 |  70%|███████   | 152/216 [00:26<00:11,  5.71it/s]
+fever_icp-1 |  71%|███████   | 153/216 [00:26<00:11,  5.49it/s]
+fever_icp-1 |  71%|███████▏  | 154/216 [00:27<00:12,  5.02it/s]
+fever_icp-1 |  72%|███████▏  | 155/216 [00:27<00:10,  5.76it/s]
+fever_icp-1 |  72%|███████▏  | 156/216 [00:27<00:10,  5.75it/s]
+fever_icp-1 |  73%|███████▎  | 157/216 [00:27<00:10,  5.58it/s]
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m 
+leader-1 | Loading safetensors checkpoint shards:  25% Completed | 1/4 [00:04<00:12,  4.15s/it]
+fever_icp-1 |  73%|███████▎  | 158/216 [00:27<00:09,  5.94it/s]
+fever_icp-1 |  74%|███████▎  | 159/216 [00:27<00:10,  5.64it/s]
+fever_icp-1 |  74%|███████▍  | 160/216 [00:28<00:14,  3.89it/s]
+fever_icp-1 |  75%|███████▍  | 161/216 [00:28<00:16,  3.42it/s]
+fever_icp-1 |  75%|███████▌  | 162/216 [00:28<00:15,  3.57it/s]
+fever_icp-1 |  75%|███████▌  | 163/216 [00:29<00:14,  3.77it/s]
+fever_icp-1 |  76%|███████▌  | 164/216 [00:29<00:11,  4.34it/s]
+fever_icp-1 |  76%|███████▋  | 165/216 [00:29<00:10,  4.80it/s]
+fever_icp-1 |  77%|███████▋  | 166/216 [00:29<00:09,  5.20it/s]
+fever_icp-1 |  77%|███████▋  | 167/216 [00:29<00:08,  5.51it/s]
+fever_icp-1 |  78%|███████▊  | 168/216 [00:29<00:08,  5.87it/s]
+fever_icp-1 |  78%|███████▊  | 169/216 [00:30<00:07,  6.27it/s]
+fever_icp-1 |  79%|███████▊  | 170/216 [00:30<00:08,  5.49it/s]
+fever_icp-1 |  79%|███████▉  | 171/216 [00:30<00:07,  5.71it/s]
+fever_icp-1 |  80%|███████▉  | 172/216 [00:30<00:07,  5.89it/s]
+fever_icp-1 |  80%|████████  | 173/216 [00:30<00:07,  5.52it/s]
+fever_icp-1 |  81%|████████  | 174/216 [00:31<00:07,  5.68it/s]
+fever_icp-1 |  81%|████████  | 175/216 [00:31<00:06,  5.93it/s]
+fever_icp-1 |  81%|████████▏ | 176/216 [00:31<00:06,  6.04it/s]
+fever_icp-1 |  82%|████████▏ | 177/216 [00:31<00:06,  6.36it/s]
+fever_icp-1 |  82%|████████▏ | 178/216 [00:31<00:05,  6.81it/s]
+fever_icp-1 |  83%|████████▎ | 179/216 [00:31<00:05,  7.13it/s]
+fever_icp-1 |  83%|████████▎ | 180/216 [00:31<00:05,  7.18it/s]
+fever_icp-1 |  84%|████████▍ | 181/216 [00:31<00:04,  7.15it/s]
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m 
+leader-1 | Loading safetensors checkpoint shards:  50% Completed | 2/4 [00:08<00:08,  4.40s/it]
+fever_icp-1 |  84%|████████▍ | 182/216 [00:32<00:05,  6.51it/s]
+fever_icp-1 |  85%|████████▍ | 183/216 [00:32<00:05,  6.13it/s]
+fever_icp-1 |  85%|████████▌ | 184/216 [00:32<00:05,  5.63it/s]
+fever_icp-1 |  86%|████████▌ | 185/216 [00:32<00:07,  4.34it/s]
+fever_icp-1 |  86%|████████▌ | 186/216 [00:33<00:06,  4.51it/s]
+fever_icp-1 |  87%|████████▋ | 187/216 [00:33<00:07,  3.83it/s]
+fever_icp-1 |  87%|████████▋ | 188/216 [00:33<00:06,  4.09it/s]
+fever_icp-1 |  88%|████████▊ | 189/216 [00:33<00:05,  4.67it/s]
+fever_icp-1 |  88%|████████▊ | 190/216 [00:33<00:05,  5.03it/s]
+fever_icp-1 |  88%|████████▊ | 191/216 [00:34<00:04,  5.26it/s]
+fever_icp-1 |  89%|████████▉ | 192/216 [00:34<00:04,  5.62it/s]
+fever_icp-1 |  89%|████████▉ | 193/216 [00:34<00:03,  6.21it/s]
+fever_icp-1 |  90%|████████▉ | 194/216 [00:34<00:03,  5.79it/s]
+fever_icp-1 |  90%|█████████ | 195/216 [00:34<00:03,  6.25it/s]
+fever_icp-1 |  91%|█████████ | 196/216 [00:34<00:03,  6.55it/s]
+fever_icp-1 |  91%|█████████ | 197/216 [00:35<00:02,  6.62it/s]
+fever_icp-1 |  92%|█████████▏| 198/216 [00:35<00:02,  6.17it/s]
+fever_icp-1 |  92%|█████████▏| 199/216 [00:35<00:02,  6.61it/s]
+fever_icp-1 |  93%|█████████▎| 200/216 [00:35<00:02,  6.74it/s]
+fever_icp-1 |  93%|█████████▎| 201/216 [00:35<00:02,  7.21it/s]
+fever_icp-1 |  94%|█████████▎| 202/216 [00:35<00:01,  7.03it/s]
+[16:21:25] Still waiting for leader-1, fever_icp-1 (102s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  94%|█████████▍| 203/216 [00:35<00:01,  6.50it/s]
+fever_icp-1 |  94%|█████████▍| 204/216 [00:36<00:01,  6.05it/s]
+fever_icp-1 |  95%|█████████▍| 205/216 [00:36<00:01,  6.08it/s]
+fever_icp-1 |  95%|█████████▌| 206/216 [00:36<00:01,  6.43it/s]
+fever_icp-1 |  96%|█████████▌| 207/216 [00:36<00:01,  6.43it/s]
+fever_icp-1 |  96%|█████████▋| 208/216 [00:36<00:01,  6.65it/s]
+fever_icp-1 |  97%|█████████▋| 209/216 [00:36<00:01,  5.45it/s]
+fever_icp-1 |  97%|█████████▋| 210/216 [00:37<00:01,  5.92it/s]
+fever_icp-1 |  98%|█████████▊| 211/216 [00:37<00:00,  6.14it/s]
+fever_icp-1 |  98%|█████████▊| 212/216 [00:37<00:00,  6.30it/s]
+fever_icp-1 |  99%|█████████▊| 213/216 [00:37<00:00,  5.90it/s]
+fever_icp-1 |  99%|█████████▉| 214/216 [00:37<00:00,  6.45it/s]
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m 
+leader-1 | Loading safetensors checkpoint shards:  75% Completed | 3/4 [00:14<00:04,  4.96s/it]
+fever_icp-1 | 100%|█████████▉| 215/216 [00:37<00:00,  5.91it/s]
+fever_icp-1 | 100%|██████████| 216/216 [00:38<00:00,  5.37it/s]
+fever_icp-1 | 100%|██████████| 216/216 [00:38<00:00,  5.66it/s]
+fever_icp-1 | [Oct 26, 20:21:28] #> Loading codes and residuals...
+fever_icp-1 | 
+fever_icp-1 |   0%|          | 0/216 [00:00<?, ?it/s]
+fever_icp-1 |   0%|          | 1/216 [00:01<04:30,  1.26s/it]
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m 
+leader-1 | Loading safetensors checkpoint shards: 100% Completed | 4/4 [00:19<00:00,  4.84s/it]
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m 
+leader-1 | Loading safetensors checkpoint shards: 100% Completed | 4/4 [00:19<00:00,  4.75s/it]
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m 
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m INFO 10-26 20:21:31 [default_loader.py:308] Loading weights took 19.12 seconds
+fever_icp-1 |   1%|          | 2/216 [00:02<03:49,  1.07s/it]
+fever_icp-1 |   1%|▏         | 3/216 [00:03<03:54,  1.10s/it]
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m INFO 10-26 20:21:32 [gpu_model_runner.py:3659] Model loading took 14.2488 GiB memory and 50.383947 seconds
+fever_icp-1 |   2%|▏         | 4/216 [00:04<03:34,  1.01s/it]
+fever_icp-1 |   2%|▏         | 5/216 [00:05<03:28,  1.01it/s]
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m INFO 10-26 20:21:35 [gpu_worker.py:375] Available KV cache memory: 21.13 GiB
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m INFO 10-26 20:21:35 [kv_cache_utils.py:1292] GPU KV cache size: 395,680 tokens
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m INFO 10-26 20:21:35 [kv_cache_utils.py:1297] Maximum concurrency for 8,192 tokens per request: 48.30x
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m INFO 10-26 20:21:35 [core.py:259] init engine (profile, create kv cache, warmup model) took 3.15 seconds
+[16:21:36] Still waiting for leader-1, fever_icp-1 (113s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |   3%|▎         | 6/216 [00:06<03:54,  1.11s/it]
+fever_icp-1 |   3%|▎         | 7/216 [00:08<04:19,  1.24s/it]
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m WARNING 10-26 20:21:37 [vllm.py:629] Inductor compilation was disabled by user settings,Optimizations settings that are only active duringInductor compilation will be ignored.
+leader-1 | [0;36m(EngineCore_DP0 pid=273)[0;0m INFO 10-26 20:21:37 [vllm.py:722] Cudagraph is disabled under eager mode
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:21:38 [api_server.py:1350] Supported tasks: ['generate']
+leader-1 | [0;36m(APIServer pid=22)[0;0m WARNING 10-26 20:21:38 [model.py:1487] Default sampling parameters have been overridden by the model's Hugging Face generation config recommended from the model creator. If this is not intended, please relaunch vLLM instance with `--generation-config vllm`.
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:21:38 [serving_responses.py:201] Using default chat sampling params from model: {'repetition_penalty': 1.05, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:21:38 [serving_chat.py:137] Using default chat sampling params from model: {'repetition_penalty': 1.05, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:21:38 [serving_completion.py:77] Using default completion sampling params from model: {'repetition_penalty': 1.05, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:21:38 [serving_chat.py:137] Using default chat sampling params from model: {'repetition_penalty': 1.05, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:21:38 [api_server.py:1561] Starting Semantic Query processor
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:21:38 [api_server.py:1574] Semantic Query processor KV budget: per_gpu=21.13 GiB tp_size=1 workers=1 total=10.57 GiB
+fever_icp-1 |   4%|▎         | 8/216 [00:09<04:23,  1.27s/it]
+fever_icp-1 |   4%|▍         | 9/216 [00:10<04:12,  1.22s/it]
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:21:39 [api_server.py:1720] Starting vLLM API server 0 on http://0.0.0.0:8000
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:21:39 [launcher.py:38] Available routes are:
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:21:39 [launcher.py:46] Route: /openapi.json, Methods: GET, HEAD
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:21:39 [launcher.py:46] Route: /docs, Methods: GET, HEAD
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:21:39 [launcher.py:46] Route: /docs/oauth2-redirect, Methods: GET, HEAD
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:21:39 [launcher.py:46] Route: /redoc, Methods: GET, HEAD
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:21:39 [launcher.py:46] Route: /metrics, Methods: GET
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO:     Started server process [22]
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO:     Waiting for application startup.
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO:     Application startup complete.
+fever_icp-1 |   5%|▍         | 10/216 [00:11<03:42,  1.08s/it]
+fever_icp-1 |   5%|▌         | 11/216 [00:12<03:39,  1.07s/it]
+fever_icp-1 |   6%|▌         | 12/216 [00:13<03:31,  1.04s/it]
+[16:21:43] leader-1 is healthy (120.0s).
+fever_icp-1 |   6%|▌         | 13/216 [00:14<03:44,  1.11s/it]
+fever_icp-1 |   6%|▋         | 14/216 [00:15<03:37,  1.08s/it]
+fever_icp-1 |   7%|▋         | 15/216 [00:16<03:21,  1.00s/it]
+fever_icp-1 |   7%|▋         | 16/216 [00:17<03:34,  1.07s/it]
+fever_icp-1 |   8%|▊         | 17/216 [00:18<03:26,  1.04s/it]
+[16:21:49] Still waiting for fever_icp-1 (126s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |   8%|▊         | 18/216 [00:19<03:46,  1.14s/it]
+fever_icp-1 |   9%|▉         | 19/216 [00:20<03:33,  1.08s/it]
+fever_icp-1 |   9%|▉         | 20/216 [00:21<03:19,  1.02s/it]
+fever_icp-1 |  10%|▉         | 21/216 [00:23<03:37,  1.11s/it]
+fever_icp-1 |  10%|█         | 22/216 [00:24<03:53,  1.20s/it]
+fever_icp-1 |  11%|█         | 23/216 [00:25<04:01,  1.25s/it]
+fever_icp-1 |  11%|█         | 24/216 [00:27<03:57,  1.24s/it]
+fever_icp-1 |  12%|█▏        | 25/216 [00:28<04:14,  1.33s/it]
+[16:21:59] Still waiting for fever_icp-1 (136s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  12%|█▏        | 26/216 [00:29<04:05,  1.29s/it]
+fever_icp-1 |  12%|█▎        | 27/216 [00:33<06:10,  1.96s/it]
+fever_icp-1 |  13%|█▎        | 28/216 [00:34<05:14,  1.67s/it]
+fever_icp-1 |  13%|█▎        | 29/216 [00:36<06:08,  1.97s/it]
+fever_icp-1 |  14%|█▍        | 30/216 [00:37<04:58,  1.61s/it]
+fever_icp-1 |  14%|█▍        | 31/216 [00:39<04:39,  1.51s/it]
+fever_icp-1 |  15%|█▍        | 32/216 [00:39<04:04,  1.33s/it]
+[16:22:09] Still waiting for fever_icp-1 (146s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  15%|█▌        | 33/216 [00:40<03:27,  1.13s/it]
+fever_icp-1 |  16%|█▌        | 34/216 [00:41<03:33,  1.17s/it]
+fever_icp-1 |  16%|█▌        | 35/216 [00:43<03:43,  1.23s/it]
+fever_icp-1 |  17%|█▋        | 36/216 [00:44<03:45,  1.25s/it]
+fever_icp-1 |  17%|█▋        | 37/216 [00:45<03:34,  1.20s/it]
+fever_icp-1 |  18%|█▊        | 38/216 [00:46<03:26,  1.16s/it]
+fever_icp-1 |  18%|█▊        | 39/216 [00:47<03:12,  1.09s/it]
+fever_icp-1 |  19%|█▊        | 40/216 [00:48<03:07,  1.06s/it]
+fever_icp-1 |  19%|█▉        | 41/216 [00:49<02:50,  1.03it/s]
+fever_icp-1 |  19%|█▉        | 42/216 [00:50<02:39,  1.09it/s]
+[16:22:19] Still waiting for fever_icp-1 (156s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  20%|█▉        | 43/216 [00:51<02:39,  1.09it/s]
+fever_icp-1 |  20%|██        | 44/216 [00:52<03:02,  1.06s/it]
+fever_icp-1 |  21%|██        | 45/216 [00:55<04:15,  1.50s/it]
+fever_icp-1 |  21%|██▏       | 46/216 [00:55<03:43,  1.31s/it]
+fever_icp-1 |  22%|██▏       | 47/216 [00:56<03:08,  1.12s/it]
+fever_icp-1 |  22%|██▏       | 48/216 [00:57<02:57,  1.06s/it]
+[16:22:29] Still waiting for fever_icp-1 (166s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  23%|██▎       | 49/216 [00:58<03:06,  1.12s/it]
+fever_icp-1 |  23%|██▎       | 50/216 [01:01<04:41,  1.70s/it]
+fever_icp-1 |  24%|██▎       | 51/216 [01:02<03:57,  1.44s/it]
+fever_icp-1 |  24%|██▍       | 52/216 [01:04<03:55,  1.44s/it]
+fever_icp-1 |  25%|██▍       | 53/216 [01:04<03:21,  1.24s/it]
+fever_icp-1 |  25%|██▌       | 54/216 [01:05<03:14,  1.20s/it]
+fever_icp-1 |  25%|██▌       | 55/216 [01:06<03:06,  1.16s/it]
+fever_icp-1 |  26%|██▌       | 56/216 [01:07<02:45,  1.03s/it]
+fever_icp-1 |  26%|██▋       | 57/216 [01:09<03:04,  1.16s/it]
+fever_icp-1 |  27%|██▋       | 58/216 [01:10<02:50,  1.08s/it]
+[16:22:40] Still waiting for fever_icp-1 (177s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  27%|██▋       | 59/216 [01:10<02:34,  1.02it/s]
+fever_icp-1 |  28%|██▊       | 60/216 [01:12<02:57,  1.14s/it]
+fever_icp-1 |  28%|██▊       | 61/216 [01:13<03:09,  1.22s/it]
+fever_icp-1 |  29%|██▊       | 62/216 [01:14<02:55,  1.14s/it]
+fever_icp-1 |  29%|██▉       | 63/216 [01:16<03:04,  1.20s/it]
+fever_icp-1 |  30%|██▉       | 64/216 [01:16<02:47,  1.10s/it]
+fever_icp-1 |  30%|███       | 65/216 [01:17<02:35,  1.03s/it]
+fever_icp-1 |  31%|███       | 66/216 [01:18<02:36,  1.04s/it]
+fever_icp-1 |  31%|███       | 67/216 [01:19<02:35,  1.05s/it]
+fever_icp-1 |  31%|███▏      | 68/216 [01:20<02:20,  1.05it/s]
+[16:22:50] Still waiting for fever_icp-1 (187s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  32%|███▏      | 69/216 [01:21<02:21,  1.04it/s]
+fever_icp-1 |  32%|███▏      | 70/216 [01:23<02:52,  1.18s/it]
+fever_icp-1 |  33%|███▎      | 71/216 [01:24<02:54,  1.20s/it]
+fever_icp-1 |  33%|███▎      | 72/216 [01:25<03:00,  1.26s/it]
+fever_icp-1 |  34%|███▍      | 73/216 [01:26<02:46,  1.16s/it]
+fever_icp-1 |  34%|███▍      | 74/216 [01:28<02:46,  1.17s/it]
+fever_icp-1 |  35%|███▍      | 75/216 [01:29<02:37,  1.11s/it]
+fever_icp-1 |  35%|███▌      | 76/216 [01:29<02:15,  1.03it/s]
+fever_icp-1 |  36%|███▌      | 77/216 [01:30<02:08,  1.08it/s]
+[16:23:00] Still waiting for fever_icp-1 (197s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  36%|███▌      | 78/216 [01:31<02:24,  1.05s/it]
+fever_icp-1 |  37%|███▋      | 79/216 [01:32<02:14,  1.02it/s]
+fever_icp-1 |  37%|███▋      | 80/216 [01:33<02:22,  1.05s/it]
+fever_icp-1 |  38%|███▊      | 81/216 [01:35<02:40,  1.19s/it]
+fever_icp-1 |  38%|███▊      | 82/216 [01:36<02:27,  1.10s/it]
+fever_icp-1 |  38%|███▊      | 83/216 [01:39<04:08,  1.87s/it]
+fever_icp-1 |  39%|███▉      | 84/216 [01:40<03:24,  1.55s/it]
+[16:23:10] Still waiting for fever_icp-1 (207s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  39%|███▉      | 85/216 [01:41<02:55,  1.34s/it]
+fever_icp-1 |  40%|███▉      | 86/216 [01:45<04:16,  1.97s/it]
+fever_icp-1 |  40%|████      | 87/216 [01:46<03:38,  1.70s/it]
+fever_icp-1 |  41%|████      | 88/216 [01:47<03:06,  1.45s/it]
+fever_icp-1 |  41%|████      | 89/216 [01:48<02:50,  1.34s/it]
+fever_icp-1 |  42%|████▏     | 90/216 [01:49<02:39,  1.27s/it]
+fever_icp-1 |  42%|████▏     | 91/216 [01:50<02:40,  1.29s/it]
+[16:23:20] Still waiting for fever_icp-1 (217s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  43%|████▎     | 92/216 [01:51<02:39,  1.29s/it]
+fever_icp-1 |  43%|████▎     | 93/216 [01:53<02:40,  1.30s/it]
+fever_icp-1 |  44%|████▎     | 94/216 [01:53<02:16,  1.12s/it]
+fever_icp-1 |  44%|████▍     | 95/216 [01:54<02:06,  1.05s/it]
+fever_icp-1 |  44%|████▍     | 96/216 [01:55<02:11,  1.09s/it]
+fever_icp-1 |  45%|████▍     | 97/216 [01:56<01:57,  1.01it/s]
+fever_icp-1 |  45%|████▌     | 98/216 [01:57<01:56,  1.01it/s]
+fever_icp-1 |  46%|████▌     | 99/216 [01:58<02:00,  1.03s/it]
+fever_icp-1 |  46%|████▋     | 100/216 [01:59<01:51,  1.04it/s]
+fever_icp-1 |  47%|████▋     | 101/216 [02:00<01:56,  1.01s/it]
+[16:23:30] Still waiting for fever_icp-1 (227s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  47%|████▋     | 102/216 [02:01<01:56,  1.02s/it]
+fever_icp-1 |  48%|████▊     | 103/216 [02:03<02:09,  1.14s/it]
+fever_icp-1 |  48%|████▊     | 104/216 [02:04<02:06,  1.13s/it]
+fever_icp-1 |  49%|████▊     | 105/216 [02:05<02:07,  1.15s/it]
+fever_icp-1 |  49%|████▉     | 106/216 [02:06<02:08,  1.16s/it]
+fever_icp-1 |  50%|████▉     | 107/216 [02:07<01:58,  1.08s/it]
+fever_icp-1 |  50%|█████     | 108/216 [02:08<01:48,  1.00s/it]
+fever_icp-1 |  50%|█████     | 109/216 [02:09<01:50,  1.03s/it]
+[16:23:41] Still waiting for fever_icp-1 (238s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  51%|█████     | 110/216 [02:11<02:26,  1.38s/it]
+fever_icp-1 |  51%|█████▏    | 111/216 [02:12<02:19,  1.33s/it]
+fever_icp-1 |  52%|█████▏    | 112/216 [02:13<02:07,  1.23s/it]
+fever_icp-1 |  52%|█████▏    | 113/216 [02:14<01:58,  1.15s/it]
+fever_icp-1 |  53%|█████▎    | 114/216 [02:15<01:47,  1.05s/it]
+fever_icp-1 |  53%|█████▎    | 115/216 [02:16<01:54,  1.13s/it]
+fever_icp-1 |  54%|█████▎    | 116/216 [02:18<02:10,  1.31s/it]
+fever_icp-1 |  54%|█████▍    | 117/216 [02:19<01:59,  1.21s/it]
+fever_icp-1 |  55%|█████▍    | 118/216 [02:20<01:48,  1.11s/it]
+fever_icp-1 |  55%|█████▌    | 119/216 [02:21<01:44,  1.08s/it]
+[16:23:51] Still waiting for fever_icp-1 (248s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  56%|█████▌    | 120/216 [02:22<01:45,  1.10s/it]
+fever_icp-1 |  56%|█████▌    | 121/216 [02:23<01:46,  1.12s/it]
+fever_icp-1 |  56%|█████▋    | 122/216 [02:25<01:52,  1.19s/it]
+fever_icp-1 |  57%|█████▋    | 123/216 [02:26<01:52,  1.21s/it]
+fever_icp-1 |  57%|█████▋    | 124/216 [02:29<02:33,  1.67s/it]
+fever_icp-1 |  58%|█████▊    | 125/216 [02:30<02:14,  1.48s/it]
+fever_icp-1 |  58%|█████▊    | 126/216 [02:31<02:05,  1.39s/it]
+[16:24:01] Still waiting for fever_icp-1 (258s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  59%|█████▉    | 127/216 [02:32<01:58,  1.33s/it]
+fever_icp-1 |  59%|█████▉    | 128/216 [02:33<01:48,  1.23s/it]
+fever_icp-1 |  60%|█████▉    | 129/216 [02:35<01:55,  1.32s/it]
+fever_icp-1 |  60%|██████    | 130/216 [02:36<01:50,  1.28s/it]
+fever_icp-1 |  61%|██████    | 131/216 [02:37<01:48,  1.27s/it]
+fever_icp-1 |  61%|██████    | 132/216 [02:38<01:39,  1.18s/it]
+fever_icp-1 |  62%|██████▏   | 133/216 [02:39<01:34,  1.14s/it]
+fever_icp-1 |  62%|██████▏   | 134/216 [02:40<01:33,  1.14s/it]
+[16:24:11] Still waiting for fever_icp-1 (268s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  62%|██████▎   | 135/216 [02:43<02:03,  1.53s/it]
+fever_icp-1 |  63%|██████▎   | 136/216 [02:44<01:55,  1.44s/it]
+fever_icp-1 |  63%|██████▎   | 137/216 [02:45<01:54,  1.45s/it]
+fever_icp-1 |  64%|██████▍   | 138/216 [02:46<01:37,  1.25s/it]
+fever_icp-1 |  64%|██████▍   | 139/216 [02:48<01:40,  1.31s/it]
+fever_icp-1 |  65%|██████▍   | 140/216 [02:48<01:26,  1.14s/it]
+fever_icp-1 |  65%|██████▌   | 141/216 [02:49<01:19,  1.05s/it]
+fever_icp-1 |  66%|██████▌   | 142/216 [02:50<01:13,  1.00it/s]
+fever_icp-1 |  66%|██████▌   | 143/216 [02:51<01:15,  1.03s/it]
+[16:24:21] Still waiting for fever_icp-1 (279s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  67%|██████▋   | 144/216 [02:52<01:16,  1.07s/it]
+fever_icp-1 |  67%|██████▋   | 145/216 [02:53<01:08,  1.03it/s]
+fever_icp-1 |  68%|██████▊   | 146/216 [02:54<01:15,  1.07s/it]
+fever_icp-1 |  68%|██████▊   | 147/216 [02:56<01:14,  1.08s/it]
+fever_icp-1 |  69%|██████▊   | 148/216 [02:57<01:29,  1.31s/it]
+fever_icp-1 |  69%|██████▉   | 149/216 [02:58<01:18,  1.18s/it]
+fever_icp-1 |  69%|██████▉   | 150/216 [03:01<01:51,  1.69s/it]
+[16:24:32] Still waiting for fever_icp-1 (289s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  70%|██████▉   | 151/216 [03:02<01:36,  1.49s/it]
+fever_icp-1 |  70%|███████   | 152/216 [03:03<01:29,  1.40s/it]
+fever_icp-1 |  71%|███████   | 153/216 [03:04<01:19,  1.26s/it]
+fever_icp-1 |  71%|███████▏  | 154/216 [03:05<01:10,  1.13s/it]
+fever_icp-1 |  72%|███████▏  | 155/216 [03:07<01:21,  1.33s/it]
+fever_icp-1 |  72%|███████▏  | 156/216 [03:08<01:11,  1.19s/it]
+fever_icp-1 |  73%|███████▎  | 157/216 [03:09<01:02,  1.06s/it]
+fever_icp-1 |  73%|███████▎  | 158/216 [03:09<00:56,  1.02it/s]
+fever_icp-1 |  74%|███████▎  | 159/216 [03:10<00:57,  1.01s/it]
+fever_icp-1 |  74%|███████▍  | 160/216 [03:12<01:00,  1.09s/it]
+[16:24:42] Still waiting for fever_icp-1 (299s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  75%|███████▍  | 161/216 [03:13<00:59,  1.09s/it]
+fever_icp-1 |  75%|███████▌  | 162/216 [03:13<00:52,  1.02it/s]
+fever_icp-1 |  75%|███████▌  | 163/216 [03:15<00:56,  1.07s/it]
+fever_icp-1 |  76%|███████▌  | 164/216 [03:16<00:57,  1.10s/it]
+fever_icp-1 |  76%|███████▋  | 165/216 [03:17<00:55,  1.08s/it]
+fever_icp-1 |  77%|███████▋  | 166/216 [03:18<00:51,  1.03s/it]
+fever_icp-1 |  77%|███████▋  | 167/216 [03:19<00:48,  1.02it/s]
+fever_icp-1 |  78%|███████▊  | 168/216 [03:20<00:45,  1.06it/s]
+fever_icp-1 |  78%|███████▊  | 169/216 [03:21<00:54,  1.17s/it]
+[16:24:52] Still waiting for fever_icp-1 (309s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  79%|███████▊  | 170/216 [03:23<00:58,  1.27s/it]
+fever_icp-1 |  79%|███████▉  | 171/216 [03:24<00:53,  1.18s/it]
+fever_icp-1 |  80%|███████▉  | 172/216 [03:25<00:47,  1.09s/it]
+fever_icp-1 |  80%|████████  | 173/216 [03:25<00:42,  1.02it/s]
+fever_icp-1 |  81%|████████  | 174/216 [03:26<00:39,  1.08it/s]
+fever_icp-1 |  81%|████████  | 175/216 [03:28<00:43,  1.05s/it]
+fever_icp-1 |  81%|████████▏ | 176/216 [03:29<00:43,  1.08s/it]
+fever_icp-1 |  82%|████████▏ | 177/216 [03:30<00:40,  1.05s/it]
+[16:25:02] Still waiting for fever_icp-1 (319s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  82%|████████▏ | 178/216 [03:31<00:43,  1.15s/it]
+fever_icp-1 |  83%|████████▎ | 179/216 [03:35<01:13,  1.98s/it]
+fever_icp-1 |  83%|████████▎ | 180/216 [03:36<01:03,  1.77s/it]
+fever_icp-1 |  84%|████████▍ | 181/216 [03:37<00:54,  1.57s/it]
+fever_icp-1 |  84%|████████▍ | 182/216 [03:41<01:14,  2.19s/it]
+[16:25:12] Still waiting for fever_icp-1 (329s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  85%|████████▍ | 183/216 [03:42<01:00,  1.83s/it]
+fever_icp-1 |  85%|████████▌ | 184/216 [03:44<00:57,  1.78s/it]
+fever_icp-1 |  86%|████████▌ | 185/216 [03:44<00:46,  1.50s/it]
+fever_icp-1 |  86%|████████▌ | 186/216 [03:46<00:42,  1.40s/it]
+fever_icp-1 |  87%|████████▋ | 187/216 [03:47<00:37,  1.28s/it]
+fever_icp-1 |  87%|████████▋ | 188/216 [03:48<00:33,  1.19s/it]
+fever_icp-1 |  88%|████████▊ | 189/216 [03:49<00:30,  1.11s/it]
+fever_icp-1 |  88%|████████▊ | 190/216 [03:50<00:31,  1.21s/it]
+fever_icp-1 |  88%|████████▊ | 191/216 [03:51<00:27,  1.12s/it]
+fever_icp-1 |  89%|████████▉ | 192/216 [03:52<00:26,  1.09s/it]
+fever_icp-1 |  89%|████████▉ | 193/216 [03:53<00:23,  1.03s/it]
+[16:25:22] Still waiting for fever_icp-1 (339s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  90%|████████▉ | 194/216 [03:54<00:21,  1.03it/s]
+fever_icp-1 |  90%|█████████ | 195/216 [03:55<00:21,  1.03s/it]
+fever_icp-1 |  91%|█████████ | 196/216 [03:56<00:21,  1.08s/it]
+fever_icp-1 |  91%|█████████ | 197/216 [03:57<00:20,  1.08s/it]
+fever_icp-1 |  92%|█████████▏| 198/216 [03:58<00:18,  1.00s/it]
+fever_icp-1 |  92%|█████████▏| 199/216 [03:59<00:16,  1.01it/s]
+fever_icp-1 |  93%|█████████▎| 200/216 [04:00<00:16,  1.02s/it]
+fever_icp-1 |  93%|█████████▎| 201/216 [04:01<00:15,  1.01s/it]
+fever_icp-1 |  94%|█████████▎| 202/216 [04:02<00:13,  1.02it/s]
+[16:25:32] Still waiting for fever_icp-1 (349s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  94%|█████████▍| 203/216 [04:03<00:12,  1.00it/s]
+fever_icp-1 |  94%|█████████▍| 204/216 [04:04<00:13,  1.10s/it]
+fever_icp-1 |  95%|█████████▍| 205/216 [04:05<00:10,  1.00it/s]
+fever_icp-1 |  95%|█████████▌| 206/216 [04:07<00:11,  1.19s/it]
+fever_icp-1 |  96%|█████████▌| 207/216 [04:08<00:11,  1.27s/it]
+fever_icp-1 |  96%|█████████▋| 208/216 [04:09<00:08,  1.12s/it]
+fever_icp-1 |  97%|█████████▋| 209/216 [04:10<00:07,  1.07s/it]
+fever_icp-1 |  97%|█████████▋| 210/216 [04:11<00:06,  1.06s/it]
+fever_icp-1 |  98%|█████████▊| 211/216 [04:12<00:04,  1.02it/s]
+fever_icp-1 |  98%|█████████▊| 212/216 [04:13<00:03,  1.04it/s]
+[16:25:42] Still waiting for fever_icp-1 (360s elapsed). Models may still be loading; see the service startup logs.
+fever_icp-1 |  99%|█████████▊| 213/216 [04:14<00:03,  1.03s/it]
+fever_icp-1 |  99%|█████████▉| 214/216 [04:15<00:02,  1.02s/it]
+fever_icp-1 | 100%|█████████▉| 215/216 [04:16<00:01,  1.12s/it]
+fever_icp-1 | 100%|██████████| 216/216 [04:17<00:00,  1.09s/it]
+fever_icp-1 | 100%|██████████| 216/216 [04:17<00:00,  1.19s/it]
+[16:25:46] fever_icp-1 is healthy (362.7s).
+Running fever_no_cascade_model/baseline/1
+fever_icp-1 | INFO:     Application startup complete.
+fever_icp-1 | INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
+fever_icp-1 | INFO:     172.20.0.1:36484 - "GET /health HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     172.20.0.1:36498 - "GET /health HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     172.20.0.1:36502 - "GET /health HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m === Semantic Execute Request ===
+leader-1 | [0;36m(APIServer pid=22)[0;0m Query:
+leader-1 | [0;36m(APIServer pid=22)[0;0m [{'op': 'sem_map', 'args': {'prompt': 'Generate two concise Wikipedia search queries that would retrieve evidence needed to verify the claim.\n\nExample 1\nClaim: Graham Neubig is a professor at MIT.\nOutput:\n1. Graham Neubig current position\n2. Is Graham Neubig a professor at MIT?\n\nExample 2\nClaim: The Eiffel Tower is located in Berlin.\nOutput:\n1. Eiffel Tower location\n2. Is the Eiffel Tower in Berlin?\n\nExample 3\nClaim: The film Titanic was directed by James Cameron.\nOutput:\n1. Titanic film director\n2. James Cameron directed Titanic\n\nReturn exactly two numbered search queries and no other text.'}}, {'op': 'indexed_search', 'args': {'right_table': None, 'icp_address': 'http://127.0.0.1:8001', 'icp_port': 8001, 'icp_cp_id': 'wiki', 'icp_top_k': 5}}, {'op': 'sem_filter', 'args': {'prompt': 'Based on the retrieved Wikipedia content, is the claim supported? Answer true only if the Wikipedia content clearly supports the claim.'}}]
+leader-1 | [0;36m(APIServer pid=22)[0;0m data_path:
+leader-1 | [0;36m(APIServer pid=22)[0;0m /run/vllm-bench/trial/inputs/fever/fever_claims_sample_1000_data.csv
+leader-1 | [0;36m(APIServer pid=22)[0;0m ================================
+leader-1 | [0;36m(APIServer pid=22)[0;0m query called
+leader-1 | [0;36m(APIServer pid=22)[0;0m [1] PIPELINE
+leader-1 | [0;36m(APIServer pid=22)[0;0m   (1) STAGE stage_id=1 behavior=TUPLE_INDEPENDENT ops=['SemMap', 'IndexedSearch', 'SemFilter'] fanout=None
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] start task=100 stage=1 total_retries=0 | stage=1 used=28,672,000 cap=11,345,310,412 waiting=999 running=1 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:25:51 [chat_utils.py:590] Detected the chat template content format to be 'string'. You can set `--chat-template-content-format` to override this.
+fever_icp-1 | 
+fever_icp-1 | #> QueryTokenizer.tensorize(batch_text[0], batch_background[0], bsize) ==
+fever_icp-1 | #> Input: 1. Mount Hood elevation
+fever_icp-1 | 2. Lowest point in Oregonaltitude,                 True,           None
+fever_icp-1 | #> Output IDs: torch.Size([32]), tensor([ 101,    1, 1015, 1012, 4057, 7415, 6678, 1016, 1012, 7290, 2391, 1999,
+fever_icp-1 |         5392, 2389, 3775, 8525, 3207,  102,  103,  103,  103,  103,  103,  103,
+fever_icp-1 |          103,  103,  103,  103,  103,  103,  103,  103], device='cuda:0')
+fever_icp-1 | #> Output Mask: torch.Size([32]), tensor([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0,
+fever_icp-1 |         0, 0, 0, 0, 0, 0, 0, 0], device='cuda:0')
+fever_icp-1 | 
+fever_icp-1 | /opt/venv/lib/python3.12/site-packages/colbert/utils/amp.py:15: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+fever_icp-1 |   return torch.cuda.amp.autocast() if self.activated else NullContextManager()
+fever_icp-1 | INFO:     127.0.0.1:36889 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43071 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39014 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50844 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49256 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64830 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52693 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37765 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52074 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42579 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:65105 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:22286 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43169 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:40957 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50794 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32154 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49800 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:33444 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:60312 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:35809 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51808 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:28721 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47686 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:23958 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62332 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:23867 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55423 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51081 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:23054 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47571 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36409 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64391 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30226 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:28870 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55275 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:45917 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57468 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52012 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38120 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38224 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55931 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57102 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58679 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63368 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53465 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17026 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63194 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26391 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:18868 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37876 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41788 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:59245 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:61726 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39738 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:59262 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27051 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32839 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25341 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62900 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51096 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49091 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36480 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41168 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:48481 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36457 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58623 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39761 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64159 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31199 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57108 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:33976 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51856 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21520 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27420 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64954 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43976 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:45535 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52973 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32220 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41731 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16504 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50473 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37587 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37523 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:28674 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:18335 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36312 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62588 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32031 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:23914 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:48984 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:56986 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:46559 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39265 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34808 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57569 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:18966 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:40043 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27854 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43993 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:29184 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36607 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58162 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47532 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38769 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32606 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:35794 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30612 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62677 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55152 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19687 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54949 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39775 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41412 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63062 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17793 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42571 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19160 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50698 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47919 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37490 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64887 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51596 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49484 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:35965 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49780 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:59649 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:59435 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58134 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58475 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:33798 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17121 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25704 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:45416 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:40893 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16928 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37256 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50483 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36881 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19188 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21091 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:26:01 [loggers.py:248] Engine 000: Avg prompt throughput: 3872.2 tokens/s, Avg generation throughput: 298.3 tokens/s, Running: 8 reqs, Waiting: 381 reqs, GPU KV cache usage: 0.4%, Prefix cache hit rate: 18.7%
+fever_icp-1 | INFO:     127.0.0.1:34705 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52793 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63511 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17481 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19044 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57977 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50280 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36357 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:59242 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17463 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37872 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42997 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53175 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54572 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58851 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16831 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:20994 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27131 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36010 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:46736 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25302 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41400 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63250 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:18054 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:33027 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25587 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:60139 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54979 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43080 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27073 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50521 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:24807 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42713 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63514 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:29097 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:46841 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21497 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58352 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43181 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52960 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:24145 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34832 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:40255 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:23074 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17070 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21047 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27972 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53368 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:33641 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:65433 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:28281 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:28831 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:22005 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16517 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21742 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32611 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38762 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55792 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:24671 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17337 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62049 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54985 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:59678 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:60974 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17064 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:40915 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32476 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52332 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34393 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:65442 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17244 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25924 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34316 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37586 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21590 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57050 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:23805 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58877 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:33994 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43834 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36575 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62195 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:40168 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58546 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62568 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:33656 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:28656 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16036 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63986 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37580 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50214 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34334 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47855 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47873 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37505 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26006 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:28991 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41021 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:33119 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34037 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47165 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19624 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38371 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38412 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51954 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50547 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51421 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25472 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38170 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30509 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54085 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47801 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62856 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:60517 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43001 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16399 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:45324 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32754 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21784 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:60346 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:20540 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:28925 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43275 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52565 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54743 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54918 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19057 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55006 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30504 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39922 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42444 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17228 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:48257 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19572 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:24775 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32611 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49039 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:44730 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30682 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:20298 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55301 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16192 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17300 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:26:11 [loggers.py:248] Engine 000: Avg prompt throughput: 3593.9 tokens/s, Avg generation throughput: 303.1 tokens/s, Running: 8 reqs, Waiting: 383 reqs, GPU KV cache usage: 0.5%, Prefix cache hit rate: 18.8%
+fever_icp-1 | INFO:     127.0.0.1:64959 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:56802 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47746 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58614 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41367 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:61659 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32057 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54013 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62430 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53761 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:35441 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34195 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27190 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42864 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38358 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31547 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49010 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55383 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42620 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30469 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54158 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:45356 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34837 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53325 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:59987 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62000 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41452 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:44588 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52134 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:56888 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21827 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41384 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50991 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58849 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63817 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41781 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42332 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:18625 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:35637 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47964 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:56600 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:45713 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37027 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:24085 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54214 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30744 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58443 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:44090 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:61234 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39468 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42840 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47785 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37833 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57495 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41580 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21525 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17403 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25522 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42319 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16058 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52069 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:46065 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:61235 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:20842 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34820 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:61250 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25369 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25701 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63129 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27339 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34774 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:20093 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:59064 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:33634 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26466 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:45680 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17894 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:29660 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39798 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27062 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32810 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:23956 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53462 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27208 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:29874 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32841 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38645 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:23379 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31284 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:45582 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27712 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25634 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:28257 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27197 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:61070 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:33616 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54681 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38958 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32194 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:45614 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64165 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:20375 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=105 stage=1 total_retries=0 | stage=1 used=11,316,264,960 cap=11,345,310,412 waiting=607 running=392 retries=0 deferred_parents=0 deferred_reserved=0
+fever_icp-1 | INFO:     127.0.0.1:32280 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42986 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57013 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:23112 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:59676 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55337 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58113 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=110 stage=1 total_retries=0 | stage=1 used=11,305,140,224 cap=11,345,310,412 waiting=592 running=398 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=120 stage=1 total_retries=0 | stage=1 used=11,303,018,496 cap=11,345,310,412 waiting=571 running=407 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] start task=546 stage=1 total_retries=0 | stage=1 used=11,340,922,880 cap=11,345,310,412 waiting=553 running=416 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:26:21 [loggers.py:248] Engine 000: Avg prompt throughput: 7856.7 tokens/s, Avg generation throughput: 224.9 tokens/s, Running: 2 reqs, Waiting: 412 reqs, GPU KV cache usage: 0.6%, Prefix cache hit rate: 17.9%
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=143 stage=1 total_retries=0 | stage=1 used=11,309,957,120 cap=11,345,310,412 waiting=534 running=423 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=150 stage=1 total_retries=0 | stage=1 used=11,300,208,640 cap=11,345,310,412 waiting=512 running=432 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=165 stage=1 total_retries=0 | stage=1 used=11,313,053,696 cap=11,345,310,412 waiting=492 running=441 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=179 stage=1 total_retries=0 | stage=1 used=11,308,695,552 cap=11,345,310,412 waiting=468 running=451 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=192 stage=1 total_retries=0 | stage=1 used=11,303,936,000 cap=11,345,310,412 waiting=449 running=459 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] start task=671 stage=1 total_retries=0 | stage=1 used=11,332,206,592 cap=11,345,310,412 waiting=428 running=469 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=209 stage=1 total_retries=0 | stage=1 used=11,302,789,120 cap=11,345,310,412 waiting=414 running=474 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=224 stage=1 total_retries=0 | stage=1 used=11,315,691,520 cap=11,345,310,412 waiting=394 running=483 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=234 stage=1 total_retries=0 | stage=1 used=11,305,656,320 cap=11,345,310,412 waiting=372 running=492 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:26:31 [loggers.py:248] Engine 000: Avg prompt throughput: 17252.8 tokens/s, Avg generation throughput: 22.2 tokens/s, Running: 2 reqs, Waiting: 492 reqs, GPU KV cache usage: 0.7%, Prefix cache hit rate: 17.2%
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=245 stage=1 total_retries=0 | stage=1 used=11,315,347,456 cap=11,345,310,412 waiting=349 running=502 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=258 stage=1 total_retries=0 | stage=1 used=11,315,748,864 cap=11,345,310,412 waiting=335 running=508 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=266 stage=1 total_retries=0 | stage=1 used=11,315,232,768 cap=11,345,310,412 waiting=321 running=514 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=276 stage=1 total_retries=0 | stage=1 used=11,315,462,144 cap=11,345,310,412 waiting=300 running=523 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=289 stage=1 total_retries=0 | stage=1 used=11,301,642,240 cap=11,345,310,412 waiting=280 running=531 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] start task=836 stage=1 total_retries=0 | stage=1 used=11,317,067,776 cap=11,345,310,412 waiting=263 running=539 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] start task=851 stage=1 total_retries=0 | stage=1 used=11,330,715,648 cap=11,345,310,412 waiting=248 running=546 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=313 stage=1 total_retries=0 | stage=1 used=11,300,896,768 cap=11,345,310,412 waiting=234 running=551 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=323 stage=1 total_retries=0 | stage=1 used=11,310,473,216 cap=11,345,310,412 waiting=216 running=559 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=336 stage=1 total_retries=0 | stage=1 used=11,305,771,008 cap=11,345,310,412 waiting=197 running=567 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:26:41 [loggers.py:248] Engine 000: Avg prompt throughput: 16562.2 tokens/s, Avg generation throughput: 19.5 tokens/s, Running: 1 reqs, Waiting: 566 reqs, GPU KV cache usage: 0.4%, Prefix cache hit rate: 15.9%
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] start task=923 stage=1 total_retries=0 | stage=1 used=11,336,851,456 cap=11,345,310,412 waiting=176 running=577 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=357 stage=1 total_retries=0 | stage=1 used=11,300,552,704 cap=11,345,310,412 waiting=161 running=582 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] start task=953 stage=1 total_retries=0 | stage=1 used=11,320,221,696 cap=11,345,310,412 waiting=146 running=589 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=375 stage=1 total_retries=0 | stage=1 used=11,311,161,344 cap=11,345,310,412 waiting=129 running=596 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=382 stage=1 total_retries=0 | stage=1 used=11,303,706,624 cap=11,345,310,412 waiting=112 running=603 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=393 stage=1 total_retries=0 | stage=1 used=11,306,975,232 cap=11,345,310,412 waiting=96 running=610 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=400 stage=1 total_retries=0 | stage=1 used=11,308,236,800 cap=11,345,310,412 waiting=82 running=616 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=411 stage=1 total_retries=0 | stage=1 used=11,311,161,344 cap=11,345,310,412 waiting=66 running=623 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=419 stage=1 total_retries=0 | stage=1 used=11,304,394,752 cap=11,345,310,412 waiting=49 running=630 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:26:51 [loggers.py:248] Engine 000: Avg prompt throughput: 14827.6 tokens/s, Avg generation throughput: 18.2 tokens/s, Running: 2 reqs, Waiting: 634 reqs, GPU KV cache usage: 0.8%, Prefix cache hit rate: 12.9%
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] start task=1067 stage=1 total_retries=0 | stage=1 used=11,327,160,320 cap=11,345,310,412 waiting=32 running=638 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=438 stage=1 total_retries=0 | stage=1 used=11,301,240,832 cap=11,345,310,412 waiting=16 running=644 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=448 stage=1 total_retries=0 | stage=1 used=11,276,181,504 cap=11,345,310,412 waiting=0 running=650 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=459 stage=1 total_retries=0 | stage=1 used=10,987,970,560 cap=11,345,310,412 waiting=0 running=640 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=465 stage=1 total_retries=0 | stage=1 used=10,700,333,056 cap=11,345,310,412 waiting=0 running=630 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=478 stage=1 total_retries=0 | stage=1 used=10,412,007,424 cap=11,345,310,412 waiting=0 running=620 retries=0 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=486 stage=1 total_retries=0 | stage=1 used=10,153,615,360 cap=11,345,310,412 waiting=0 running=611 retries=0 deferred_parents=0 deferred_reserved=0
+fever_icp-1 | INFO:     127.0.0.1:63146 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17449 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31617 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43794 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34425 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41667 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26880 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43757 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49999 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39172 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43707 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63258 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21761 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37306 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53111 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62535 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:28045 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:60601 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41496 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52842 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:48019 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31317 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:18846 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:46697 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38500 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:60644 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38350 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51765 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47052 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32490 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64943 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39081 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49104 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:35211 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:46163 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:27:01 [loggers.py:248] Engine 000: Avg prompt throughput: 12106.2 tokens/s, Avg generation throughput: 97.3 tokens/s, Running: 8 reqs, Waiting: 597 reqs, GPU KV cache usage: 0.5%, Prefix cache hit rate: 11.5%
+fever_icp-1 | INFO:     127.0.0.1:53043 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47485 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:33101 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62043 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:24855 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:28479 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:45016 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53893 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41779 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:23691 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42403 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53109 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:48164 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:35534 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16156 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27050 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52938 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64830 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:20392 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:40905 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63097 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42324 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38623 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43441 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57788 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51134 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:60422 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39046 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63400 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:40480 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49576 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:24606 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:48185 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:24135 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:44412 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:22528 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:24487 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:20722 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:24504 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42350 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31254 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17722 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26899 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31297 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:20648 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19905 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26772 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38655 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:22756 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:44005 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:44125 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43928 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:33773 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:44079 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57197 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63367 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47143 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51480 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:35890 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41311 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27648 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31044 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38465 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30299 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:60849 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:29609 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58000 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17200 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30343 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19771 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:48022 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:61701 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47702 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62079 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57333 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:20779 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41669 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:29873 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:40187 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30543 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16572 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:61675 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42080 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43747 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39715 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16738 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:60684 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34428 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38353 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16634 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38593 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:46945 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41347 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16155 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37985 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36994 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26670 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58611 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64432 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53572 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51968 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38971 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:61454 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43794 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32774 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37298 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63931 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:56841 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64737 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:48016 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57817 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:60204 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36349 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:28649 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58490 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38939 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50007 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:60495 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17073 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63930 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41214 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43440 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:22731 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [sem-map] retry-trigger stage=1 position=0 request_id=chatcmpl-adc09ecc8d271f39 pin_req_id=None from_max_tokens=36 to_max_tokens=512 input_tokens=252
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] retry task=648 stage=1 retain_budget=False total_retries=1 | stage=1 used=10,022,641,664 cap=11,345,310,412 waiting=1 running=606 retries=1 deferred_parents=0 deferred_reserved=0
+fever_icp-1 | INFO:     127.0.0.1:19698 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25931 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51013 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63242 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17315 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42854 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25548 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:45055 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41037 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:18337 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:60185 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43552 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:18759 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26254 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21174 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:27:11 [loggers.py:248] Engine 000: Avg prompt throughput: 3575.0 tokens/s, Avg generation throughput: 299.1 tokens/s, Running: 8 reqs, Waiting: 597 reqs, GPU KV cache usage: 0.5%, Prefix cache hit rate: 11.9%
+fever_icp-1 | INFO:     127.0.0.1:64503 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:24070 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:61159 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51200 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64712 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34473 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63246 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:48964 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53512 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25173 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17127 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:24314 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21494 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52474 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21943 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:28626 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30595 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16449 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [sem-map] retry-trigger stage=1 position=0 request_id=chatcmpl-a64b2edd8a6bea76 pin_req_id=None from_max_tokens=37 to_max_tokens=512 input_tokens=259
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] retry task=680 stage=1 retain_budget=False total_retries=2 | stage=1 used=10,049,478,656 cap=11,345,310,412 waiting=1 running=606 retries=2 deferred_parents=0 deferred_reserved=0
+fever_icp-1 | INFO:     127.0.0.1:56226 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47220 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21372 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58999 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51001 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:33145 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26640 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19847 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47681 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58647 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:23946 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30761 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:29690 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54119 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53425 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36855 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:35042 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26118 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:44081 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:61592 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57254 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31848 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26989 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:23616 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31660 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:44104 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57525 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57427 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34211 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63781 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42813 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37540 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38376 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:33028 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21170 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:18481 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26086 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:20515 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31839 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:22334 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17893 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37551 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26889 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:59734 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58650 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38680 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:45455 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:23501 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17823 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16549 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:24772 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:61926 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:44593 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55828 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58783 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38634 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:46348 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47410 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53423 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:20462 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:45404 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19682 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50055 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39263 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36919 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:24082 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43782 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50120 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:60244 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:35891 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30984 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17149 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:59216 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:46044 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43503 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19565 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50097 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17858 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19806 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55952 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:45579 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55580 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52659 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55442 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50520 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17793 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63991 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64439 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62155 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54060 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:28836 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36241 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26294 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64641 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52747 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50775 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62598 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:61047 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51987 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47180 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57251 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41773 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54202 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25668 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21187 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27500 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54675 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:35594 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26858 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38396 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53069 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52903 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19005 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:48545 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27926 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34053 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64074 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38645 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26593 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:59190 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [sem-map] retry-trigger stage=1 position=0 request_id=chatcmpl-b888ce06126a494a pin_req_id=None from_max_tokens=37 to_max_tokens=512 input_tokens=254
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] retry task=805 stage=1 retain_budget=False total_retries=3 | stage=1 used=10,077,003,776 cap=11,345,310,412 waiting=1 running=606 retries=3 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:27:21 [loggers.py:248] Engine 000: Avg prompt throughput: 3495.9 tokens/s, Avg generation throughput: 307.1 tokens/s, Running: 5 reqs, Waiting: 599 reqs, GPU KV cache usage: 0.3%, Prefix cache hit rate: 12.0%
+fever_icp-1 | INFO:     127.0.0.1:25730 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17805 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [sem-map] retry-trigger stage=1 position=0 request_id=chatcmpl-84b1c92c3b4ae687 pin_req_id=None from_max_tokens=37 to_max_tokens=512 input_tokens=254
+fever_icp-1 | INFO:     127.0.0.1:58181 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49133 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27862 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51049 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31829 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64616 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31315 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58885 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38958 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:65526 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57456 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41014 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55746 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39679 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49263 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43481 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:61900 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16315 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41388 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17333 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:56260 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53989 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55889 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21416 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17431 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:24584 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37734 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:38958 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27656 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:56199 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50464 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54498 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:44964 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:45696 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34469 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:63364 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62196 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57379 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:48879 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49625 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19097 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:28887 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:61285 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27977 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:65495 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37946 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52671 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:29702 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:29021 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32106 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36393 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:24885 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30686 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54090 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47052 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:29410 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:40886 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57560 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:60516 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51690 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39879 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21980 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31991 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:35494 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16183 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31013 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30846 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39512 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:40277 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27278 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49436 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53939 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49450 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32712 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:35960 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:48131 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:46634 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49212 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49509 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:59805 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16813 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53613 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36876 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47046 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:33488 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53248 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42459 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51397 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:35565 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:22922 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19542 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53274 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64869 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:29141 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:44954 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:35054 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53912 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54342 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:60219 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34930 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57941 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55059 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:29235 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:46649 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39811 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16657 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54184 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:46118 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [sem-map] retry-trigger stage=1 position=0 request_id=chatcmpl-b950281a9120c12a pin_req_id=None from_max_tokens=39 to_max_tokens=512 input_tokens=268
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] retry task=911 stage=1 retain_budget=False total_retries=5 | stage=1 used=10,130,563,072 cap=11,345,310,412 waiting=1 running=606 retries=5 deferred_parents=0 deferred_reserved=0
+fever_icp-1 | INFO:     127.0.0.1:53303 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25658 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25362 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:41387 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:48408 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55037 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54810 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:60246 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:44540 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51823 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21085 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:59016 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49546 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30602 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:33085 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25393 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19941 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36836 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25387 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55189 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55448 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [sem-map] retry-trigger stage=1 position=0 request_id=chatcmpl-808dd34de63c350c pin_req_id=None from_max_tokens=38 to_max_tokens=512 input_tokens=263
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] retry task=936 stage=1 retain_budget=False total_retries=6 | stage=1 used=10,158,030,848 cap=11,345,310,412 waiting=1 running=606 retries=6 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [sem-map] retry-trigger stage=1 position=0 request_id=chatcmpl-90312a7859f22943 pin_req_id=None from_max_tokens=38 to_max_tokens=512 input_tokens=264
+fever_icp-1 | INFO:     127.0.0.1:63555 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:29658 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [sem-map] retry-trigger stage=1 position=0 request_id=chatcmpl-aaa57f0e5d2e14b6 pin_req_id=None from_max_tokens=37 to_max_tokens=512 input_tokens=257
+fever_icp-1 | INFO:     127.0.0.1:46338 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:40911 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37809 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:28301 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:27:31 [loggers.py:248] Engine 000: Avg prompt throughput: 3647.4 tokens/s, Avg generation throughput: 297.6 tokens/s, Running: 7 reqs, Waiting: 597 reqs, GPU KV cache usage: 0.4%, Prefix cache hit rate: 12.0%
+fever_icp-1 | INFO:     127.0.0.1:49880 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43511 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36515 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:46603 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43322 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32508 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62719 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62990 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [sem-map] retry-trigger stage=1 position=0 request_id=chatcmpl-bebae9c17e533272 pin_req_id=None from_max_tokens=37 to_max_tokens=512 input_tokens=256
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] retry task=952 stage=1 retain_budget=False total_retries=9 | stage=1 used=10,240,090,112 cap=11,345,310,412 waiting=1 running=606 retries=9 deferred_parents=0 deferred_reserved=0
+fever_icp-1 | INFO:     127.0.0.1:62068 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:23954 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17982 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:45951 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57795 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16240 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47504 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47085 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54104 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58834 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53870 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:24215 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:59468 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43006 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21726 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:61536 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:37558 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:56303 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26913 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:27294 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58088 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53210 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31135 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:20804 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43993 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:59319 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19501 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:44837 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17948 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:42699 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16412 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:44150 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51083 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49426 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:44330 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34052 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34618 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:40523 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:43770 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64386 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64499 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32550 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62226 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17922 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:56591 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:28032 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25502 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:23136 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:46881 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:56821 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50672 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34713 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39887 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51118 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:54980 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32871 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34523 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:21578 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:40942 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:44412 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39573 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51363 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39604 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55305 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32634 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:46623 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:34421 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:53917 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:56510 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:56168 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:19175 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62345 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62610 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30417 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32487 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16761 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:40507 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25357 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:22858 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17475 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52996 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:48693 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17614 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26253 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64824 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:50234 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:33830 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:28991 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32351 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52540 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39367 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:65480 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31141 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:20626 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:39153 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30593 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31682 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:52381 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:31158 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55272 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25350 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64535 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:40683 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:44884 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:55113 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16877 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:57417 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:22371 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26494 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:48163 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:25601 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:58764 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:26770 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17174 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:22774 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32572 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17677 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:64363 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:51439 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:32231 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:59046 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:60622 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47517 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:47475 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62195 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:17581 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:29617 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:30929 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:27:41 [loggers.py:248] Engine 000: Avg prompt throughput: 3537.2 tokens/s, Avg generation throughput: 294.4 tokens/s, Running: 8 reqs, Waiting: 595 reqs, GPU KV cache usage: 0.5%, Prefix cache hit rate: 12.0%
+fever_icp-1 | INFO:     127.0.0.1:59447 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:23170 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:16792 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:18204 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:49363 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:36422 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:56927 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=493 stage=1 total_retries=9 | stage=1 used=10,267,787,264 cap=11,345,310,412 waiting=0 running=606 retries=9 deferred_parents=0 deferred_reserved=0
+fever_icp-1 | INFO:     127.0.0.1:52984 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:24289 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:62675 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:20160 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:65331 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:35469 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=502 stage=1 total_retries=9 | stage=1 used=10,102,693,888 cap=11,345,310,412 waiting=0 running=596 retries=9 deferred_parents=0 deferred_reserved=0
+fever_icp-1 | INFO:     127.0.0.1:33374 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=517 stage=1 total_retries=9 | stage=1 used=9,887,252,480 cap=11,345,310,412 waiting=0 running=583 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=528 stage=1 total_retries=9 | stage=1 used=9,688,956,928 cap=11,345,310,412 waiting=0 running=571 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=540 stage=1 total_retries=9 | stage=1 used=9,522,372,608 cap=11,345,310,412 waiting=0 running=561 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=553 stage=1 total_retries=9 | stage=1 used=9,324,077,056 cap=11,345,310,412 waiting=0 running=549 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=560 stage=1 total_retries=9 | stage=1 used=9,156,517,888 cap=11,345,310,412 waiting=0 running=539 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=572 stage=1 total_retries=9 | stage=1 used=8,974,278,656 cap=11,345,310,412 waiting=0 running=528 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=582 stage=1 total_retries=9 | stage=1 used=8,793,587,712 cap=11,345,310,412 waiting=0 running=517 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=592 stage=1 total_retries=9 | stage=1 used=8,595,177,472 cap=11,345,310,412 waiting=0 running=505 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:27:51 [loggers.py:248] Engine 000: Avg prompt throughput: 16398.3 tokens/s, Avg generation throughput: 40.3 tokens/s, Running: 2 reqs, Waiting: 503 reqs, GPU KV cache usage: 0.6%, Prefix cache hit rate: 12.0%
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=604 stage=1 total_retries=9 | stage=1 used=8,429,051,904 cap=11,345,310,412 waiting=0 running=495 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=615 stage=1 total_retries=9 | stage=1 used=8,264,187,904 cap=11,345,310,412 waiting=0 running=485 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=624 stage=1 total_retries=9 | stage=1 used=8,081,833,984 cap=11,345,310,412 waiting=0 running=474 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=636 stage=1 total_retries=9 | stage=1 used=7,899,824,128 cap=11,345,310,412 waiting=0 running=463 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=647 stage=1 total_retries=9 | stage=1 used=7,767,875,584 cap=11,345,310,412 waiting=0 running=455 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=660 stage=1 total_retries=9 | stage=1 used=7,536,033,792 cap=11,345,310,412 waiting=0 running=441 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=671 stage=1 total_retries=9 | stage=1 used=7,353,278,464 cap=11,345,310,412 waiting=0 running=430 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=681 stage=1 total_retries=9 | stage=1 used=7,203,954,688 cap=11,345,310,412 waiting=0 running=421 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=689 stage=1 total_retries=9 | stage=1 used=7,055,777,792 cap=11,345,310,412 waiting=0 running=412 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:28:01 [loggers.py:248] Engine 000: Avg prompt throughput: 16774.0 tokens/s, Avg generation throughput: 27.8 tokens/s, Running: 4 reqs, Waiting: 402 reqs, GPU KV cache usage: 0.8%, Prefix cache hit rate: 11.8%
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=700 stage=1 total_retries=9 | stage=1 used=6,873,825,280 cap=11,345,310,412 waiting=0 running=401 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=710 stage=1 total_retries=9 | stage=1 used=6,691,987,456 cap=11,345,310,412 waiting=0 running=390 retries=9 deferred_parents=0 deferred_reserved=0
+fever_icp-1 | INFO:     127.0.0.1:61106 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=723 stage=1 total_retries=9 | stage=1 used=6,527,066,112 cap=11,345,310,412 waiting=0 running=380 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=732 stage=1 total_retries=9 | stage=1 used=6,344,081,408 cap=11,345,310,412 waiting=0 running=369 retries=9 deferred_parents=0 deferred_reserved=0
+fever_icp-1 | INFO:     127.0.0.1:20236 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=741 stage=1 total_retries=9 | stage=1 used=6,195,789,824 cap=11,345,310,412 waiting=0 running=360 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=747 stage=1 total_retries=9 | stage=1 used=6,078,693,376 cap=11,345,310,412 waiting=0 running=353 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=757 stage=1 total_retries=9 | stage=1 used=5,913,427,968 cap=11,345,310,412 waiting=0 running=343 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=765 stage=1 total_retries=9 | stage=1 used=5,731,016,704 cap=11,345,310,412 waiting=0 running=332 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=780 stage=1 total_retries=9 | stage=1 used=5,581,922,304 cap=11,345,310,412 waiting=0 running=323 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:28:11 [loggers.py:248] Engine 000: Avg prompt throughput: 14783.6 tokens/s, Avg generation throughput: 26.3 tokens/s, Running: 2 reqs, Waiting: 312 reqs, GPU KV cache usage: 0.5%, Prefix cache hit rate: 11.5%
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=788 stage=1 total_retries=9 | stage=1 used=5,415,395,328 cap=11,345,310,412 waiting=0 running=313 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=798 stage=1 total_retries=9 | stage=1 used=5,250,932,736 cap=11,345,310,412 waiting=0 running=303 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=808 stage=1 total_retries=9 | stage=1 used=5,118,869,504 cap=11,345,310,412 waiting=0 running=295 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=819 stage=1 total_retries=9 | stage=1 used=4,937,490,432 cap=11,345,310,412 waiting=0 running=284 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=827 stage=1 total_retries=9 | stage=1 used=4,805,828,608 cap=11,345,310,412 waiting=0 running=276 retries=9 deferred_parents=0 deferred_reserved=0
+fever_icp-1 | INFO:     127.0.0.1:48640 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=839 stage=1 total_retries=9 | stage=1 used=4,641,882,112 cap=11,345,310,412 waiting=0 running=266 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=844 stage=1 total_retries=9 | stage=1 used=4,476,731,392 cap=11,345,310,412 waiting=0 running=256 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=854 stage=1 total_retries=9 | stage=1 used=4,345,356,288 cap=11,345,310,412 waiting=0 running=248 retries=9 deferred_parents=0 deferred_reserved=0
+fever_icp-1 | INFO:     127.0.0.1:51111 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=862 stage=1 total_retries=9 | stage=1 used=4,212,891,648 cap=11,345,310,412 waiting=0 running=240 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=875 stage=1 total_retries=9 | stage=1 used=4,030,537,728 cap=11,345,310,412 waiting=0 running=229 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:28:21 [loggers.py:248] Engine 000: Avg prompt throughput: 14771.8 tokens/s, Avg generation throughput: 30.0 tokens/s, Running: 2 reqs, Waiting: 221 reqs, GPU KV cache usage: 0.4%, Prefix cache hit rate: 11.5%
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=886 stage=1 total_retries=9 | stage=1 used=3,849,273,344 cap=11,345,310,412 waiting=0 running=218 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=895 stage=1 total_retries=9 | stage=1 used=3,667,779,584 cap=11,345,310,412 waiting=0 running=207 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=907 stage=1 total_retries=9 | stage=1 used=3,502,227,456 cap=11,345,310,412 waiting=0 running=197 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=917 stage=1 total_retries=9 | stage=1 used=3,319,644,160 cap=11,345,310,412 waiting=0 running=186 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=924 stage=1 total_retries=9 | stage=1 used=3,170,779,136 cap=11,345,310,412 waiting=0 running=177 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=941 stage=1 total_retries=9 | stage=1 used=2,987,966,464 cap=11,345,310,412 waiting=0 running=166 retries=9 deferred_parents=0 deferred_reserved=0
+fever_icp-1 | INFO:     127.0.0.1:59348 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=951 stage=1 total_retries=9 | stage=1 used=2,839,273,472 cap=11,345,310,412 waiting=0 running=157 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=964 stage=1 total_retries=9 | stage=1 used=2,659,213,312 cap=11,345,310,412 waiting=0 running=146 retries=9 deferred_parents=0 deferred_reserved=0
+fever_icp-1 | INFO:     127.0.0.1:28492 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=971 stage=1 total_retries=9 | stage=1 used=2,560,294,912 cap=11,345,310,412 waiting=0 running=140 retries=9 deferred_parents=0 deferred_reserved=0
+fever_icp-1 | INFO:     127.0.0.1:32222 - "POST /query HTTP/1.1" 200 OK
+fever_icp-1 | INFO:     127.0.0.1:20358 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:28:31 [loggers.py:248] Engine 000: Avg prompt throughput: 14613.7 tokens/s, Avg generation throughput: 39.8 tokens/s, Running: 3 reqs, Waiting: 130 reqs, GPU KV cache usage: 0.6%, Prefix cache hit rate: 10.1%
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=978 stage=1 total_retries=9 | stage=1 used=2,396,291,072 cap=11,345,310,412 waiting=0 running=130 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=988 stage=1 total_retries=9 | stage=1 used=2,230,853,632 cap=11,345,310,412 waiting=0 running=120 retries=9 deferred_parents=0 deferred_reserved=0
+fever_icp-1 | INFO:     127.0.0.1:33713 - "POST /query HTTP/1.1" 200 OK
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=997 stage=1 total_retries=9 | stage=1 used=2,098,962,432 cap=11,345,310,412 waiting=0 running=112 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=1004 stage=1 total_retries=9 | stage=1 used=1,916,780,544 cap=11,345,310,412 waiting=0 running=101 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=1019 stage=1 total_retries=9 | stage=1 used=1,735,344,128 cap=11,345,310,412 waiting=0 running=90 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=1028 stage=1 total_retries=9 | stage=1 used=1,586,307,072 cap=11,345,310,412 waiting=0 running=81 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=1037 stage=1 total_retries=9 | stage=1 used=1,422,073,856 cap=11,345,310,412 waiting=0 running=71 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=1046 stage=1 total_retries=9 | stage=1 used=1,289,322,496 cap=11,345,310,412 waiting=0 running=63 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=1054 stage=1 total_retries=9 | stage=1 used=1,138,049,024 cap=11,345,310,412 waiting=0 running=54 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=1064 stage=1 total_retries=9 | stage=1 used=973,414,400 cap=11,345,310,412 waiting=0 running=44 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:28:41 [loggers.py:248] Engine 000: Avg prompt throughput: 14726.4 tokens/s, Avg generation throughput: 20.8 tokens/s, Running: 1 reqs, Waiting: 39 reqs, GPU KV cache usage: 0.3%, Prefix cache hit rate: 8.9%
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=1072 stage=1 total_retries=9 | stage=1 used=792,035,328 cap=11,345,310,412 waiting=0 running=33 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=1082 stage=1 total_retries=9 | stage=1 used=660,602,880 cap=11,345,310,412 waiting=0 running=25 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=1092 stage=1 total_retries=9 | stage=1 used=529,342,464 cap=11,345,310,412 waiting=0 running=17 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m [scheduler] finish task=1129 stage=1 total_retries=9 | stage=1 used=265,732,096 cap=11,345,310,412 waiting=0 running=6 retries=9 deferred_parents=0 deferred_reserved=0
+leader-1 | [0;36m(APIServer pid=22)[0;0m len(out)51
+[16:28:47] Stopping Modal sandbox sb-Q0zrEzoQrqEloVznGDxIN8...
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO 10-26 20:28:48 [launcher.py:110] Shutting down FastAPI HTTP server.
+fever_icp-1 | INFO:     Shutting down
+fever_icp-1 | INFO:     Waiting for application shutdown.
+fever_icp-1 | INFO:     Application shutdown complete.
+fever_icp-1 | INFO:     Finished server process [20]
+leader-1 | [rank0]:[W1026 20:28:49.743345799 ProcessGroupNCCL.cpp:1524] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
+fever_icp-1 | /usr/lib/python3.12/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 1 leaked semaphore objects to clean up at shutdown
+fever_icp-1 |   warnings.warn('resource_tracker: There appear to be %d '
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO:     Shutting down
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO:     Waiting for application shutdown.
+leader-1 | [0;36m(APIServer pid=22)[0;0m INFO:     Application shutdown complete.
+[16:28:50] Downloading Modal service output and logs...
+[16:28:51] Modal environment stopped. Output: /Users/ridd/Projects/multi-worker-kalypso/results/modal-full_fever_baseline/run001/data/fever_no_cascade_model/baseline/run_1
+[16:28:51] Stopping Modal app: ap-gPBCXtJmBg8sJKUt4tBsuN
+Stopping app - local entrypoint completed.
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/opt/vllm-bench-lib/vllm_bench/providers/modal_runtime.py", line 80, in <module>
+    main()
+  File "/opt/vllm-bench-lib/vllm_bench/providers/modal_runtime.py", line 76, in main
+    time.sleep(60)
+KeyboardInterrupt
+✓ App completed. View run at 
+https://modal.com/apps/rsenapati/main/ap-gPBCXtJmBg8sJKUt4tBsuN
+Reports: /Users/ridd/Projects/multi-worker-kalypso/results/modal-full_fever_baseline/run001/reports

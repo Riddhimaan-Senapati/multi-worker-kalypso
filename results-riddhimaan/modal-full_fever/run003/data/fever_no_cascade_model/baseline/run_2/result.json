@@ -1,0 +1,51 @@
+{
+  "benchmark": "fever_no_cascade_model",
+  "scenario": "baseline",
+  "repeat": 2,
+  "schema_version": 1,
+  "status": "ok",
+  "runtime_sec": 154.96510645817034,
+  "latency_sec": 152.672,
+  "output_rows": 51,
+  "error": null,
+  "global_args": {
+    "max_model_len": 8192,
+    "max_num_seqs": 8,
+    "max_num_batched_tokens": 1024,
+    "gpu_memory_utilization": 0.9,
+    "dtype": "float16",
+    "model": "Qwen/Qwen2.5-7B-Instruct"
+  },
+  "scenario_args": {
+    "coordinator": "single_worker"
+  },
+  "engines": [
+    {
+      "engine": "leader-1",
+      "error": null,
+      "requests": 2009.0,
+      "prompt_tokens": 1890929.0,
+      "generation_tokens": 23752.0,
+      "cache_queries": 1890929.0,
+      "cache_hits": 189296.0,
+      "preemptions": 0.0,
+      "kalypso_tasks_started": 1009.0,
+      "kalypso_tasks_completed": 1000.0,
+      "kalypso_task_retries": 9.0,
+      "kalypso_tasks_failed": 0.0,
+      "kalypso_tasks_cancelled": 0.0,
+      "kalypso_forced_admissions": 0.0,
+      "kalypso_remote_retries": null,
+      "kalypso_remote_failures": null,
+      "request_latency_mean_sec": 32.444820423040774,
+      "queue_time_mean_sec": 32.07116771443154,
+      "time_to_first_token_mean_sec": 32.20601317798278,
+      "kalypso_task_queue_wait_mean_sec": 22.680339311342916,
+      "kalypso_task_execution_mean_sec": 65.2891770533449,
+      "requests_per_sec": 12.964208820404924,
+      "prompt_tokens_per_sec": 12202.288910183905,
+      "generation_tokens_per_sec": 153.27321448594213,
+      "cache_hit_rate": 0.10010740752296887
+    }
+  ]
+}

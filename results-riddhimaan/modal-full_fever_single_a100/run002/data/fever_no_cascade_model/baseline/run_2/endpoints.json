@@ -1,0 +1,20 @@
+[
+  {
+    "name": "leader-1",
+    "group": "leader",
+    "role": "leader",
+    "replica": 1,
+    "url": "https://ta-01m5xcwm6sz8nsdmqacwm5e6ws-8000-nies0238ki4vz7bitrbefsogx.w.modal.host",
+    "health_path": "/health",
+    "metrics_path": "/metrics"
+  },
+  {
+    "name": "fever_icp-1",
+    "group": "fever_icp",
+    "role": "icp",
+    "replica": 1,
+    "url": "https://ta-01m5xcwm6sz8nsdmqacwm5e6ws-8001-nies0238ki4vz7bitrbefsogx.w.modal.host",
+    "health_path": "/health",
+    "metrics_path": null
+  }
+]

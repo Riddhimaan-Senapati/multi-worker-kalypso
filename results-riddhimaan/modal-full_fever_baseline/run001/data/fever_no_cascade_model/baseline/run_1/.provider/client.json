@@ -1,0 +1,72 @@
+{
+  "benchmark": "fever_no_cascade_model",
+  "scenario": "baseline",
+  "repeat": 1,
+  "sample_interval": 1.0,
+  "global_args": {
+    "max_model_len": 8192,
+    "max_num_seqs": 8,
+    "max_num_batched_tokens": 1024,
+    "gpu_memory_utilization": 0.9,
+    "dtype": "float16",
+    "model": "Qwen/Qwen2.5-7B-Instruct"
+  },
+  "service_args": {
+    "leader": {},
+    "fever_icp": {
+      "icl_gpu": true
+    }
+  },
+  "scenario_args": {
+    "coordinator": "single_worker"
+  },
+  "benchmark_args": {
+    "dataset_percentage": 1,
+    "cascade": false
+  },
+  "project_dir": "/Users/ridd/Projects/multi-worker-kalypso",
+  "service_project_dir": "/workspace/project",
+  "trial_dir": "/Users/ridd/Projects/multi-worker-kalypso/results/modal-full_fever_baseline/run001/data/fever_no_cascade_model/baseline/run_1",
+  "services": [
+    {
+      "name": "leader-1",
+      "group": "leader",
+      "role": "leader",
+      "replica": 1,
+      "url": "https://ta-01m5wxwen45v13erdn90thh2ps-8000-vsbi2a3wea94xuoujz2vi5nry.w.modal.host",
+      "health_path": "/health",
+      "metrics_path": "/metrics"
+    },
+    {
+      "name": "fever_icp-1",
+      "group": "fever_icp",
+      "role": "icp",
+      "replica": 1,
+      "url": "https://ta-01m5wxwen45v13erdn90thh2ps-8001-vsbi2a3wea94xuoujz2vi5nry.w.modal.host",
+      "health_path": "/health",
+      "metrics_path": null
+    }
+  ],
+  "internal_services": [
+    {
+      "name": "leader-1",
+      "group": "leader",
+      "role": "leader",
+      "replica": 1,
+      "url": "http://127.0.0.1:8000",
+      "health_path": "/health",
+      "metrics_path": "/metrics"
+    },
+    {
+      "name": "fever_icp-1",
+      "group": "fever_icp",
+      "role": "icp",
+      "replica": 1,
+      "url": "http://127.0.0.1:8001",
+      "health_path": "/health",
+      "metrics_path": null
+    }
+  ],
+  "modal_sandbox_id": "sb-Q0zrEzoQrqEloVznGDxIN8",
+  "output_dir": "/Users/ridd/Projects/multi-worker-kalypso/results/modal-full_fever_baseline/run001/data/fever_no_cascade_model/baseline/run_1"
+}

@@ -61,7 +61,7 @@ The paper table comes from six cells at `runs: 3`. Regenerate it with
 | 3 GPU A100-40GB, four coordinators | `modal-full_fever/run003` |
 | 3 GPU L40S, four coordinators | `modal-full_fever_l40s/run003` to `run008` |
 
-The L40S 3-GPU cell is spread over six runs because it lost trials to capacity
+The L40S 3-GPU cell is spread over five runs because it lost trials to capacity
 errors and Modal app stops.
 
 ## Other directories

@@ -126,27 +126,23 @@ The CLI is **not in this repository any more**. The vendored `vllm_benchmark/`
 tree was removed; the configs under `.vllm_bench/` still need it, so it is now an
 external checkout carrying one patch.
 
-Rebuild it from upstream `9d6fed8` plus every local change:
+Rebuild it from upstream `a8a94f1` plus the local change:
 
 ```bash
 git clone https://github.com/viniciusCSreis/vllm_benchmark
-cd vllm_benchmark && git checkout 9d6fed8
+cd vllm_benchmark && git checkout a8a94f1
 git apply -p1 /path/to/multi-worker-kalypso/docs/patches/vllm-benchmark-kalypso-fork.patch
 python -m pip install '.[modal]'
 cd tests && python -m unittest discover -s .
 ```
 
-`docs/patches/vllm-benchmark-kalypso-fork.patch` carries three changes:
+`docs/patches/vllm-benchmark-kalypso-fork.patch` carries two changes:
 
-- `modal.volumes` maps an absolute container path to an existing Volume name.
-  Config validation requires absolute, non-empty, non-nested paths, the provider
-  mounts them next to the model cache, and it rejects overlap with
-  `/mnt/vllm-bench-cache`. Extra Volumes must already exist.
 - The `kalypso:*` series survive `parse_metrics` and reach `engines.csv`.
 - `run_session` uses `App.lookup` instead of an ephemeral `App(...).run()`.
 
-The `modal.volumes` change is pushed upstream as `feat/extra-volumes`
-(`a4478d0`). It stays in the fork patch until that merges.
+The `modal.volumes` change merged upstream in `a8a94f1`, so the fork patch no
+longer carries it.
 
 The host venv at `/private/var/folders/5p/lfrs00fd0w94kttwx47pd57h0000gn/T/opencode/vbench`
 has this fork installed by wheel, not editable, so it keeps working now that the
@@ -240,10 +236,11 @@ fields, so `pip install vllm-benchmark` will not run these configs.
   branches add that filename. A merge needs one dispatcher.
 - **`AGENTS.md` is gitignored.** The metrics and `/fever` edits there are local,
   not committed.
-- **The CLI 0.1.1 package rejects `volumes`.** Use the patched checkout.
+- **The published 0.1.1 package rejects `volumes`.** Use a checkout at
+  `a8a94f1` or later, plus the patch.
 - **`modal app logs kalypso-fever` fails after the app stops.** Use the app ID.
-- **The full config needs the patched CLI.** The published 0.1.1 wheel cannot
-  read `modal.volumes`. Build the checkout with
+- **The full config needs a checkout at `a8a94f1` or later.** The published
+  0.1.1 wheel cannot read `modal.volumes`. Build the checkout with
   `docs/patches/vllm-benchmark-kalypso-fork.patch`; see the CLI dependency
   section above.
 

@@ -1,14 +1,14 @@
 # Kalypso benchmark integration
 
 The CLI is an external dependency, not part of this repository. These configs
-need a `vllm-benchmark` checkout carrying the local changes in
-`docs/patches/vllm-benchmark-kalypso-fork.patch`: `modal.volumes` support,
-`kalypso:*` metrics, and a deployed Modal app. Build it, then install it into a
-host environment with Modal support:
+need a `vllm-benchmark` checkout at `a8a94f1` or later, carrying the local
+changes in `docs/patches/vllm-benchmark-kalypso-fork.patch`: `kalypso:*` metrics
+and a deployed Modal app. The `modal.volumes` support is upstream at `a8a94f1`.
+Build it, then install it into a host environment with Modal support:
 
 ```bash
 git clone https://github.com/viniciusCSreis/vllm_benchmark
-cd vllm_benchmark && git checkout 9d6fed8
+cd vllm_benchmark && git checkout a8a94f1
 git apply -p1 /path/to/multi-worker-kalypso/docs/patches/vllm-benchmark-kalypso-fork.patch
 python -m pip install '.[modal]'
 ```
@@ -88,7 +88,8 @@ Each config sets its own `name`, so results land under
 produced no data were deleted, so only the full-corpus runs remain.
 
 The CLI lives outside this repository. See the install steps at the top of this
-file. The `modal.volumes` change is part of the fork patch.
+file. The `modal.volumes` change is in upstream `a8a94f1`; the fork patch
+carries the metrics and app-lifetime changes.
 
 The reduced `modal_0_5b` and `modal_7b` configs stay the fast path. The full
 configs cover paper-scale retrieval and do not include the cascade model yet.

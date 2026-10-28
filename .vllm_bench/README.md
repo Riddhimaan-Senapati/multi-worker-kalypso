@@ -83,8 +83,8 @@ vllm_bench run_scenarios --config modal_full_fever_l40s \
 ```
 
 Each config sets its own `name`, so results land under
-`results/modal-<name>/runNNN/`. The run that started before the rename is at
-`results/modal-compare_coordinators/run009`; its `NOTES.md` records the layout.
+`results/modal-<name>/runNNN/`. The reduced-corpus runs and the attempts that
+produced no data were deleted, so only the full-corpus runs remain.
 
 The CLI lives outside this repository. See the install steps at the top of this
 file. The `modal.volumes` change alone, which is upstreamable on its own, stays

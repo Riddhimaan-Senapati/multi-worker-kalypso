@@ -26,14 +26,12 @@ FEVER repeat.
 
 - Full index build completed at 18:11:50 UTC. The index has `metadata.json` and
   the 1.29 GB `ivf.pid.pt`.
-- `run009` failed without running a trial. The sandbox exited and the CLI could
-  not collect its output: `Modal sandbox stopped; ... Modal sandbox exited
-  before output could be collected`. The recorded error does not name a cause.
-  A client disconnect is the likely explanation, not a proven one.
-- `run001` (`modal-full_fever_single/run001`) reached the benchmark. The leader
-  served 112 requests, then a 4,278-token prompt exceeded `max_model_len: 4096`
-  and vLLM rejected it. The trial failed with `Benchmark exited with 1`. It was
-  not an OOM. `launch.log`, `launch.err`, and the failed result are kept there.
+- Two early failures were recorded and then deleted with the empty runs, so
+  their directories no longer exist. The findings stand. An early L40S:1 run
+  stopped without a trial: the sandbox exited and the CLI could not collect its
+  output, with no cause named, which a client disconnect explains. An early run
+  with `max_model_len: 4096` served 112 requests before a 4,278-token prompt was
+  rejected, and was not an OOM. The 8192 context in the configs comes from that.
 - The single-GPU config uses `max_model_len: 8192`, `max_num_seqs: 1`, and
   `max_num_batched_tokens: 1024`. The `max_num_seqs: 1` is not justified by
   memory. See the concurrency warning under Known issues.
@@ -158,6 +156,16 @@ modal volume get kalypso-fever results/modal/20261027T140644Z-papertable ./paper
 modal volume get kalypso-fever results/modal/20261026T222543Z-64910522 ./results/modal
 ```
 
+`results/modal-paper-summary/summary.md` is the one-file view: both tables, work
+per engine, and three charts (latency by cell, coordinators by GPU class, memory
+reservation against use). Build it with `python modal_fever/summarize_runs.py`.
+
+That summary surfaced one hardware fact worth knowing: 4 of the 19 A100 trials
+reported an 80 GiB card while the request was A100-40GB:2 or :3. Their latency
+does not track the larger card, but the A100 cells are not strictly uniform
+hardware and the memory column must be read per card, which is why its chart
+plots one dot per repeat instead of an average.
+
 The L40S 3-GPU cell is spread over five volume runs because it lost trials to
 capacity errors and app stops. `20261027T140644Z-papertable/RUNS.md` carries the
 same mapping inside the volume.
@@ -222,7 +230,7 @@ modal volume rm -r kalypso-fever \
 | `77d42f1` | Resolve both ColBERT index layouts and use the current config API |
 | `639e5e0` | Separate full-FEVER configs and run storage |
 | `24aa65f` | Vendor vllm-benchmark with `modal.volumes` on this branch |
-| `7d4c362` | Record the run009 disconnect and terminal run path |
+| `7d4c362` | Record an early client disconnect and the terminal run path |
 | `c03d0ae` | Use 8192 context for the full FEVER baseline |
 | `9e5a1e3` | Record the completed full-corpus baselines and GPU capacity |
 | `9c78c36` | Capture Kalypso scheduler metrics in the CLI report |
@@ -414,9 +422,8 @@ Use `modal_full_fever_single` when high-end multi-GPU sandboxes stay queued.
 Its timings are not comparable to the separate-GPU layouts.
 
 The configs set their own `name`, so future runs land under
-`results/modal-full_fever*/runNNN/`. `run009` was started before the rename and
-stays under `results/modal-compare_coordinators/`. Its `NOTES.md` records the
-single-GPU layout and caveat.
+`results/modal-full_fever*/runNNN/`. The reduced-corpus runs that predate the
+rename were deleted along with the attempts that produced no data.
 
 The cascade is not in these configs yet. A cascade cluster needs a fourth GPU
 and per-service GPU pinning, which is not implemented. The baseline cascade can

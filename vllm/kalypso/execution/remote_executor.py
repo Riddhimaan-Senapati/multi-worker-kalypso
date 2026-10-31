@@ -6,6 +6,8 @@ from urllib.parse import ParseResult, SplitResult
 import httpx
 from fastapi import Request
 
+from vllm.kalypso import op_usage
+
 from .executor import CompletionResult
 from .vllm_executor import VLLMExecutor
 
@@ -71,6 +73,7 @@ class RemoteExecutor(VLLMExecutor):
         )
         response.raise_for_status()
         data = response.json()
+        op_usage.record(data.get("usage"))
         choice = data["choices"][0]
         return CompletionResult(
             text=choice["message"]["content"] if chat else choice["text"],

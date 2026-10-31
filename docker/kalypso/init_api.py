@@ -1,4 +1,5 @@
 async def init_kalypso(engine_client, state, args):
+    from vllm.kalypso import query_processor
     from vllm.kalypso.coordinator import SingleWorkerCoordinator
     from vllm.kalypso.execution.remote_executor import RemoteExecutor
     from vllm.kalypso.execution.vllm_executor import VLLMExecutor
@@ -34,7 +35,12 @@ async def init_kalypso(engine_client, state, args):
     worker_count = len(worker_urls) + 1 if worker_urls is not None else 1
     state.query_processor = query_processor.QueryProcessor(
         model_name=config.model_config.model,
-        budget=per_gpu * config.parallel_config.tensor_parallel_size * worker_count,
+        budget=(
+            per_gpu
+            * config.parallel_config.tensor_parallel_size
+            * config.parallel_config.pipeline_parallel_size
+            * worker_count
+        ),
         workers=workers,
         coordinator=getattr(args, "kalypso_coordinator", "round_robin"),
     )

@@ -56,7 +56,8 @@ class CoordinatorTests(unittest.IsolatedAsyncioTestCase):
         coordinator = SimpleNamespace(
             execute=AsyncMock(
                 side_effect=[
-                    CompletionResult("true", "filter-pin", "stop"),
+                    CompletionResult("", "filter-pin", "stop"),
+                    CompletionResult("true", "filter-result", "stop"),
                     CompletionResult("summary", "reduce-result", "stop"),
                 ]
             ),
@@ -85,7 +86,7 @@ class CoordinatorTests(unittest.IsolatedAsyncioTestCase):
             reduced = await SemAgg("Combine rows")._reduce_chunk([joined])
         self.assertIs(reduced.state.coordinator, coordinator)
         self.assertIn("summary", reduced.input.data[0]["content"])
-        self.assertEqual(coordinator.execute.await_count, 2)
+        self.assertEqual(coordinator.execute.await_count, 3)
 
     async def test_filter_releases_pin_through_coordinator(self):
         coordinator = SimpleNamespace(

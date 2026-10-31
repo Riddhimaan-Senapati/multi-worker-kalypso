@@ -10,6 +10,7 @@ from urllib.parse import urlparse, urlsplit
 import httpx
 from fastapi import Request
 
+from vllm.kalypso import op_usage
 from vllm.kalypso.execution.remote_executor import RemoteExecutor
 
 
@@ -53,6 +54,12 @@ class RemoteExecutorTests(unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_text_execution_calls_remote_completion_endpoint(self):
+        self.response["usage"] = {
+            "prompt_tokens": 20,
+            "prompt_tokens_details": {"cached_tokens": 12},
+            "completion_tokens": 3,
+        }
+        op_usage.snapshot_and_reset()
         result = await self.executor.execute(
             self.raw_request,
             "question",
@@ -82,6 +89,18 @@ class RemoteExecutorTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.text, "remote completion")
         self.assertEqual(result.request_id, "remote-request")
         self.assertEqual(result.finish_reason, "stop")
+        self.assertEqual(
+            op_usage.snapshot_and_reset(),
+            {
+                "unknown": {
+                    "calls": 1,
+                    "prompt_tokens": 20,
+                    "cached_tokens": 12,
+                    "generated_tokens": 3,
+                    "materialized_tokens": 11,
+                },
+            },
+        )
 
     async def test_chat_execution_calls_remote_chat_endpoint(self):
         messages = [{"role": "user", "content": "question"}]
@@ -92,7 +111,7 @@ class RemoteExecutorTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(body["messages"], messages)
         self.assertEqual(body["model"], "test-model")
         self.assertEqual(body["max_tokens"], 12)
-        self.assertEqual(body["chat_template_kwargs"], {"enable_thinking": False})
+        self.assertNotIn("chat_template_kwargs", body)
         self.assertNotIn("prompt", body)
         self.assertEqual(result.text, "remote chat")
 

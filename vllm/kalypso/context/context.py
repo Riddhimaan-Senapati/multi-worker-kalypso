@@ -11,6 +11,7 @@ class SemanticInput:
             data = get_data_prompt(data)
         self.data = data
         self.token_len = token_len
+        self.prompt_token_cache = None
         self.right_data = []
         for i in range(len(right_data)):
             self.right_data += right_data[i]

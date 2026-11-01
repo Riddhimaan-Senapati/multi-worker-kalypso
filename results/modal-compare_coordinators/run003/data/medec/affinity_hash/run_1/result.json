@@ -1,0 +1,59 @@
+{
+  "benchmark": "medec",
+  "scenario": "affinity_hash",
+  "repeat": 1,
+  "schema_version": 1,
+  "status": "ok",
+  "runtime_sec": 99.92199699999765,
+  "latency_sec": 95.551,
+  "output_rows": 976,
+  "error": null,
+  "global_args": {
+    "max_model_len": 8192,
+    "max_num_seqs": 8,
+    "max_num_batched_tokens": 1024,
+    "gpu_memory_utilization": 0.9,
+    "dtype": "float16",
+    "model": "Qwen/Qwen2.5-7B-Instruct-AWQ",
+    "attention_backend": "TRITON_ATTN"
+  },
+  "scenario_args": {
+    "coordinator": "affinity_hash"
+  },
+  "engines": [
+    {
+      "engine": "leader-1",
+      "error": null,
+      "requests": 1520.0,
+      "prompt_tokens": 942999.0,
+      "generation_tokens": 24139.0,
+      "cache_queries": 942999.0,
+      "cache_hits": 559648.0,
+      "preemptions": 0.0,
+      "request_latency_mean_sec": 11.430711526776616,
+      "queue_time_mean_sec": 10.590000667024345,
+      "time_to_first_token_mean_sec": 11.097058155662134,
+      "requests_per_sec": 15.211865711611386,
+      "prompt_tokens_per_sec": 9437.3514172262,
+      "generation_tokens_per_sec": 241.57843842933372,
+      "cache_hit_rate": 0.5934767693284935
+    },
+    {
+      "engine": "worker-1",
+      "error": null,
+      "requests": 1523.0,
+      "prompt_tokens": 919726.0,
+      "generation_tokens": 24811.0,
+      "cache_queries": 919726.0,
+      "cache_hits": 546928.0,
+      "preemptions": 0.0,
+      "request_latency_mean_sec": 4.746741511206523,
+      "queue_time_mean_sec": 4.21259739907419,
+      "time_to_first_token_mean_sec": 4.403876228075785,
+      "requests_per_sec": 15.24188913077904,
+      "prompt_tokens_per_sec": 9204.43973912993,
+      "generation_tokens_per_sec": 248.30368432288822,
+      "cache_hit_rate": 0.5946640629926739
+    }
+  ]
+}

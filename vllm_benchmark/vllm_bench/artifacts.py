@@ -48,7 +48,7 @@ def project_files(root):
         names = []
         for folder, directories, files in os.walk(root):
             directories[:] = [name for name in directories if name not in EXCLUDED]
-            names.extend(str((Path(folder) / name).relative_to(root)) for name in files)
+            names.extend((Path(folder) / name).relative_to(root).as_posix() for name in files)
     for name in sorted(set(names)):
         path = root / name
         if name == ".vllm_bench/state.json":

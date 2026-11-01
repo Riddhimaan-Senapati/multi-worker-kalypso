@@ -1,0 +1,51 @@
+Preparing medec benchmark inputs...
+Resolving input paths and uploading inputs for remote services...
+[17:29:25] Uploading benchmark input: C:\Users\skyei\multi-worker-kalypso\results\modal-compare_coordinators\run003\data\medec\cost_aware\run_1\inputs\medec\MEDEC-TrainingSet-1000.csv
+Starting medec client: ['C:\\Users\\skyei\\multi-worker-kalypso\\.bench-venv\\Scripts\\python.exe', 'C:\\Users\\skyei\\multi-worker-kalypso\\vllm\\kalypso\\benchmark\\client_medec_filter_map_map.py', '--model-name', 'Qwen/Qwen2.5-7B-Instruct-AWQ', '--endpoint', 'https://ta-01m6ckmj81y35nbsbmnttw4y6s-8000-p4eqq2ttgrm6wfap692zfcy16.w.modal.host/v1/semantic/query']
+{
+  "data_path": "/run/vllm-bench/trial/inputs/medec/MEDEC-TrainingSet-1000.csv",
+  "ops": [
+    {
+      "op": "sem_filter",
+      "args": {
+        "prompt": "This is the MEDEC benchmark for medical error detection in clinical notes. The note may contain one subtle deliberately injected medical error in one numbered sentence, such as an incorrect diagnosis, pathogen, treatment, test, anatomy, epidemiology, or clinical fact. About half of the notes contain an error. Compare each numbered sentence against the rest of the case context and expected medical knowledge. Answer TRUE if any numbered sentence is medically inconsistent or likely erroneous. Answer FALSE only if all numbered sentences are medically consistent. Return only TRUE or FALSE.",
+        "max_tokens": 128
+      }
+    },
+    {
+      "op": "sem_map",
+      "args": {
+        "prompt": "Identify the numbered sentence that contains the medical error. Return only the sentence ID as an integer, with no explanation."
+      }
+    },
+    {
+      "op": "sem_map",
+      "args": {
+        "prompt": "Generate the corrected version of the erroneous numbered sentence. Return only the corrected sentence, with no explanation."
+      }
+    }
+  ],
+  "model_name": "Qwen/Qwen2.5-7B-Instruct-AWQ"
+}
+  TIMER: QLLM request still running (60s)
+Request latency: 98.184 seconds
+
+Response Summary:
+{
+  "request_id": "6cbb2d905b57410599b6e0819faa6251",
+  "predicate_result": null,
+  "num_output_rows": 975,
+  "latency_sec": 97.4,
+  "response_keys": [
+    "data_path",
+    "latency_sec",
+    "model_name",
+    "num_output_rows",
+    "ops",
+    "request_id",
+    "results"
+  ]
+}
+
+Total request time: 98.184 seconds
+MEDEC scores: f1 0.727, accuracy 0.577, sentence ID end to end 0.173

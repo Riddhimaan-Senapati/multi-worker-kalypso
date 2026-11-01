@@ -4,7 +4,7 @@ import json
 import shlex
 import subprocess
 from contextlib import contextmanager
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from uuid import uuid4
 
 import yaml
@@ -82,7 +82,7 @@ class ComposeProvider(Provider):
                 f"startup: {service.startup_script}"
             )
         project = (
-            Path(self.config.image_workdir)
+            PurePosixPath(self.config.image_workdir)
             if self.config.skip_volume_mount
             else CONTAINER_PROJECT
         )

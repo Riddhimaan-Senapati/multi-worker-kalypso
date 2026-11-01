@@ -6,7 +6,7 @@ import tempfile
 import time
 import zipfile
 from contextlib import contextmanager
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from threading import Thread
 from urllib.parse import urlsplit
 
@@ -18,7 +18,7 @@ from .context import script_context, service_instances
 from .paths import CONTAINER_PROJECT, CONTAINER_TRIAL
 
 CONTROL = CONTAINER_TRIAL / ".provider"
-CACHE = Path("/mnt/vllm-bench-cache")
+CACHE = PurePosixPath("/mnt/vllm-bench-cache")
 
 
 def modal_sdk():
@@ -164,7 +164,7 @@ class ModalProvider(Provider):
         settings = self.config.modal
         instances = service_instances(self.config, trial, shared_network=True)
         project = (
-            Path(self.config.image_workdir)
+            PurePosixPath(self.config.image_workdir)
             if self.config.skip_volume_mount
             else CONTAINER_PROJECT
         )

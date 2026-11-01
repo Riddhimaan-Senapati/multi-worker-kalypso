@@ -1,0 +1,20 @@
+[
+  {
+    "name": "leader-1",
+    "group": "leader",
+    "role": "leader",
+    "replica": 1,
+    "url": "https://ta-01m6ckmj81y35nbsbmnttw4y6s-8000-p4eqq2ttgrm6wfap692zfcy16.w.modal.host",
+    "health_path": "/health",
+    "metrics_path": "/metrics"
+  },
+  {
+    "name": "worker-1",
+    "group": "worker",
+    "role": "worker",
+    "replica": 1,
+    "url": "https://ta-01m6ckmj81y35nbsbmnttw4y6s-8001-p4eqq2ttgrm6wfap692zfcy16.w.modal.host",
+    "health_path": "/health",
+    "metrics_path": "/metrics"
+  }
+]

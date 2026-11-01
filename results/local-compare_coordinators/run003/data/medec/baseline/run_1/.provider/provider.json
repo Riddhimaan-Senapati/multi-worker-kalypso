@@ -1,0 +1,10 @@
+{
+  "provider": "local",
+  "image": "viniciuscsreis/kalypso-bench@sha256:5dea2538648f120889f4dfb93425c8c53331050e6f2eaf9a365b44462f9d3beb",
+  "project": "vllmbench-a29e6326fce8",
+  "compose_file": "C:\\Users\\skyei\\multi-worker-kalypso\\results\\local-compare_coordinators\\run003\\data\\medec\\baseline\\run_1\\.provider\\compose.yaml",
+  "directory": "C:\\Users\\skyei\\multi-worker-kalypso\\results\\local-compare_coordinators\\run003\\data\\medec\\baseline\\run_1",
+  "services": [
+    "leader-1"
+  ]
+}

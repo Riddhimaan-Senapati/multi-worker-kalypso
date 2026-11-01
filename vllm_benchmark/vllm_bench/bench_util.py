@@ -14,7 +14,7 @@ import tempfile
 import zipfile
 from fnmatch import fnmatch
 from functools import lru_cache
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from .enviroment import _context as _context
 
@@ -136,7 +136,10 @@ def get_service_path(path):
         # A shared Docker mount may expose the project under a different path.
         project = Path(context["project_dir"]).resolve()
         if path.is_relative_to(project):
-            return str(Path(context["service_project_dir"]) / path.relative_to(project))
+            return str(
+                PurePosixPath(context["service_project_dir"])
+                / path.relative_to(project).as_posix()
+            )
         return str(path)
     for local, remote in [
         (context["trial_dir"], "/run/vllm-bench/trial"),
@@ -144,7 +147,7 @@ def get_service_path(path):
     ]:
         local = Path(local).resolve()
         if path.is_relative_to(local):
-            destination = str(Path(remote) / path.relative_to(local))
+            destination = str(PurePosixPath(remote) / path.relative_to(local).as_posix())
             if sandbox_id := context.get("modal_sandbox_id"):
                 from .providers.modal import upload_path
 

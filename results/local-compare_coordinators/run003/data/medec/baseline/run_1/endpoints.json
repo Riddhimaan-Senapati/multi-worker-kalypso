@@ -1,0 +1,11 @@
+[
+  {
+    "name": "leader-1",
+    "group": "leader",
+    "role": "leader",
+    "replica": 1,
+    "url": "http://127.0.0.1:64495",
+    "health_path": "/health",
+    "metrics_path": "/metrics"
+  }
+]

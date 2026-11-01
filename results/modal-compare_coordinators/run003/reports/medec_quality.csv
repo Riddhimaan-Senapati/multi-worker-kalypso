@@ -1,0 +1,5 @@
+benchmark,scenario,repeat,status,Error detection F1,Error detection accuracy,Filter pass rate,Sentence ID accuracy (end to end)
+medec,baseline,1,ok,0.7257438551099612,0.576,0.974,0.17132867132867133
+medec,round_robin,1,ok,0.7265675500969618,0.577,0.975,0.17482517482517482
+medec,affinity_hash,1,ok,0.7273901808785531,0.578,0.976,0.17307692307692307
+medec,cost_aware,1,ok,0.7265675500969618,0.577,0.975,0.17307692307692307

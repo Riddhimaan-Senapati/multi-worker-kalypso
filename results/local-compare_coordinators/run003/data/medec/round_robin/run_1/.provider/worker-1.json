@@ -1,0 +1,77 @@
+{
+  "benchmark": "medec",
+  "scenario": "round_robin",
+  "repeat": 1,
+  "sample_interval": 1.0,
+  "global_args": {
+    "max_model_len": 8192,
+    "max_num_seqs": 2,
+    "max_num_batched_tokens": 512,
+    "gpu_memory_utilization": 0.4,
+    "dtype": "float16",
+    "model": "Qwen/Qwen2.5-0.5B-Instruct"
+  },
+  "service_args": {
+    "leader": {},
+    "worker": {}
+  },
+  "scenario_args": {
+    "coordinator": "round_robin"
+  },
+  "benchmark_args": {
+    "dataset_percentage": 0.1
+  },
+  "project_dir": "/workspace/project",
+  "service_project_dir": "/workspace/project",
+  "trial_dir": "/run/vllm-bench/trial",
+  "services": [
+    {
+      "name": "leader-1",
+      "group": "leader",
+      "role": "leader",
+      "replica": 1,
+      "url": "http://leader-1:8000",
+      "health_path": "/health",
+      "metrics_path": "/metrics"
+    },
+    {
+      "name": "worker-1",
+      "group": "worker",
+      "role": "worker",
+      "replica": 1,
+      "url": "http://worker-1:8000",
+      "health_path": "/health",
+      "metrics_path": "/metrics"
+    }
+  ],
+  "internal_services": [
+    {
+      "name": "leader-1",
+      "group": "leader",
+      "role": "leader",
+      "replica": 1,
+      "url": "http://leader-1:8000",
+      "health_path": "/health",
+      "metrics_path": "/metrics"
+    },
+    {
+      "name": "worker-1",
+      "group": "worker",
+      "role": "worker",
+      "replica": 1,
+      "url": "http://worker-1:8000",
+      "health_path": "/health",
+      "metrics_path": "/metrics"
+    }
+  ],
+  "service": {
+    "name": "worker-1",
+    "group": "worker",
+    "role": "worker",
+    "replica": 1,
+    "url": "http://worker-1:8000",
+    "health_path": "/health",
+    "metrics_path": "/metrics"
+  },
+  "output_dir": "/run/vllm-bench/trial/services/worker-1"
+}

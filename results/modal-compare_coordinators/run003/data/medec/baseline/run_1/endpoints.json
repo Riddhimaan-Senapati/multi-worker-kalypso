@@ -1,0 +1,11 @@
+[
+  {
+    "name": "leader-1",
+    "group": "leader",
+    "role": "leader",
+    "replica": 1,
+    "url": "https://ta-01m6ck21c3rxx61jj33d20ae1s-8000-4yh0zaddlq1hvudje2c34wlxv.w.modal.host",
+    "health_path": "/health",
+    "metrics_path": "/metrics"
+  }
+]

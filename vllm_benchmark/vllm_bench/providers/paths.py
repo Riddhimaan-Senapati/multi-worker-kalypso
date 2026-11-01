@@ -1,8 +1,11 @@
-"""Stable paths exposed to user scripts in service containers."""
+"""Stable paths exposed to user scripts in service containers.
 
-from pathlib import Path
+Containers are Linux, so these stay POSIX paths on Windows hosts too.
+"""
 
-CONTAINER_TRIAL = Path("/run/vllm-bench/trial")
-CONTAINER_PROJECT = Path("/workspace/project")
+from pathlib import PurePosixPath
 
-CONTAINER_LIBRARY = Path("/opt/vllm-bench-lib")
+CONTAINER_TRIAL = PurePosixPath("/run/vllm-bench/trial")
+CONTAINER_PROJECT = PurePosixPath("/workspace/project")
+
+CONTAINER_LIBRARY = PurePosixPath("/opt/vllm-bench-lib")

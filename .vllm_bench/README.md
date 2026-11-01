@@ -1,10 +1,10 @@
 # Kalypso benchmark integration
 
-The standalone CLI lives in `../vllm_benchmark`. Install it locally while the
+The standalone CLI lives in `vllm_benchmark/`. Install it locally while the
 package is unpublished:
 
 ```bash
-python -m pip install -r requirements/kalypso-benchmark-cli.txt
+python -m pip install -r requirements/kalypso-benchmark-cli.txt  # from the repo root
 ```
 
 ## Config files
@@ -255,4 +255,18 @@ the currently configured 512 batch-token limit.
 ```bash
 MAX_MODEL_LEN=8192 MAX_NUM_BATCHED_TOKENS=256 tools/serve_cpu.sh --max-num-seqs 1
 tools/serve_gpu.sh --max-num-batched-tokens 1024 --gpu-memory-utilization 0.45
+```
+
+## MEDEC accuracy
+
+`benchmark.py` scores each MEDEC trial with `tools/score_medec.py` against the
+trial's sampled CSV and saves `scores.json` beside `response.json`. Scoring
+problems are logged without failing the trial; runs that use `--dataset-path`
+are not scored. After `vllm_bench report`, chart the scores beside the other
+reports (`reports/medec_quality.png` and `medec_quality.csv`):
+
+```bash
+python .vllm_bench/scripts/report_quality.py results/modal-compare_coordinators/run001
+# Rescore saved trials, e.g. after changing the scorer:
+python tools/score_medec.py results/modal-compare_coordinators/run001
 ```

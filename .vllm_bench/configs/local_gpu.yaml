@@ -1,0 +1,18 @@
+# Local NVIDIA GPU through Docker Compose (Docker Desktop needs WSL2 GPU support).
+# Uses base.yaml's pinned amd64 image. Sized for one 8 GB GPU shared by the
+# leader and worker; raise the model and memory share on larger cards.
+provider: local
+global_args:
+  model: Qwen/Qwen2.5-0.5B-Instruct
+  gpu_memory_utilization: 0.4
+services:
+  leader:
+    gpus: all
+  worker:
+    gpus: all
+  cascade:
+    gpus: all
+benchmarks:
+  medec:
+    script_args:
+      dataset_percentage: 0.1

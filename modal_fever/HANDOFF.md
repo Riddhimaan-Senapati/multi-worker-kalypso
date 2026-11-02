@@ -4,7 +4,7 @@ Snapshot: 2026-10-28; revised 2026-11-01.
 
 Repo: `/Users/ridd/Projects/multi-worker-kalypso`
 Branch: `fever/harness` (PR #64). The repository-level
-handoff is `../HANDOFF.md`; this file covers the harness in detail.
+handoff is `../AGENTS.md`; this file covers the harness in detail.
 CLI: external `vllm-benchmark` + `docs/patches/vllm-benchmark-kalypso-fork.patch`. Not in this repo.
 
 No RunPod resources exist. Modal is authenticated as `rsenapati`. No benchmark

@@ -8,14 +8,15 @@
 - Leader reserve is `gpu_memory_utilization` times the card, 0.9 on its own
   GPU and 0.5 when it shares one with ColBERT
 
-The sections below embed the 13 charts that `vllm_bench report` generated from
-one run. The charts show the individual successful trials. The tables below
+Each run has 13 charts; the L40S 3-GPU cell has five runs. The sections below
+embed them. The charts show the individual successful trials. The tables below
 summarize the batch; the full summary, including work per engine, is in
 `../../results-riddhimaan/modal-paper-summary/summary.md`.
 
 The PNGs are ignored in git. This file is the index and the folder layout is
-kept with `.gitkeep` files. Regenerate the charts with `vllm_bench report` as
-described at the end.
+kept with `.gitkeep` files. The 130 source charts are in the local
+`results-riddhimaan/<run>/reports/`; copy them into the variant folders, or
+regenerate them with `vllm_bench report` as described at the end.
 
 ## Layout and GPU class
 
@@ -259,7 +260,7 @@ Run: `results-riddhimaan/modal-full_fever_l40s/run003`. Baseline, three repeats.
 
 ### run004, round_robin
 
-Run: `results-riddhimaan/modal-full_fever_l40s/run004`. round_robin, three repeats. Two repeats failed on capacity and are recorded in the summary.
+Run: `results-riddhimaan/modal-full_fever_l40s/run004`. round_robin, three repeats. Two repeats failed, one on capacity and one on a Modal error; both are in the summary.
 
 ![latency.png](l40s-3gpu/run004-round-robin/latency.png)
 

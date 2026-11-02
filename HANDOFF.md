@@ -1,158 +1,208 @@
 # Handoff
 
-State as of 2026-10-28. Read this first, then `modal_fever/HANDOFF.md` for the
-harness in detail.
+State as of 2026-11-01. Branch `fever/harness` at `1fe1a71`. One open draft PR,
+#64. The results data is local and ignored; the figure index is tracked.
+
+## Start here: the open bug
+
+`modal_fever/fever_benchmark.py:268` requests `{GPU}:3` for the `benchmark`
+function regardless of `--scenarios`. `modal_fever/run_action.py:32` pins
+ColBERT and the cascade to GPU 2. So `--scenarios single_gpu` still asks for
+three GPUs, leaves GPU 1 idle, and cannot use the paper's 1-GPU shared layout.
+On L40S:3 it inherits the capacity shortage. The 1- and 2-GPU paper cells came
+from the external CLI, not this harness.
+
+The fix is to derive the GPU request and `SERVICE_GPU` from the scenarios. A
+`single_gpu` run needs the leader and ColBERT on one card with a 0.5 reserve.
+The cluster cells need the dedicated layout. `modal_fever/run_action.py:99`
+only checks `device_count() >= 1`, so the mismatch is never caught before a paid
+run.
+
+The sample has a second gap. `fever_benchmark.py` forwards only
+`--engine-memory`; `run_action.py:200-201` never passes `max_model_len`,
+`max_num_seqs`, or `max_num_batched_tokens`. The `a40-7b` profile wins:
+0.95, 32768, 128, 16384. The paper cells use 0.5, 8192, 8, 1024 shared and 0.9
+dedicated. The sample is not the paper cell.
+
+## The cascade bug we fixed
+
+The sample first failed with `ModuleNotFoundError: litellm`. After installing
+it, a 2,226-token prompt hit the 2048 cascade context. Fixed by `litellm` in the
+harness image and `requirements/kalypso-icp.txt`, `api_key="EMPTY"` for hosted
+vLLM, and `MAX_MODEL_LEN=32768` for the cascade. Run
+`20261028T174341Z-3dd284a2` on A100-80GB:3 completed. Both scenarios are `ok`;
+10 inputs each, 0 rows kept.
+
+Still open: the full-corpus cascade, a live cascade test, and any proof that
+the filter accepts a row. The harness always uses the cascade and does not
+record the flag. The paper runs are no-cascade. Do not drop harness runs into
+the paper tables.
 
 ## Where things stand
 
-One draft pull request, nothing merged. The results PR #55 was closed. Its run
-data stays local and ignored, and the figure index rides with #64.
+| Item | State |
+| --- | --- |
+| PR | [#64](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/64), draft, `main` base |
+| Branch | `fever/harness`, the only branch |
+| Diff | 73 files, about +5.6k / −1.0k |
+| Tests | 79, about 1.5 s |
+| Results PR | #55 closed; `fever/results` deleted |
+| Runs | local `results-riddhimaan/`, about 91 MB, ignored |
+| Figures | `figures/fever/summary.md` tracked; PNGs ignored and absent |
+| External CLI | `viniciusCSreis/vllm_benchmark` at `a8a94f1` plus the fork patch |
 
-| PR | Branch | Base | Contents | Files |
-| --- | --- | --- | --- | --- |
-| [#64](https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/64) | `fever/harness` | `main` | Serving metrics, harness, configs, tooling, cleanup, docs, figure index | 73, +5.6k / −1.0k |
-
-The cleanup deletes four modules no caller imports and folds the duplicated
-benchmark client code into `vllm/kalypso/benchmark/builder.py`. It also fixes a
-break that deletion would have caused. `docker/kalypso/prepare.py` still read
-`vllm/kalypso/sem_ops/endpoint.py` as a patch target, so this branch drops it
-from the list. Without the fix, the next image build on `main` fails at prepare.
-
-PRs #48, #49, #51, #52, #53 and #55 are closed, along with the seven-PR stack
-#56 to #62. The code and the figure index are in #64; the #55 run data is local
-and on the volume.
-
-## The branch
-
-`fever/harness` is the one branch. It roots on `main` and carries the code, the
-recorded runs, and the figures. The `fever/results` branch was deleted with
-#55.
-
-79 tests pass on `fever/harness` with
-`.venv/bin/python -m unittest discover -s tests/kalypso`.
+The PR carries the serving metrics, the Modal harness, the configs, the tooling,
+the cleanup, the docs, and the figure index. The 935-file results data is not in
+the PR.
 
 ## What the work is
 
-Run the FEVER benchmark on Modal against the full 5.4M-document ColBERT index,
-across six hardware cells, and compare the four coordinators. One thousand
-claims per run, three repeats per scenario, Qwen2.5-7B, no cascade.
+Run FEVER on Modal against the full 5.4M-document ColBERT index. One thousand
+claims per run, three repeats per scenario, Qwen2.5-7B, no cascade. Six cells:
+1, 2, and 3 GPUs on A100-40GB and L40S.
 
-The data says three things.
+## What the data says
 
-- **Layout barely matters.** 1, 2 or 3 GPUs spans 2.0 % on L40S and 3.9 % on
-  A100. Giving ColBERT its own card does not pay for itself.
-- **GPU class matters, by about 20 %.** A100-40GB leads L40S at every layout.
-- **The coordinators do not separate.** All three roughly double the baseline
-  and sit within noise of each other. `cost_aware` looked best on one sample at
-  2.09x and is the slowest across three at 1.88x.
+Layout is worth 2.0 % on L40S and 3.9 % on A100. GPU class is worth about 20 %.
+A100-40GB leads at every layout. The four coordinators all roughly double the
+baseline and do not separate. `cost_aware` was best on one sample at 2.09x in
+`modal-full_fever/run002` and is the slowest across three at 1.88x.
 
-The tracked tables are in `figures/fever/summary.md`. The full tables and the
-combined chart are in the local, ignored `results-riddhimaan/`;
-`modal_fever/summarize_runs.py` rebuilds them into
-`results-riddhimaan/modal-paper-summary/summary.md`.
+Part of each cluster speedup is a doubled admission budget, because
+`api_server.py:1572` multiplies the per-GPU KV budget by the worker count. The
+Kalypso queue-wait column is admission wait only and swings 0.5 s to 27 s
+between repeats. Do not publish it. Four of the 18 A100 trials got an 80 GiB
+card under a 40 GiB request; latency did not track the larger card.
 
-## Next work, in order
+## Where the data and figures live
 
-1. **Land #64.** The results and figures ride with the code PR.
-2. **The queue-wait column is not publishable.** Kalypso's
-   `task_queue_wait` measures admission wait only, not time queued inside vLLM,
-   and swings 0.5 s to 27 s between repeats of the same scenario. Reproduce with
-   `runs.csv` in the summary folder before using the column.
-3. **Four of nineteen A100 trials ran on 80 GiB cards** although the config
-   asked for `A100-40GB`. Latency did not track the larger card, but the A100
-   cells are not uniform hardware. Either pin the GPU size or report the mix.
-4. **The cascade has run on the 10-claim sample.** Both scenarios returned `ok`
-   on the fixed image. The sample kept 0 of 10 rows, which fits the 5 % keep
-   rate but is one sample. A full-corpus `fever_with_cascade_model` entry is
-   still missing.
-5. **Only three repeats exist.** Enough to see the spread, not enough for a
-   paper claim on small differences.
+- Local: `results-riddhimaan/`, about 91 MB, 18 run dirs, the 10 paper runs,
+  130 per-run charts, and the combined chart. The folder is ignored by git.
+  `results-riddhimaan/PAPER_TABLES.md` and `modal-paper-summary/summary.md`
+  are the full tables.
+- Durable: the `kalypso-fever` volume under `results/modal/`. It has 27 run
+  dirs: 12 pre-paper, the 10 paper runs, the paper-table index, and four from
+  Oct 28. Those four are the probe `7cdf6764`, failed samples `3fe79226` and
+  `6a8ab177`, and the successful cascade sample `3dd284a2`.
+- Zip: `~/Downloads/results-riddhimaan.zip`, 23 MB, 1,472 entries, 131 PNGs,
+  18 run dirs. The snapshot is 17:11 on Oct 28, so it predates the 17:46
+  successful sample.
+- Tracked index: `figures/fever/summary.md`. It has the layout and coordinator
+  tables, the failed trials, a table of the 13 chart files, the run-to-folder
+  map, and 130 image links. The PNGs are ignored and absent, so the links are
+  broken in a clone. The 130 source charts are in
+  `results-riddhimaan/<run>/reports/`. Copy them into the variant folders, or
+  commit them with a negation in `figures/fever/.gitignore`.
+- The results data and the zip are not in the PR.
 
-## How to run anything
+## How to run
 
-The vllm-bench CLI is **not in this repo**. Build it from upstream plus the
-patch, then install:
+Tests.
+
+```bash
+.venv/bin/python -m unittest discover -s tests/kalypso
+```
+
+The external CLI is not in this repo. The temp venv at
+`/private/var/folders/5p/lfrs00fd0w94kttwx47pd57h0000gn/T/opencode/vbench` no
+longer has `vllm-benchmark`. Rebuild it.
 
 ```bash
 git clone https://github.com/viniciusCSreis/vllm_benchmark
 cd vllm_benchmark && git checkout a8a94f1
 git apply -p1 /path/to/multi-worker-kalypso/docs/patches/vllm-benchmark-kalypso-fork.patch
 python -m pip install '.[modal]'
+cd tests && python -m unittest discover -s .
 ```
 
-The host venv at `/private/var/folders/5p/lfrs00fd0w94kttwx47pd57h0000gn/T/opencode/vbench`
-already has that fork installed as a wheel and also has matplotlib, which
-`.venv` does not. Use it for the table scripts.
+The patch carries two changes: the `kalypso:*` metrics in `parse_metrics` and
+the report maps, and `App.lookup` in `run_session`. The 27 CLI tests passed on
+Oct 28; re-run them from the checkout.
+
+Smoke, 20 claims on one A100-40GB, about $0.05.
 
 ```bash
-# cheapest end to end check, 20 claims, about 2 minutes and $0.05
-/private/var/folders/5p/lfrs00fd0w94kttwx47pd57h0000gn/T/opencode/vbench/bin/vllm_bench \
-  run_scenarios --config modal_full_fever_smoke \
+vllm_bench run_scenarios --config modal_full_fever_smoke \
   --benchmark fever_no_cascade_model --scenario baseline
-
-# rebuild the tables and the combined chart from recorded runs
-python modal_fever/summarize_runs.py --out results-riddhimaan/modal-paper-summary
 ```
 
-Every run needs a Modal app and a sandbox. Launch long cells under a
-`launchd` job, not `nohup`. The scripts under `results-riddhimaan/run_*.sh` show
-the shape.
+The recorded `modal-validate_app_fix/run001` is `ok`, 0 rows, 5.0 s.
 
-## Where the data lives
+Sample, the harness path. It requests three GPUs and runs the cascade. Use
+A100-80GB:3 when L40S:3 has no capacity.
 
-- Local working copy: `results-riddhimaan/modal-<config>/runNNN/`, ignored by
-  git. It holds one directory per config invocation, with `run.json` listing
-  its trials.
-- The figure index is `figures/fever/summary.md`; the PNGs are generated and
-  ignored, with the folder layout kept by `.gitkeep` files.
-- On the Modal volume `kalypso-fever` at `results/modal/<run-id>/`, a second copy
-  of the ten paper runs plus the harness-era runs. `modal_fever/HANDOFF.md` maps
-  cell to run id, and `results/modal/20261027T140644Z-papertable/RUNS.md` has the
-  same inside the volume.
+```bash
+KALYPSO_MODAL_GPU=A100-80GB modal run --detach \
+  modal_fever/fever_benchmark.py --action sample
+```
 
-`project.zip` is excluded from git in both places. It is the 80 MB source
-snapshot uploaded to each sandbox, 2.3 GB across the batch, and GitHub rejects
-pushes over 2 GB. `project.sha256` in each run identifies the tree. The root `.gitignore` ignores
-`results-riddhimaan/`; `figures/fever/.gitignore` keeps the curated PNGs out.
+Tables, from the external CLI layout.
 
-## Gotchas that cost time
+```bash
+python modal_fever/summarize_runs.py
+```
 
-- **An ephemeral Modal app dies with the client connection.** The CLI used
-  `App(...).run()`, so a connection drop stopped the app, killed the sandbox mid
-  benchmark, and failed every later trial in that invocation with
-  `App ... is stopped or disabled`. Three cells were lost to it. The patch
-  switches to `App.lookup`, which returns a deployed app. If a run has no
-  `.vllm_bench/state.json` after two minutes, check `modal container list`.
-- **L40S:3 capacity comes and goes.** On 2026-10-26 it would not schedule for
-  hours and then did. A100-40GB:1, :2 and :3 all scheduled within seconds.
-- **`max_num_seqs` does not size the KV cache.** `gpu_memory_utilization` does.
-  Setting `max_num_seqs: 1` cost 3.17x on the 1-GPU cell with identical work.
-- **Each trial is a fresh sandbox on fresh physical GPUs**, so the repeat
-  spreads include hardware variation, not just batching noise.
-- **The results rules in `.gitignore` are narrow on purpose.** `/results/` is not
-  ignored, `project.zip` and per-run `reports/*.png` are, and the summary CSVs
-  are re-included explicitly.
+The script reads `results-riddhimaan/` and writes
+`results-riddhimaan/modal-paper-summary/`. It does not read harness runs such as
+`3dd284a2`; their layout is `runpod-<stamp>/report.json` and `config.json`, not
+`config.yaml` and `data/*/*/run_*/result.json`.
 
-## What was deleted, and why
+Figures.
 
-The vendored CLI went to an external checkout plus a patch. The RunPod era
-went too: deployment images, A40 tuning scripts, the unused A40 runtime
-estimate, and the a40, run_pod_me and runpod-stamped results. So did the
-reduced-corpus runs, the runs with no passing trial, the per-run chart PNGs, and
-four files the reading-order guide already called dead. The results PR #55 was
-closed. Its runs stay in the local ignored `results-riddhimaan/` and on the
-volume; the figure index rides in `figures/fever/`.
-The old paper-table script went when `summarize_runs.py` absorbed the table
-code, and `tools/run_and_report_benchmarks.py`, the local coordinator comparison
-script, went with it. The branch also drops the standalone copy of the volume
-patch; that change lives in the fork patch. The removals are spread across the
-branch's refactor commits, and each diff lists its own. The Modal harness is the
-benchmark path, and `tools/kalypso_bench/run_matrix.py` still compares
-coordinators locally.
+```bash
+vllm_bench report results-riddhimaan/<run>
+cp results-riddhimaan/<run>/reports/*.png figures/fever/<folder>/
+```
+
+The run-to-folder map is in `figures/fever/summary.md`.
+
+## Next work, in order
+
+1. Fix the three-GPU sample. Derive the GPU request and `SERVICE_GPU` from the
+   scenarios, and pass the cell's four engine limits. Prove `single_gpu` on one
+   GPU.
+2. Land #64, or restore the figure PNGs before review. The index is usable as a
+   table and run map only.
+3. Add a full-corpus `fever_with_cascade_model` entry. Record whether a run used
+   the cascade. Add a live cascade test.
+4. Make `summarize_runs.py` read harness runs, or keep the harness out of the
+   paper tables.
+5. Pin the A100 size, or report the 80 GiB mix. Revisit the queue-wait metric.
+   Add repeats before claiming small differences.
+6. Fix the small bugs: `fever_benchmark.py:227-235` writes
+   `results_committed: true` on failure; half-set cascade thresholds silently
+   delegate; `tools/serve_fever_icp.sh:20` still names Llama; the tests do not
+   cover the GPU request or the cascade context.
+
+## Gotchas
+
+- Capacity is shape-specific. L40S:3 sat at 0 tasks for 84 s; L40S:1/2 and
+  A100-40GB:1/2/3 scheduled in seconds.
+- Long Modal actions must use `.spawn()`. A blocking `.remote()` is killed with
+  the client.
+- `max_num_seqs` does not size the KV cache. `gpu_memory_utilization` does.
+- Each trial is a fresh sandbox on fresh physical GPUs.
+- `project.zip` is the 80 MB upload and is excluded. `project.sha256`
+  identifies the tree.
+- The harness image is `viniciuscsreis/kalypso-runpod:modal-base` plus the nvcc
+  and litellm layers. The paper runs used the CLI image
+  `viniciuscsreis/kalypso-bench@sha256:5dea2538...`.
+- `AGENTS.md` is gitignored (`.gitignore:192`). The updated file is local; this
+  handoff is the portable copy.
+- The results folder and the figure PNGs are ignored. A fresh clone has the
+  code and the index, not the data or images.
+
+## What was deleted and closed
+
+- #55 closed; `fever/results` deleted. The data is local and on the volume.
+- The vendored CLI went to an external checkout plus the patch. The BioDEX
+  preflight, the SSH copy, `comparison.md`, the `a40-0.5b` profile, the A40
+  estimate, `paper_table.py`, the local comparison tool, and the extra volume
+  patch are gone.
+- The per-run PNGs were removed from git. They are local, in the zip, and
+  regenerable.
 
 ## Cost
 
-About $23.50 of Modal GPU time across the whole effort, most of it the two
-three-repeat coordinator cells. Volume storage is negligible. No app is running.
-Two deployed apps sit at zero tasks, `vllm-bench-validate` and
-`kalypso-lookup-probe`.
+About $23.50 of Modal GPU time for the paper batch. The cascade samples and the
+probe add a few dollars. No app or container is running.

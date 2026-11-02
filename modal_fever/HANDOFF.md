@@ -1,6 +1,6 @@
 # Handoff: FEVER on Modal, full index, and the vllm-bench CLI
 
-Snapshot: 2026-10-26 16:31 EDT (20:31 UTC).
+Snapshot: 2026-10-28; revised 2026-11-01.
 
 Repo: `/Users/ridd/Projects/multi-worker-kalypso`
 Branch: `fever/harness` (PR #64). The repository-level
@@ -26,10 +26,13 @@ FEVER repeat.
 ## Where the paper data lives
 
 The ten runs behind the tables are on the `kalypso-fever` volume under
-`results/modal/`, alongside the twelve earlier harness runs, in the same shape:
-`run.json`, `config.yaml`, `project.sha256`, `reports/`, `data/` and a
-`MANIFEST.md` listing every trial. About 71 MB in total. `project.zip` is not
-uploaded; `project.sha256` identifies the archived tree.
+`results/modal/`, in the same shape: `run.json`, `config.yaml`,
+`project.sha256`, `reports/`, `data/`, and a `MANIFEST.md` listing every trial.
+The volume has 27 run dirs: 12 pre-paper, the 10 paper runs, the paper-table
+index, and four from Oct 28. Those four are the probe `7cdf6764`, failed samples
+`3fe79226` and `6a8ab177`, and the successful cascade sample `3dd284a2`. The
+local working copy is about 91 MB. `project.zip` is not uploaded;
+`project.sha256` identifies the archived tree.
 
 On this machine, the working copy is `results-riddhimaan/`, ignored by git.
 
@@ -55,7 +58,7 @@ by GPU class, memory reserved against used, and peak KV occupancy. Build it with
 | `20261027T124018Z-4b72c534` | 3 GPU L40S, round_robin retry | `modal-full_fever_l40s/run008` |
 | `20261027T140644Z-papertable` | the tables and this run index | none |
 
-That summary surfaced one hardware fact worth knowing: 4 of the 19 A100 trials
+That summary surfaced one hardware fact worth knowing: 4 of the 18 A100 trials
 reported an 80 GiB card while the request was A100-40GB:2 or :3. Their latency
 does not track the larger card, but the A100 cells are not strictly uniform
 hardware and the memory column must be read per card, which is why its chart
@@ -117,7 +120,9 @@ Files:
 - `tools/upload_project.py`, `docker/upload/server.py`,
   `docker/Dockerfile.waiting_http_server`: transport copied from PR #25.
 
-Image: `viniciuscsreis/kalypso-runpod:modal-base`.
+Image: `viniciuscsreis/kalypso-runpod:modal-base` plus the nvcc and litellm
+layers. The paper runs used the CLI image
+`viniciuscsreis/kalypso-bench@sha256:5dea2538...`.
 Volume: `kalypso-fever` at `/fever`.
 GPU: `KALYPSO_MODAL_GPU`, default `L40S`. Modal has no A40.
 
@@ -149,14 +154,32 @@ cd tests && python -m unittest discover -s .
 The `modal.volumes` change merged upstream in `a8a94f1`, so the fork patch no
 longer carries it.
 
-The host venv at `/private/var/folders/5p/lfrs00fd0w94kttwx47pd57h0000gn/T/opencode/vbench`
-has this fork installed by wheel, not editable, so it keeps working now that the
-source tree is gone. Reinstall it after any change to the patch.
+The temp venv at `/private/var/folders/5p/lfrs00fd0w94kttwx47pd57h0000gn/T/opencode/vbench`
+no longer has `vllm-benchmark`. Rebuild it with the clone, the `a8a94f1`
+checkout, the patch, and the install.
 
 The published `vllm-benchmark 0.1.1` release rejects unknown `ModalSettings`
 fields, so `pip install vllm-benchmark` will not run these configs.
 
 ## Known issues and gotchas
+
+The harness path has four open gaps:
+
+- `fever_benchmark.py:268` requests `GPU:3` for `single_gpu`; `run_action.py:32`
+  pins the services to GPU 2. The 1- and 2-GPU paper cells use the CLI.
+- The sample inherits the `a40-7b` limits (0.95/32768/128/16384), not the paper
+  cell (0.5/8192/8/1024 shared, 0.9 dedicated).
+- The cascade is always on and not recorded; the paper runs are no-cascade.
+- `summarize_runs.py` reads only the CLI layout; harness runs are not in the
+  paper tables.
+
+Smaller bugs and gaps:
+
+- `fever_benchmark.py:227-235` writes `results_committed: true` on failure.
+- `tools/serve_fever_icp.sh:20` still names Llama 3.1 while the harness serves
+  Qwen2.5-7B.
+- No test covers the GPU request or the cascade context. The harness test only
+  parses argv, and the cascade test fakes litellm.
 
 - **Long Modal actions must use `.spawn()`.** A blocking `.remote()` keeps the
   local client alive and a cancellation kills the app. This cancelled two
@@ -218,7 +241,7 @@ fields, so `pip install vllm-benchmark` will not run these configs.
   worker exposes only `vllm:*`, so its `kalypso_*` cells stay empty. Read the
   scheduler numbers from the leader row.
 - **A cluster scenario doubles Kalypso's admission budget.**
-  `api_server.py:1570` multiplies the per-GPU KV budget by the worker count.
+  `api_server.py:1572` multiplies the per-GPU KV budget by the worker count.
   Baseline admits against 11.3 GB, the cluster against 22.7 GB. Latency
   comparisons across scenarios therefore mix a second GPU with more admitted
   concurrency.

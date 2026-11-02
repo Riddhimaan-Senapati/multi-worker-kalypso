@@ -1,0 +1,23 @@
+{
+  "model_name": "Qwen/Qwen2.5-7B-Instruct-AWQ",
+  "csv": "C:\\Users\\skyei\\multi-worker-kalypso\\results\\modal-compare_coordinators\\run003\\data\\medec\\round_robin\\run_1\\inputs\\medec\\MEDEC-TrainingSet-1000.csv",
+  "detection": {
+    "tp": 562,
+    "fp": 413,
+    "fn": 10,
+    "tn": 15,
+    "precision": 0.5764102564102564,
+    "recall": 0.9825174825174825,
+    "f1": 0.7265675500969618,
+    "accuracy": 0.577,
+    "pass_rate": 0.975
+  },
+  "sentence_id": {
+    "correct": 100,
+    "scored": 562,
+    "no_answer": 73,
+    "errors": 572,
+    "conditional_accuracy": 0.17793594306049823,
+    "end_to_end_accuracy": 0.17482517482517482
+  }
+}

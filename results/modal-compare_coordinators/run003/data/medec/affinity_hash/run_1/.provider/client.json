@@ -1,0 +1,70 @@
+{
+  "benchmark": "medec",
+  "scenario": "affinity_hash",
+  "repeat": 1,
+  "sample_interval": 1.0,
+  "global_args": {
+    "max_model_len": 8192,
+    "max_num_seqs": 8,
+    "max_num_batched_tokens": 1024,
+    "gpu_memory_utilization": 0.9,
+    "dtype": "float16",
+    "model": "Qwen/Qwen2.5-7B-Instruct-AWQ",
+    "attention_backend": "TRITON_ATTN"
+  },
+  "service_args": {
+    "leader": {},
+    "worker": {}
+  },
+  "scenario_args": {
+    "coordinator": "affinity_hash"
+  },
+  "benchmark_args": {
+    "dataset_percentage": 1
+  },
+  "project_dir": "C:\\Users\\skyei\\multi-worker-kalypso",
+  "service_project_dir": "/workspace/project",
+  "trial_dir": "C:\\Users\\skyei\\multi-worker-kalypso\\results\\modal-compare_coordinators\\run003\\data\\medec\\affinity_hash\\run_1",
+  "services": [
+    {
+      "name": "leader-1",
+      "group": "leader",
+      "role": "leader",
+      "replica": 1,
+      "url": "https://ta-01m6ckf01rj87hh8qf3za43aws-8000-yjinhd0s7leydiyyvj77p1qyp.w.modal.host",
+      "health_path": "/health",
+      "metrics_path": "/metrics"
+    },
+    {
+      "name": "worker-1",
+      "group": "worker",
+      "role": "worker",
+      "replica": 1,
+      "url": "https://ta-01m6ckf01rj87hh8qf3za43aws-8001-yjinhd0s7leydiyyvj77p1qyp.w.modal.host",
+      "health_path": "/health",
+      "metrics_path": "/metrics"
+    }
+  ],
+  "internal_services": [
+    {
+      "name": "leader-1",
+      "group": "leader",
+      "role": "leader",
+      "replica": 1,
+      "url": "http://127.0.0.1:8000",
+      "health_path": "/health",
+      "metrics_path": "/metrics"
+    },
+    {
+      "name": "worker-1",
+      "group": "worker",
+      "role": "worker",
+      "replica": 1,
+      "url": "http://127.0.0.1:8001",
+      "health_path": "/health",
+      "metrics_path": "/metrics"
+    }
+  ],
+  "modal_sandbox_id": "sb-gcaT7uhypsudJgolA0jsBq",
+  "output_dir": "C:\\Users\\skyei\\multi-worker-kalypso\\results\\modal-compare_coordinators\\run003\\data\\medec\\affinity_hash\\run_1"
+}

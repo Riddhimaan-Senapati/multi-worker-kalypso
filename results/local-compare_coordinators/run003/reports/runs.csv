@@ -1,0 +1,5 @@
+benchmark,scenario,repeat,status,runtime_sec,latency_sec,output_rows,error
+medec,baseline,1,ok,5.414167400012957,4.66,0,
+medec,round_robin,1,ok,6.386134500004118,5.333,0,
+medec,affinity_hash,1,ok,6.356719400006114,5.256,0,
+medec,cost_aware,1,ok,6.330329200005508,5.339,0,

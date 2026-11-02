@@ -1,0 +1,251 @@
+torch: 2.9.0+cu129 CUDA: 12.9 vllm: 0.13.0rc4 platform: cuda
+WARNING 11-01 22:22:50 [argparse_utils.py:342] Found duplicate keys --dtype, --port, --max-num-seqs, --gpu-memory-utilization, --enable-prefix-caching, --max-model-len, --host
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:22:50 [api_server.py:1646] vLLM API server version 0.13.0rc4
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:22:50 [utils.py:253] non-default args: {'model_tag': 'Qwen/Qwen2.5-7B-Instruct-AWQ', 'host': '0.0.0.0', 'workers': ['http://127.0.0.1:8001'], 'disable_uvicorn_access_log': True, 'model': 'Qwen/Qwen2.5-7B-Instruct-AWQ', 'dtype': 'float16', 'max_model_len': 8192, 'enforce_eager': True, 'attention_backend': 'TRITON_ATTN', 'enable_prefix_caching': True, 'max_num_batched_tokens': 1024, 'max_num_seqs': 8}
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:22:51 [model.py:514] Resolved architecture: Qwen2ForCausalLM
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:22:51 [model.py:1661] Using max model len 8192
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:22:52 [awq_marlin.py:162] The model is convertible to awq_marlin during runtime. Using awq_marlin kernel.
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:22:52 [scheduler.py:230] Chunked prefill is enabled with max_num_batched_tokens=1024.
+[0;36m(APIServer pid=20)[0;0m 
+Parse safetensors files:   0%|          | 0/2 [00:00<?, ?it/s]
+Parse safetensors files:  50%|█████     | 1/2 [00:00<00:00,  3.47it/s]
+Parse safetensors files: 100%|██████████| 2/2 [00:00<00:00,  5.98it/s]
+[0;36m(APIServer pid=20)[0;0m WARNING 11-01 22:22:53 [vllm.py:622] Enforce eager set, overriding optimization level to -O0
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:22:53 [vllm.py:722] Cudagraph is disabled under eager mode
+[0;36m(EngineCore_DP0 pid=201)[0;0m INFO 11-01 22:23:06 [core.py:93] Initializing a V1 LLM engine (v0.13.0rc4) with config: model='Qwen/Qwen2.5-7B-Instruct-AWQ', speculative_config=None, tokenizer='Qwen/Qwen2.5-7B-Instruct-AWQ', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.float16, max_seq_len=8192, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, disable_custom_all_reduce=False, quantization=awq_marlin, enforce_eager=True, kv_cache_dtype=auto, device_config=cuda, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_fallback=False, disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None, kv_cache_metrics=False, kv_cache_metrics_sample=0.01, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False), seed=0, served_model_name=Qwen/Qwen2.5-7B-Instruct-AWQ, enable_prefix_caching=True, enable_chunked_prefill=True, pooler_config=None, compilation_config={'level': None, 'mode': <CompilationMode.NONE: 0>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['all'], 'splitting_ops': [], 'compile_mm_encoder': False, 'compile_sizes': [], 'compile_ranges_split_points': [1024], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.NONE: 0>, 'cudagraph_num_of_warmups': 0, 'cudagraph_capture_sizes': [], 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': False, 'fuse_act_quant': False, 'fuse_attn_quant': False, 'eliminate_noops': False, 'enable_sp': False, 'fuse_gemm_comms': False, 'fuse_allreduce_rms': False}, 'max_cudagraph_capture_size': 0, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False}, 'local_cache_dir': None}
+[0;36m(EngineCore_DP0 pid=201)[0;0m INFO 11-01 22:23:06 [parallel_state.py:1203] world_size=1 rank=0 local_rank=0 distributed_init_method=tcp://172.20.0.21:40098 backend=nccl
+[0;36m(EngineCore_DP0 pid=201)[0;0m INFO 11-01 22:23:06 [parallel_state.py:1411] rank 0 in world size 1 is assigned as DP rank 0, PP rank 0, PCP rank 0, TP rank 0, EP rank 0
+[0;36m(EngineCore_DP0 pid=201)[0;0m INFO 11-01 22:23:08 [gpu_model_runner.py:3562] Starting to load model Qwen/Qwen2.5-7B-Instruct-AWQ...
+[0;36m(EngineCore_DP0 pid=201)[0;0m INFO 11-01 22:23:08 [cuda.py:315] Using AttentionBackendEnum.TRITON_ATTN backend.
+[0;36m(EngineCore_DP0 pid=201)[0;0m INFO 11-01 22:23:09 [weight_utils.py:487] Time spent downloading weights for Qwen/Qwen2.5-7B-Instruct-AWQ: 0.525498 seconds
+[0;36m(EngineCore_DP0 pid=201)[0;0m 
+Loading safetensors checkpoint shards:   0% Completed | 0/2 [00:00<?, ?it/s]
+[0;36m(EngineCore_DP0 pid=201)[0;0m 
+Loading safetensors checkpoint shards:  50% Completed | 1/2 [00:01<00:01,  1.88s/it]
+[0;36m(EngineCore_DP0 pid=201)[0;0m 
+Loading safetensors checkpoint shards: 100% Completed | 2/2 [00:02<00:00,  1.35s/it]
+[0;36m(EngineCore_DP0 pid=201)[0;0m 
+Loading safetensors checkpoint shards: 100% Completed | 2/2 [00:02<00:00,  1.43s/it]
+[0;36m(EngineCore_DP0 pid=201)[0;0m 
+[0;36m(EngineCore_DP0 pid=201)[0;0m INFO 11-01 22:23:12 [default_loader.py:308] Loading weights took 2.89 seconds
+[0;36m(EngineCore_DP0 pid=201)[0;0m INFO 11-01 22:23:13 [gpu_model_runner.py:3659] Model loading took 5.2039 GiB memory and 4.585512 seconds
+[0;36m(EngineCore_DP0 pid=201)[0;0m INFO 11-01 22:23:14 [gpu_worker.py:375] Available KV cache memory: 34.59 GiB
+[0;36m(EngineCore_DP0 pid=201)[0;0m INFO 11-01 22:23:15 [kv_cache_utils.py:1292] GPU KV cache size: 647,760 tokens
+[0;36m(EngineCore_DP0 pid=201)[0;0m INFO 11-01 22:23:15 [kv_cache_utils.py:1297] Maximum concurrency for 8,192 tokens per request: 79.07x
+[0;36m(EngineCore_DP0 pid=201)[0;0m INFO 11-01 22:23:15 [core.py:259] init engine (profile, create kv cache, warmup model) took 1.72 seconds
+[0;36m(EngineCore_DP0 pid=201)[0;0m WARNING 11-01 22:23:16 [vllm.py:629] Inductor compilation was disabled by user settings,Optimizations settings that are only active duringInductor compilation will be ignored.
+[0;36m(EngineCore_DP0 pid=201)[0;0m INFO 11-01 22:23:16 [vllm.py:722] Cudagraph is disabled under eager mode
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:23:16 [api_server.py:1350] Supported tasks: ['generate']
+[0;36m(APIServer pid=20)[0;0m WARNING 11-01 22:23:16 [model.py:1487] Default sampling parameters have been overridden by the model's Hugging Face generation config recommended from the model creator. If this is not intended, please relaunch vLLM instance with `--generation-config vllm`.
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:23:16 [serving_responses.py:201] Using default chat sampling params from model: {'repetition_penalty': 1.05, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:23:16 [serving_chat.py:137] Using default chat sampling params from model: {'repetition_penalty': 1.05, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:23:16 [serving_completion.py:77] Using default completion sampling params from model: {'repetition_penalty': 1.05, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:23:17 [serving_chat.py:137] Using default chat sampling params from model: {'repetition_penalty': 1.05, 'temperature': 0.7, 'top_k': 20, 'top_p': 0.8}
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:23:17 [api_server.py:1561] Starting Semantic Query processor
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:23:17 [api_server.py:1574] Semantic Query processor KV budget: per_gpu=34.59 GiB tp_size=1 workers=2 total=34.59 GiB
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:23:17 [api_server.py:1720] Starting vLLM API server 0 on http://0.0.0.0:8000
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:23:17 [launcher.py:38] Available routes are:
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:23:17 [launcher.py:46] Route: /openapi.json, Methods: GET, HEAD
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:23:17 [launcher.py:46] Route: /docs, Methods: GET, HEAD
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:23:17 [launcher.py:46] Route: /docs/oauth2-redirect, Methods: GET, HEAD
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:23:17 [launcher.py:46] Route: /redoc, Methods: GET, HEAD
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:23:17 [launcher.py:46] Route: /metrics, Methods: GET
+[0;36m(APIServer pid=20)[0;0m INFO:     Started server process [20]
+[0;36m(APIServer pid=20)[0;0m INFO:     Waiting for application startup.
+[0;36m(APIServer pid=20)[0;0m INFO:     Application startup complete.
+[0;36m(APIServer pid=20)[0;0m === Semantic Execute Request ===
+[0;36m(APIServer pid=20)[0;0m Query:
+[0;36m(APIServer pid=20)[0;0m [{'op': 'sem_filter', 'args': {'prompt': 'This is the MEDEC benchmark for medical error detection in clinical notes. The note may contain one subtle deliberately injected medical error in one numbered sentence, such as an incorrect diagnosis, pathogen, treatment, test, anatomy, epidemiology, or clinical fact. About half of the notes contain an error. Compare each numbered sentence against the rest of the case context and expected medical knowledge. Answer TRUE if any numbered sentence is medically inconsistent or likely erroneous. Answer FALSE only if all numbered sentences are medically consistent. Return only TRUE or FALSE.', 'max_tokens': 128}}, {'op': 'sem_map', 'args': {'prompt': 'Identify the numbered sentence that contains the medical error. Return only the sentence ID as an integer, with no explanation.'}}, {'op': 'sem_map', 'args': {'prompt': 'Generate the corrected version of the erroneous numbered sentence. Return only the corrected sentence, with no explanation.'}}]
+[0;36m(APIServer pid=20)[0;0m data_path:
+[0;36m(APIServer pid=20)[0;0m /run/vllm-bench/trial/inputs/medec/MEDEC-TrainingSet-1000.csv
+[0;36m(APIServer pid=20)[0;0m ================================
+[0;36m(APIServer pid=20)[0;0m query called
+[0;36m(APIServer pid=20)[0;0m [1] PIPELINE
+[0;36m(APIServer pid=20)[0;0m   (1) STAGE stage_id=1 behavior=TUPLE_INDEPENDENT ops=['SemFilter', 'SemMap', 'SemMap'] fanout=None
+[0;36m(APIServer pid=20)[0;0m [scheduler] start task=100 stage=1 total_retries=0 | stage=1 used=54,362,112 cap=37,145,864,396 waiting=999 running=1 retries=0 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] start task=439 stage=1 total_retries=0 | stage=1 used=23,215,718,400 cap=37,145,864,396 waiting=660 running=340 retries=0 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:23:29 [chat_utils.py:590] Detected the chat template content format to be 'string'. You can set `--chat-template-content-format` to override this.
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=285 stage=1 total_retries=0 | stage=1 used=36,983,898,112 cap=37,145,864,396 waiting=456 running=543 retries=0 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] start task=646 stage=1 total_retries=0 | stage=1 used=37,076,566,016 cap=37,145,864,396 waiting=453 running=544 retries=0 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=377 stage=1 total_retries=0 | stage=1 used=37,043,306,496 cap=37,145,864,396 waiting=451 running=543 retries=0 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:23:39 [loggers.py:248] Engine 000: Avg prompt throughput: 11559.5 tokens/s, Avg generation throughput: 33.5 tokens/s, Running: 3 reqs, Waiting: 265 reqs, GPU KV cache usage: 0.3%, Prefix cache hit rate: 6.9%
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=515 stage=1 total_retries=0 | stage=1 used=37,072,093,184 cap=37,145,864,396 waiting=450 running=543 retries=0 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=622 stage=1 total_retries=0 | stage=1 used=37,043,879,936 cap=37,145,864,396 waiting=449 running=543 retries=0 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:23:49 [loggers.py:248] Engine 000: Avg prompt throughput: 19767.9 tokens/s, Avg generation throughput: 100.5 tokens/s, Running: 7 reqs, Waiting: 235 reqs, GPU KV cache usage: 0.6%, Prefix cache hit rate: 22.5%
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=100 stage=1 total_retries=0 | stage=1 used=37,076,336,640 cap=37,145,864,396 waiting=446 running=544 retries=0 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=131 stage=1 total_retries=0 | stage=1 used=37,048,008,704 cap=37,145,864,396 waiting=428 running=552 retries=0 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=111 stage=1 total_retries=0 | stage=1 used=37,076,852,736 cap=37,145,864,396 waiting=400 running=564 retries=0 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] start task=724 stage=1 total_retries=0 | stage=1 used=37,105,696,768 cap=37,145,864,396 waiting=375 running=572 retries=0 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=171 stage=1 total_retries=0 | stage=1 used=37,062,516,736 cap=37,145,864,396 waiting=346 running=578 retries=0 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] start task=792 stage=1 total_retries=0 | stage=1 used=37,141,078,016 cap=37,145,864,396 waiting=307 running=594 retries=0 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=226 stage=1 total_retries=0 | stage=1 used=37,076,164,608 cap=37,145,864,396 waiting=274 running=606 retries=0 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=237 stage=1 total_retries=0 | stage=1 used=37,020,999,680 cap=37,145,864,396 waiting=237 running=619 retries=0 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:23:59 [loggers.py:248] Engine 000: Avg prompt throughput: 9542.5 tokens/s, Avg generation throughput: 377.6 tokens/s, Running: 8 reqs, Waiting: 301 reqs, GPU KV cache usage: 1.1%, Prefix cache hit rate: 30.4%
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=230 stage=1 total_retries=0 | stage=1 used=37,033,213,952 cap=37,145,864,396 waiting=198 running=637 retries=0 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=244 stage=1 total_retries=0 | stage=1 used=37,040,095,232 cap=37,145,864,396 waiting=164 running=650 retries=0 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=268 stage=1 total_retries=0 | stage=1 used=37,024,669,696 cap=37,145,864,396 waiting=129 running=666 retries=0 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-87847b07d23638bf pin_req_id=None from_max_tokens=496 to_max_tokens=512 input_tokens=496
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=429 stage=1 total_retries=1 | stage=1 used=37,016,756,224 cap=37,145,864,396 waiting=87 running=681 retries=1 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=376 stage=1 total_retries=1 | stage=1 used=37,038,374,912 cap=37,145,864,396 waiting=49 running=695 retries=1 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-adf830c98f3bf49f pin_req_id=None from_max_tokens=8 to_max_tokens=512 input_tokens=463
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=359 stage=1 total_retries=2 | stage=1 used=36,940,775,424 cap=37,145,864,396 waiting=0 running=716 retries=2 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=511 stage=1 total_retries=2 | stage=1 used=35,323,215,872 cap=37,145,864,396 waiting=0 running=691 retries=2 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=424 stage=1 total_retries=2 | stage=1 used=33,635,237,888 cap=37,145,864,396 waiting=0 running=668 retries=2 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=373 stage=1 total_retries=2 | stage=1 used=31,630,491,648 cap=37,145,864,396 waiting=0 running=640 retries=2 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=571 stage=1 total_retries=2 | stage=1 used=29,978,066,944 cap=37,145,864,396 waiting=0 running=615 retries=2 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:24:09 [loggers.py:248] Engine 000: Avg prompt throughput: 9386.5 tokens/s, Avg generation throughput: 420.0 tokens/s, Running: 8 reqs, Waiting: 273 reqs, GPU KV cache usage: 0.8%, Prefix cache hit rate: 38.5%
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-8375dd359efaf4dc pin_req_id=None from_max_tokens=9 to_max_tokens=512 input_tokens=480
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=599 stage=1 total_retries=3 | stage=1 used=28,081,815,552 cap=37,145,864,396 waiting=0 running=587 retries=3 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-9edb43ad6aed1418 pin_req_id=None from_max_tokens=9 to_max_tokens=512 input_tokens=481
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-94d1e0b1cbcf85cf pin_req_id=None from_max_tokens=14 to_max_tokens=512 input_tokens=556
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=449 stage=1 total_retries=5 | stage=1 used=26,643,341,312 cap=37,145,864,396 waiting=0 running=565 retries=5 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-a4735f3737cfba6b pin_req_id=None from_max_tokens=16 to_max_tokens=512 input_tokens=642
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-90398586c3fa174e pin_req_id=None from_max_tokens=23 to_max_tokens=512 input_tokens=916
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-81c53da3789dc628 pin_req_id=None from_max_tokens=20 to_max_tokens=512 input_tokens=789
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-881afd12dc7209e2 pin_req_id=None from_max_tokens=24 to_max_tokens=512 input_tokens=470
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-864521cfd7784721 pin_req_id=None from_max_tokens=25 to_max_tokens=512 input_tokens=484
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=604 stage=1 total_retries=10 | stage=1 used=24,926,748,672 cap=37,145,864,396 waiting=0 running=541 retries=10 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-a447560d6c209d81 pin_req_id=None from_max_tokens=26 to_max_tokens=512 input_tokens=495
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=625 stage=1 total_retries=11 | stage=1 used=22,768,148,480 cap=37,145,864,396 waiting=0 running=510 retries=11 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-b55677844c59402a pin_req_id=None from_max_tokens=18 to_max_tokens=512 input_tokens=709
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-9748aef80a78b88d pin_req_id=None from_max_tokens=28 to_max_tokens=512 input_tokens=1090
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=555 stage=1 total_retries=13 | stage=1 used=21,293,260,800 cap=37,145,864,396 waiting=0 running=490 retries=13 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-91f4933083893dc4 pin_req_id=None from_max_tokens=30 to_max_tokens=512 input_tokens=701
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-9b0b396ec0e20368 pin_req_id=None from_max_tokens=37 to_max_tokens=512 input_tokens=707
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=702 stage=1 total_retries=15 | stage=1 used=20,433,387,520 cap=37,145,864,396 waiting=0 running=476 retries=15 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-aa3bf16dae1f412c pin_req_id=None from_max_tokens=34 to_max_tokens=512 input_tokens=634
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-a0b4596405b484cc pin_req_id=None from_max_tokens=499 to_max_tokens=512 input_tokens=499
+[0;36m(APIServer pid=20)[0;0m [scheduler] retry task=352 stage=1 retain_budget=False total_retries=17 | stage=1 used=20,036,452,352 cap=37,145,864,396 waiting=1 running=470 retries=17 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-8b1188abd081f7f2 pin_req_id=None from_max_tokens=53 to_max_tokens=512 input_tokens=990
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-a7cbfcc86a8ca934 pin_req_id=None from_max_tokens=54 to_max_tokens=512 input_tokens=695
+[0;36m(APIServer pid=20)[0;0m [scheduler] retry task=640 stage=1 retain_budget=False total_retries=19 | stage=1 used=19,967,639,552 cap=37,145,864,396 waiting=1 running=469 retries=19 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=966 stage=1 total_retries=19 | stage=1 used=19,881,566,208 cap=37,145,864,396 waiting=0 running=466 retries=19 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:24:19 [loggers.py:248] Engine 000: Avg prompt throughput: 13458.0 tokens/s, Avg generation throughput: 186.8 tokens/s, Running: 4 reqs, Waiting: 198 reqs, GPU KV cache usage: 0.4%, Prefix cache hit rate: 34.5%
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=441 stage=1 total_retries=19 | stage=1 used=19,587,563,520 cap=37,145,864,396 waiting=0 running=461 retries=19 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=983 stage=1 total_retries=19 | stage=1 used=19,395,117,056 cap=37,145,864,396 waiting=0 running=457 retries=19 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-80cf3b2a3a546a6b pin_req_id=None from_max_tokens=14 to_max_tokens=512 input_tokens=716
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-b801c1422d507ed5 pin_req_id=None from_max_tokens=8 to_max_tokens=512 input_tokens=434
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-9b3161df06243692 pin_req_id=None from_max_tokens=13 to_max_tokens=512 input_tokens=672
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-9a25274a5890cb78 pin_req_id=None from_max_tokens=9 to_max_tokens=512 input_tokens=501
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-b544db514bda6929 pin_req_id=None from_max_tokens=46 to_max_tokens=512 input_tokens=414
+[0;36m(APIServer pid=20)[0;0m [scheduler] retry task=650 stage=1 retain_budget=False total_retries=24 | stage=1 used=19,045,834,752 cap=37,145,864,396 waiting=1 running=450 retries=24 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-b4a1d84f181bbe0a pin_req_id=None from_max_tokens=10 to_max_tokens=512 input_tokens=523
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-a325810d62802d39 pin_req_id=None from_max_tokens=10 to_max_tokens=512 input_tokens=550
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-858c94f0927f3e0e pin_req_id=None from_max_tokens=9 to_max_tokens=512 input_tokens=479
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-9f0eb55a2380a7c4 pin_req_id=None from_max_tokens=9 to_max_tokens=512 input_tokens=501
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-ae055885fb758009 pin_req_id=None from_max_tokens=8 to_max_tokens=512 input_tokens=437
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-a52e49f134b2ba06 pin_req_id=None from_max_tokens=10 to_max_tokens=512 input_tokens=534
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-ab5dfca05a8a28cc pin_req_id=None from_max_tokens=14 to_max_tokens=512 input_tokens=743
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-afdc0fb5382fe1d5 pin_req_id=None from_max_tokens=13 to_max_tokens=512 input_tokens=670
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-a2fa7a02b28c3d36 pin_req_id=None from_max_tokens=10 to_max_tokens=512 input_tokens=517
+[0;36m(APIServer pid=20)[0;0m [scheduler] retry task=850 stage=1 retain_budget=False total_retries=33 | stage=1 used=18,918,989,824 cap=37,145,864,396 waiting=1 running=445 retries=33 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-9d8ecd06d4e46efd pin_req_id=None from_max_tokens=9 to_max_tokens=512 input_tokens=475
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-9c7c03b61aaf2388 pin_req_id=None from_max_tokens=6 to_max_tokens=512 input_tokens=333
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-95a1ad6269498368 pin_req_id=None from_max_tokens=7 to_max_tokens=512 input_tokens=394
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-842eaae69acd3457 pin_req_id=None from_max_tokens=9 to_max_tokens=512 input_tokens=494
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-a7f949b217dfc599 pin_req_id=None from_max_tokens=9 to_max_tokens=512 input_tokens=494
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=1588 stage=1 total_retries=38 | stage=1 used=18,858,262,528 cap=37,145,864,396 waiting=0 running=443 retries=38 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-86512ede52f6104b pin_req_id=None from_max_tokens=11 to_max_tokens=512 input_tokens=567
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-8e041071aa6b7be2 pin_req_id=None from_max_tokens=13 to_max_tokens=512 input_tokens=670
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-a9465b944428b360 pin_req_id=None from_max_tokens=10 to_max_tokens=512 input_tokens=536
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-824fa9f0ad9670e4 pin_req_id=None from_max_tokens=10 to_max_tokens=512 input_tokens=517
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-9dcd9cf4d3bae833 pin_req_id=None from_max_tokens=9 to_max_tokens=512 input_tokens=497
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-ab72169f28e231cb pin_req_id=None from_max_tokens=12 to_max_tokens=512 input_tokens=644
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-9c04ae27b5dfaee9 pin_req_id=None from_max_tokens=13 to_max_tokens=512 input_tokens=694
+[0;36m(APIServer pid=20)[0;0m [scheduler] retry task=697 stage=1 retain_budget=False total_retries=45 | stage=1 used=18,835,496,960 cap=37,145,864,396 waiting=1 running=441 retries=45 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-a7d4be779b707df4 pin_req_id=None from_max_tokens=13 to_max_tokens=512 input_tokens=690
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-856cb6ea9aafaedd pin_req_id=None from_max_tokens=12 to_max_tokens=512 input_tokens=612
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-857d9b75f6f8d10d pin_req_id=None from_max_tokens=11 to_max_tokens=512 input_tokens=571
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-8d02396361a1f1e8 pin_req_id=None from_max_tokens=8 to_max_tokens=512 input_tokens=444
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-997b3cd7fd2f2c0d pin_req_id=None from_max_tokens=12 to_max_tokens=512 input_tokens=643
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-81b302b2851388f2 pin_req_id=None from_max_tokens=12 to_max_tokens=512 input_tokens=614
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-84c1fa8ccebe9ef4 pin_req_id=None from_max_tokens=7 to_max_tokens=512 input_tokens=365
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-bc4a2f02e21718af pin_req_id=None from_max_tokens=8 to_max_tokens=512 input_tokens=427
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-85c67442084540c0 pin_req_id=None from_max_tokens=14 to_max_tokens=512 input_tokens=742
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-b0d8513e0531c0ee pin_req_id=None from_max_tokens=14 to_max_tokens=512 input_tokens=734
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-a56cd961dbfcf14c pin_req_id=None from_max_tokens=14 to_max_tokens=512 input_tokens=715
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-abe0bd8fe6a16ce9 pin_req_id=None from_max_tokens=9 to_max_tokens=512 input_tokens=486
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-b02aca4247463b45 pin_req_id=None from_max_tokens=10 to_max_tokens=512 input_tokens=517
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=661 stage=1 total_retries=58 | stage=1 used=18,778,210,304 cap=37,145,864,396 waiting=0 running=435 retries=58 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-852ebffb2a6124ce pin_req_id=None from_max_tokens=9 to_max_tokens=512 input_tokens=471
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-a733a84d4752a561 pin_req_id=None from_max_tokens=10 to_max_tokens=512 input_tokens=542
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-a49a8164291582df pin_req_id=None from_max_tokens=10 to_max_tokens=512 input_tokens=557
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-996d9143aeeea9ef pin_req_id=None from_max_tokens=12 to_max_tokens=512 input_tokens=618
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-8b1a3240d6f23300 pin_req_id=None from_max_tokens=13 to_max_tokens=512 input_tokens=692
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-916088defb1a5ae0 pin_req_id=None from_max_tokens=65 to_max_tokens=512 input_tokens=545
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-9b7e7109bdc235e0 pin_req_id=None from_max_tokens=9 to_max_tokens=512 input_tokens=476
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-910a954bc134fa7c pin_req_id=None from_max_tokens=12 to_max_tokens=512 input_tokens=643
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=1609 stage=1 total_retries=66 | stage=1 used=18,560,704,512 cap=37,145,864,396 waiting=0 running=427 retries=66 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-ad373fb12234287a pin_req_id=None from_max_tokens=48 to_max_tokens=512 input_tokens=410
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-a870ade982849649 pin_req_id=None from_max_tokens=9 to_max_tokens=512 input_tokens=500
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=790 stage=1 total_retries=68 | stage=1 used=18,269,683,712 cap=37,145,864,396 waiting=0 running=419 retries=68 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-85148fb159129b3a pin_req_id=None from_max_tokens=14 to_max_tokens=512 input_tokens=734
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:24:29 [loggers.py:248] Engine 000: Avg prompt throughput: 15708.4 tokens/s, Avg generation throughput: 264.3 tokens/s, Running: 8 reqs, Waiting: 177 reqs, GPU KV cache usage: 0.7%, Prefix cache hit rate: 45.7%
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=1 request_id=chatcmpl-9b8f2a76faac305c pin_req_id=None from_max_tokens=7 to_max_tokens=512 input_tokens=363
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-a566fcfeb1c0db89 pin_req_id=None from_max_tokens=53 to_max_tokens=512 input_tokens=441
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=756 stage=1 total_retries=71 | stage=1 used=17,753,243,648 cap=37,145,864,396 waiting=0 running=406 retries=71 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-bf3ed77c65af5b85 pin_req_id=None from_max_tokens=42 to_max_tokens=512 input_tokens=352
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=801 stage=1 total_retries=72 | stage=1 used=16,749,035,520 cap=37,145,864,396 waiting=0 running=383 retries=72 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-b263d9b762a64f43 pin_req_id=None from_max_tokens=61 to_max_tokens=512 input_tokens=507
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-b99633d68ddd9f65 pin_req_id=None from_max_tokens=82 to_max_tokens=512 input_tokens=685
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=816 stage=1 total_retries=74 | stage=1 used=15,896,903,680 cap=37,145,864,396 waiting=0 running=361 retries=74 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-b57d6660ea763b2f pin_req_id=None from_max_tokens=56 to_max_tokens=512 input_tokens=469
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=779 stage=1 total_retries=75 | stage=1 used=15,230,566,400 cap=37,145,864,396 waiting=0 running=345 retries=75 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-95fd3a1cf479fa73 pin_req_id=None from_max_tokens=57 to_max_tokens=512 input_tokens=476
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=678 stage=1 total_retries=76 | stage=1 used=14,506,426,368 cap=37,145,864,396 waiting=0 running=327 retries=76 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-97fd6f0f73121331 pin_req_id=None from_max_tokens=70 to_max_tokens=512 input_tokens=579
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=909 stage=1 total_retries=77 | stage=1 used=13,842,038,784 cap=37,145,864,396 waiting=0 running=309 retries=77 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-aa187e3ce1f35c67 pin_req_id=None from_max_tokens=65 to_max_tokens=512 input_tokens=543
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-81c8d731c93c330f pin_req_id=None from_max_tokens=52 to_max_tokens=512 input_tokens=434
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=882 stage=1 total_retries=79 | stage=1 used=12,822,233,088 cap=37,145,864,396 waiting=0 running=283 retries=79 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-aef8bd90c5fe6af3 pin_req_id=None from_max_tokens=64 to_max_tokens=512 input_tokens=537
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-bca2a3034d50b53b pin_req_id=None from_max_tokens=63 to_max_tokens=512 input_tokens=528
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-85b4e2c28508b2ec pin_req_id=None from_max_tokens=37 to_max_tokens=512 input_tokens=314
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=1070 stage=1 total_retries=82 | stage=1 used=12,191,678,464 cap=37,145,864,396 waiting=0 running=266 retries=82 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-a9514c3883e2c580 pin_req_id=None from_max_tokens=61 to_max_tokens=512 input_tokens=506
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=854 stage=1 total_retries=83 | stage=1 used=11,363,344,384 cap=37,145,864,396 waiting=0 running=245 retries=83 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-a95466a87b322655 pin_req_id=None from_max_tokens=84 to_max_tokens=512 input_tokens=696
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:24:39 [loggers.py:248] Engine 000: Avg prompt throughput: 6559.0 tokens/s, Avg generation throughput: 428.8 tokens/s, Running: 8 reqs, Waiting: 95 reqs, GPU KV cache usage: 0.8%, Prefix cache hit rate: 47.7%
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=869 stage=1 total_retries=84 | stage=1 used=10,549,690,368 cap=37,145,864,396 waiting=0 running=224 retries=84 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-abf43d5728ec2b4d pin_req_id=None from_max_tokens=62 to_max_tokens=512 input_tokens=519
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=915 stage=1 total_retries=85 | stage=1 used=10,018,054,144 cap=37,145,864,396 waiting=0 running=210 retries=85 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-92d6878e8fcd5a42 pin_req_id=None from_max_tokens=58 to_max_tokens=512 input_tokens=482
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=954 stage=1 total_retries=86 | stage=1 used=9,319,948,288 cap=37,145,864,396 waiting=0 running=193 retries=86 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=982 stage=1 total_retries=86 | stage=1 used=8,740,544,512 cap=37,145,864,396 waiting=0 running=179 retries=86 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-97ebbdac0204929d pin_req_id=None from_max_tokens=52 to_max_tokens=512 input_tokens=436
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=1055 stage=1 total_retries=87 | stage=1 used=8,066,408,448 cap=37,145,864,396 waiting=0 running=162 retries=87 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-897d0a42e011b732 pin_req_id=None from_max_tokens=41 to_max_tokens=512 input_tokens=339
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-90055fa401fa73ad pin_req_id=None from_max_tokens=77 to_max_tokens=512 input_tokens=638
+[0;36m(APIServer pid=20)[0;0m [scheduler] retry task=941 stage=1 retain_budget=False total_retries=89 | stage=1 used=7,202,635,776 cap=37,145,864,396 waiting=1 running=142 retries=89 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=1028 stage=1 total_retries=89 | stage=1 used=6,738,264,064 cap=37,145,864,396 waiting=0 running=131 retries=89 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-83ce627acd8166cb pin_req_id=None from_max_tokens=110 to_max_tokens=512 input_tokens=888
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=996 stage=1 total_retries=90 | stage=1 used=6,049,218,560 cap=37,145,864,396 waiting=0 running=115 retries=90 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-909abaab6e97bf47 pin_req_id=None from_max_tokens=47 to_max_tokens=512 input_tokens=386
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=1667 stage=1 total_retries=91 | stage=1 used=5,300,191,232 cap=37,145,864,396 waiting=0 running=99 retries=91 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-a04e7f45ed8eeb51 pin_req_id=None from_max_tokens=73 to_max_tokens=512 input_tokens=598
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:24:49 [loggers.py:248] Engine 000: Avg prompt throughput: 5304.3 tokens/s, Avg generation throughput: 404.5 tokens/s, Running: 8 reqs, Waiting: 18 reqs, GPU KV cache usage: 0.9%, Prefix cache hit rate: 48.5%
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=1080 stage=1 total_retries=92 | stage=1 used=4,591,304,704 cap=37,145,864,396 waiting=0 running=82 retries=92 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=1093 stage=1 total_retries=92 | stage=1 used=3,823,239,168 cap=37,145,864,396 waiting=0 running=67 retries=92 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-bc38ee33380e5723 pin_req_id=None from_max_tokens=50 to_max_tokens=512 input_tokens=404
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=1664 stage=1 total_retries=93 | stage=1 used=2,428,575,744 cap=37,145,864,396 waiting=0 running=40 retries=93 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=1684 stage=1 total_retries=93 | stage=1 used=1,810,063,360 cap=37,145,864,396 waiting=0 running=29 retries=93 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-a115216ed219cc5b pin_req_id=None from_max_tokens=75 to_max_tokens=512 input_tokens=632
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=1693 stage=1 total_retries=94 | stage=1 used=1,008,623,616 cap=37,145,864,396 waiting=0 running=16 retries=94 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-981e0f52b8d85a6a pin_req_id=None from_max_tokens=68 to_max_tokens=512 input_tokens=569
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-beb96c5f6aa7682d pin_req_id=None from_max_tokens=83 to_max_tokens=512 input_tokens=695
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-80f35993e197f90a pin_req_id=None from_max_tokens=137 to_max_tokens=512 input_tokens=1137
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=1731 stage=1 total_retries=97 | stage=1 used=693,805,056 cap=37,145,864,396 waiting=0 running=10 retries=97 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-90e93f42bf8c80fa pin_req_id=None from_max_tokens=128 to_max_tokens=512 input_tokens=1081
+[0;36m(APIServer pid=20)[0;0m [sem-map] retry-trigger stage=1 position=2 request_id=chatcmpl-a9fe37f728f21012 pin_req_id=None from_max_tokens=101 to_max_tokens=512 input_tokens=849
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=2153 stage=1 total_retries=99 | stage=1 used=550,502,400 cap=37,145,864,396 waiting=0 running=7 retries=99 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=2157 stage=1 total_retries=99 | stage=1 used=415,686,656 cap=37,145,864,396 waiting=0 running=5 retries=99 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=1724 stage=1 total_retries=99 | stage=1 used=174,841,856 cap=37,145,864,396 waiting=0 running=2 retries=99 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:24:59 [loggers.py:248] Engine 000: Avg prompt throughput: 1808.3 tokens/s, Avg generation throughput: 203.0 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 0.0%, Prefix cache hit rate: 49.2%
+[0;36m(APIServer pid=20)[0;0m [scheduler] finish task=2048 stage=1 total_retries=99 | stage=1 used=94,560,256 cap=37,145,864,396 waiting=0 running=1 retries=99 deferred_parents=0 deferred_reserved=0
+[0;36m(APIServer pid=20)[0;0m len(out)975
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:25:09 [loggers.py:248] Engine 000: Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 0.0 tokens/s, Running: 0 reqs, Waiting: 0 reqs, GPU KV cache usage: 0.0%, Prefix cache hit rate: 49.2%
+[0;36m(APIServer pid=20)[0;0m INFO 11-01 22:25:09 [launcher.py:110] Shutting down FastAPI HTTP server.
+[rank0]:[W1101 22:25:09.939808170 ProcessGroupNCCL.cpp:1524] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
+[0;36m(APIServer pid=20)[0;0m INFO:     Shutting down
+[0;36m(APIServer pid=20)[0;0m INFO:     Waiting for application shutdown.
+[0;36m(APIServer pid=20)[0;0m INFO:     Application shutdown complete.

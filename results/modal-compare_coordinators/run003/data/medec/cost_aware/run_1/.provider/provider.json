@@ -1,0 +1,10 @@
+{
+  "provider": "modal",
+  "image": "viniciuscsreis/kalypso-bench@sha256:5dea2538648f120889f4dfb93425c8c53331050e6f2eaf9a365b44462f9d3beb",
+  "sandbox_id": "sb-vaNrhAOvYMT9rxXUGNyTjl",
+  "directory": "C:\\Users\\skyei\\multi-worker-kalypso\\results\\modal-compare_coordinators\\run003\\data\\medec\\cost_aware\\run_1",
+  "services": [
+    "leader-1",
+    "worker-1"
+  ]
+}

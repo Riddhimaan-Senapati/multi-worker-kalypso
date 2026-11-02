@@ -1,0 +1,46 @@
+services:
+  leader-1:
+    image: viniciuscsreis/kalypso-bench@sha256:5dea2538648f120889f4dfb93425c8c53331050e6f2eaf9a365b44462f9d3beb
+    working_dir: /workspace/project
+    entrypoint:
+    - python3
+    - -m
+    - vllm_bench.service
+    command:
+    - .vllm_bench/scripts/start_engine.py
+    init: true
+    shm_size: 2gb
+    volumes:
+    - type: bind
+      source: C:\Users\skyei\multi-worker-kalypso\vllm_benchmark\vllm_bench
+      target: /opt/vllm-bench-lib/vllm_bench
+      read_only: true
+    - type: bind
+      source: C:\Users\skyei\multi-worker-kalypso\results\local-compare_coordinators\run003\data\medec\baseline\run_1
+      target: /run/vllm-bench/trial
+    - model_cache:/kalypso-cache
+    - type: bind
+      source: C:\Users\skyei\multi-worker-kalypso
+      target: /workspace/project
+      read_only: true
+    environment:
+      VLLM_BENCH_CONTEXT: /run/vllm-bench/trial/.provider/leader-1.json
+      PYTHONPATH: /opt/vllm-bench-lib
+      PYTHONUNBUFFERED: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      HF_HOME: /kalypso-cache/huggingface
+      VLLM_CACHE_ROOT: /kalypso-cache/vllm
+      NO_PROXY: '*'
+    ports:
+    - 127.0.0.1::8000
+    deploy:
+      resources:
+        reservations:
+          devices:
+          - driver: nvidia
+            capabilities:
+            - gpu
+            count: all
+volumes:
+  model_cache:
+    name: vllm-bench-model-cache

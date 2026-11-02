@@ -96,6 +96,30 @@ def run(name):
     ]
     print(f"Starting {name} client: {command}", flush=True)
     subprocess.run(command, env=environment, check=True)
+    if name == "medec" and not dataset_path:
+        save_medec_scores(dataset / inputs["MEDEC_CSV"])
+
+
+def save_medec_scores(csv_path):
+    """Save MEDEC accuracy as scores.json in the trial directory for reports.
+
+    Scoring problems are logged without failing the completed benchmark."""
+    sys.path.insert(0, str(enviroment.project_dir / "tools"))
+    try:
+        import score_medec
+
+        result = score_medec.score(enviroment.output_dir / "response.json", csv_path)
+    except Exception as error:
+        print(f"MEDEC scoring skipped: {error}", flush=True)
+        return
+    finally:
+        sys.path.pop(0)
+    detection = result["detection"]
+    print(
+        f"MEDEC scores: f1 {detection['f1']:.3f}, accuracy {detection['accuracy']:.3f}, "
+        f"sentence ID end to end {result['sentence_id']['end_to_end_accuracy']:.3f}",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

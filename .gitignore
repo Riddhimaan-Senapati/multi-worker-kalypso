@@ -243,8 +243,12 @@ vllm/kalypso/data/json
 
 # Standalone benchmark CLI runtime and generated wheel
 /.vllm-bench/
-/results/
+/results/*
 /.vllm_bench/docker/wheels/
-results
+results/*
 
 /.vllm_bench/state.json
+
+# Allowing specific results:
+!results/modal-compare_coordinators/run003/*
+!results/local-compare_coordinators/run003/*

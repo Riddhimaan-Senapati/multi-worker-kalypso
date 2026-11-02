@@ -62,9 +62,7 @@ class SemFilter(BaseOp):
     
     def estimate_tokens(self, ctx):
         _, prompt = self._build_prompts(ctx)
-            
-        prompt_str = KVMemoryManager.get_instance().apply_chat_template(prompt)
-        prompt_token_len = KVMemoryManager.get_instance().token_length(prompt_str)
+        prompt_token_len = self.input_tokens(ctx, prompt)
 
         return prompt_token_len + self.max_tokens
 
@@ -86,6 +84,7 @@ class SemFilter(BaseOp):
                 pin=self.pin,
                 priority=priority,
                 affinity_key=ctx.state.affinity_key,
+                input_tokens=self.input_tokens(ctx, prompt),
         )
         if self.pin:
             ctx.state.pin_req_id = output.request_id
@@ -350,8 +349,7 @@ class CascadeOperator(BaseOp):
 
     def estimate_tokens(self, ctx):
         _, prompt = self._build_prompts(ctx)
-        prompt_str = KVMemoryManager.get_instance().apply_chat_template(prompt)
-        prompt_token_len = KVMemoryManager.get_instance().token_length(prompt_str)
+        prompt_token_len = self.input_tokens(ctx, prompt)
         return prompt_token_len + self.max_tokens
 
     @staticmethod
@@ -452,6 +450,7 @@ class CascadeOperator(BaseOp):
             pin=self.pin,
             priority=priority,
             affinity_key=ctx.state.affinity_key,
+            input_tokens=self.input_tokens(ctx, prompt),
         )
         if self.pin:
             ctx.state.pin_req_id = output.request_id

@@ -22,6 +22,18 @@ from vllm.kalypso.worker import Worker
 
 
 class CoordinatorTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.manager = SimpleNamespace(
+            token_length=lambda _: 1,
+            apply_chat_template=lambda _: "prompt",
+        )
+        patcher = patch(
+            "vllm.kalypso.budget.KVMemoryManager.get_instance",
+            return_value=self.manager,
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     async def test_single_worker_preserves_executor_calls_and_results(self):
         result = CompletionResult("answer", "request-1", "stop")
         executor = SimpleNamespace(
@@ -62,7 +74,7 @@ class CoordinatorTests(unittest.IsolatedAsyncioTestCase):
             ),
             unpin=AsyncMock(),
         )
-        manager = SimpleNamespace(token_length=lambda _: 1)
+        manager = self.manager
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "rows.csv"
             path.write_text("data\nleft row\n")

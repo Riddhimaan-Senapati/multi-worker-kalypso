@@ -58,8 +58,7 @@ class SemMap(BaseOp):
 
         if prompt_token_len is None:
             prompt = self._build_prompt(ctx)
-            prompt_str = KVMemoryManager.get_instance().apply_chat_template(prompt)
-            prompt_token_len = KVMemoryManager.get_instance().token_length(prompt_str)
+            prompt_token_len = self.input_tokens(ctx, prompt)
 
         ratio = MapRatioEstimator.instance().get_ratio(self.position)
         return int(ratio * prompt_token_len) if ratio else int(prompt_token_len)  #1
@@ -70,8 +69,7 @@ class SemMap(BaseOp):
 
     def estimate_tokens(self, ctx):
         prompt = self._build_prompt(ctx)
-        prompt_str = KVMemoryManager.get_instance().apply_chat_template(prompt)
-        prompt_token_len = KVMemoryManager.get_instance().token_length(prompt_str)
+        prompt_token_len = self.input_tokens(ctx, prompt)
         self.max_tokens = self._planned_max_tokens(ctx, prompt_token_len)
         return prompt_token_len + self.max_tokens
     
@@ -82,8 +80,7 @@ class SemMap(BaseOp):
         previous_pin_req_id = ctx.state.pin_req_id if self.pin else None
 
         prompt = self._build_prompt(ctx)
-        prompt_str = KVMemoryManager.get_instance().apply_chat_template(prompt)
-        input_token_len = KVMemoryManager.get_instance().token_length(prompt_str)
+        input_token_len = self.input_tokens(ctx, prompt)
         max_tokens = self._planned_max_tokens(ctx, input_token_len)
 
         output = await coordinator.execute(

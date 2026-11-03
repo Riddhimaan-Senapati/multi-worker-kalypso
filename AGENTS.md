@@ -33,8 +33,7 @@ Two tracks produced numbers:
 ## State of the project
 
 As of 2026-11-03: branch `fever/harness`, draft PR #64 into `main`. The branch
-carries the scheduler metrics, remote retries, the shared benchmark client
-builder, the FEVER index tools, the Modal CLI configs and patch, the Unity
+carries the scheduler metrics, remote retries, the FEVER index tools, the Modal CLI configs and patch, the Unity
 scripts, and the served-model fix. The Modal harness (`modal_fever/`,
 `runpod.py`, the upload server) and the Modal figure index were removed; no
 published number came from them.
@@ -158,8 +157,6 @@ transport retries from `vllm/kalypso/metrics.py`.
 - `vllm/kalypso/sem_ops/`: the operators; each LLM operator calls the
   coordinator once per tuple, classify twice, joins none.
 - `vllm/kalypso/data/data.py`: SemContexts and per-row affinity keys.
-- `vllm/kalypso/benchmark/builder.py`: the request, timer and summary shared
-  by the four benchmark clients.
 
 `docs/getting_started/kalypso_reading_order.md` maps the files but is stale on
 some line numbers and omits affinity_hash and `metrics.py`.

@@ -1,1 +1,3 @@
-from .plan import SemanticPlan
+
+from .plan import SemanticPlan  
+from .pipeline import SemanticPipeline

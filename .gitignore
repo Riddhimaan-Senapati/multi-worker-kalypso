@@ -259,3 +259,5 @@ vllm/kalypso/data/json
 
 # Local FEVER run data. The durable copy is on the kalypso-fever volume.
 /results-riddhimaan/
+# The Modal-era snapshot, kept locally after the Unity results replaced it.
+/results-riddhimaan-old/

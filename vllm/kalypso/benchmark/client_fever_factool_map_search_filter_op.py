@@ -1,12 +1,8 @@
 import json
 import os
 
+import builder
 import scenarios
-from builder import (
-    SemanticQueryBuilder as BaseSemanticQueryBuilder,
-    check_cascade_server,
-    response_summary,
-)
 from cli_utils import dataset_path, parse_query_args
 
 DEFAULT_ICP_ADDRESS = "127.0.0.1"
@@ -23,7 +19,7 @@ DEFAULT_FEVER_CLAIMS_CSV = dataset_path(
     "fever/fever_claims_sample_1000_data.csv",
 )
 
-class SemanticQueryBuilder(BaseSemanticQueryBuilder):
+class SemanticQueryBuilder(builder.SemanticQueryBuilder):
 
     def indexed_search(
         self,
@@ -134,7 +130,7 @@ if __name__ == "__main__":
     ))
     use_cascade = os.environ.get("FEVER_USE_CASCADE", "1") == "1"
     if use_cascade:
-        check_cascade_server(
+        builder.check_cascade_server(
             os.environ.get("FEVER_CASCADE_CHECK_API_BASE", cascade_api_base)
         )
 
@@ -165,5 +161,5 @@ if __name__ == "__main__":
             json.dump(result, stream, indent=2)
 
     print("\nResponse Summary:")
-    print(json.dumps(response_summary(result), indent=2))
+    print(json.dumps(builder.response_summary(result), indent=2))
     print(f"\nTotal request time: {latency:.3f} seconds")

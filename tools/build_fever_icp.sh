@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Provision the FEVER ColBERT ICP service: a dedicated venv
-# (ColBERT pins differ from Kalypso's), the FEVER wiki-pages corpus, and
-# the ColBERT index. Index construction uses the local GPU and
-# runs once; reruns resume the data download, keep the built index, and
-# only repeat pip resolves (all guarded).
+# Provision the FEVER ColBERT ICP service: a dedicated venv (ColBERT's pins
+# differ from Kalypso's), the wiki-pages corpus, and the index, built once on
+# the local GPU. Reruns resume the download and keep the built index.
 set -euo pipefail
 
 fever_root="${FEVER_ROOT:-/workspace/fever_icp}"
@@ -31,12 +29,9 @@ echo "== installing torch ($torch_platform)"
 "$PIP" install --quiet "torch==2.9.0" \
     --extra-index-url "https://download.pytorch.org/whl/$torch_platform"
 echo "== installing ColBERT $colbert_commit and runtime deps"
-# The explicit set is what `import colbert` and vector_service.py need
-# locally; installed from the git tree without its frozen cosmetic pins.
-# transformers is pinned: 5.x renames the tied-weights API and ColBERT
-# 0.2.22 fails to load its checkpoint against it. faiss-gpu is required for
-# indexing: ColBERT's kmeans falls back to CPU with faiss-cpu and then takes
-# hours instead of minutes.
+# What `import colbert` and vector_service.py need, without ColBERT's frozen
+# pins. transformers 5.x breaks ColBERT 0.2.22's checkpoint load; faiss-cpu
+# would make ColBERT's kmeans take hours instead of minutes.
 "$PIP" install --quiet tqdm ujson datasets "transformers==4.46.3" numpy \
     faiss-gpu-cu12 GitPython sentencepiece scipy fastapi uvicorn pydantic \
     requests ninja python-dotenv bitarray flask
@@ -44,9 +39,8 @@ echo "== installing ColBERT $colbert_commit and runtime deps"
     "git+https://github.com/stanford-futuredata/ColBERT.git@$colbert_commit"
 "$venv/bin/python" -c "import colbert, faiss; print('ColBERT import OK')"
 
-# ColBERT compiles decompress_residuals.cu during training. Runtime CUDA
-# images ship the libraries without nvcc, which fails only after the kmeans
-# finishes, so install the compiler here and prove it works before the build.
+# ColBERT compiles decompress_residuals.cu after the kmeans, and runtime CUDA
+# images lack nvcc, so install it and prove the extension builds first.
 if ! command -v nvcc >/dev/null 2>&1 && [ ! -x /usr/local/cuda/bin/nvcc ]; then
     echo "== installing nvcc for ColBERT's CUDA extension"
     apt-get update -qq

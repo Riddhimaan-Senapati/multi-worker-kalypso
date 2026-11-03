@@ -1,9 +1,6 @@
-"""Parts every benchmark client shares.
+"""The request, timer and summary shared by the benchmark clients.
 
-Each client is a script that builds one semantic plan, posts it to
-`/v1/semantic/query`, and prints the answer. The plan differs per benchmark, so
-the operator methods stay in the client. Everything around them is the same and
-lives here: the timer, the summary shape, and the request itself.
+Each client adds its own operator methods to SemanticQueryBuilder.
 """
 
 import json
@@ -38,8 +35,7 @@ class SemanticQueryBuilder:
     def execute(self, endpoint: str, *, echo_errors: bool = False):
         """Post the plan and return `(payload, elapsed)`.
 
-        `echo_errors` prints the server's body before re-raising, which the
-        clients that diagnose failed runs rely on.
+        `echo_errors` prints the server's error body before re-raising.
         """
         payload = self.build()
         print(json.dumps(payload, indent=2))
@@ -91,13 +87,6 @@ def response_summary(result: dict) -> dict:
         "latency_sec": result.get("latency_sec"),
         "response_keys": sorted(result.keys()),
     }
-
-
-def results_head(result: dict, limit: int = 5):
-    rows = result.get("results")
-    if not isinstance(rows, list):
-        return result
-    return rows[:limit]
 
 
 def check_cascade_server(api_base: str):

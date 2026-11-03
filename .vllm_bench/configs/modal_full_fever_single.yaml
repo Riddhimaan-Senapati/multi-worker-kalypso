@@ -1,13 +1,6 @@
-# The L40S:1 cell. The leader and ColBERT share the card, so the leader
-# keeps half of it.
-extends: modal_full_fever.yaml
+# The L40S:1 cell: the A100-40GB:1 layout on an L40S.
+extends: modal_full_fever_single_a100.yaml
 name: full_fever_single
 modal:
   app: vllm-bench-full-single
   gpu: L40S:1
-global_args:
-  gpu_memory_utilization: 0.5
-services:
-  fever_icp:
-    environment:
-      CUDA_VISIBLE_DEVICES: "0"

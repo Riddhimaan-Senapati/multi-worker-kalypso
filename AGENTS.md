@@ -75,74 +75,37 @@ robin), and that only the baseline retries tasks (9 per repeat).
 ## Unity cluster runs
 
 Workspace `/project/pi_dagarwal_umass_edu/project_4/kalypso` on `unity`
-(`ssh unity`). Paths below are relative to it.
+(`ssh unity`). `unity_scripts/README.md` covers its layout, the GPU layout, the
+scripts and how to submit. `unity_scripts/` in this repo is the source of
+truth; never edit the cluster copy alone. The pre-2026-11-03 originals are in
+`scripts_backup_20261103/` there. `kalypso_cell.sbatch` is still on the cluster
+but was deleted here; it asked for two GPUs while the layout needs three.
 
-- `src/`: this branch at `c9dc992` via `git archive` (no `.git`), installed
-  editable into `venv/`, plus the served-model fix applied by hand.
-- `venv/`: Python 3.12, torch 2.9.0+cu129, the vLLM 0.13.0rc4 wheel for
-  `vllm._C`, the repo as the `vllm` package, ColBERT, and the patched
-  `vllm_bench` 0.1.1 from `vllm_bench_src/`.
-- `fever_assets/full/`: the full index and `wikipedia.tsv`, copied from the
-  `kalypso-fever` Modal volume. `fever_assets/fever/`: the bundled 1,000-claim
-  minimal index, used only by the smoke gate.
-- Model and ColBERT checkpoint: the offline cache at
-  `/work/pi_dagarwal_umass_edu/project_4/file_storage/rsenapati_umass_edu/hf_cache`.
+- `src/` is this branch at `c9dc992` via `git archive` (no `.git`), plus the
+  served-model fix applied by hand; mirror any edit there back here.
 - Results: `src/results/unity_<class>/`, one vllm_bench run directory per GPU
-  class holding every scenario and repeat. `run_only` still writes one
-  `external-slurm_full_<scenario>_<class>/runNNN/` per repeat;
-  `collect_results.py` files those into the combined directory, and
-  `sources.json` maps each trial back.
-
-### Scripts
-
-`unity_scripts/` in this repo is the source of truth; copy it to the workspace
-root (command in `unity_scripts/README.md`) and never edit the cluster copy
-alone. The pre-2026-11-03 originals are in `scripts_backup_20261103/` there.
-`kalypso_cell.sbatch` is still on the cluster but was deleted here; it asked
-for two GPUs while the layout needs three.
-
-- `setup_kalypso.sh`, `install_cli.sh`, `fetch_model.sh`: rebuild the venv, the
-  patched CLI, and the checkpoint cache.
-- `prep_configs.sh`: writes `slurm_full_<scenario>_<class>.yaml`.
-- `run_scenario.sh`: starts ColBERT once, then per repeat restarts the leader
-  and worker (cold prefix cache), runs `vllm_bench run_only`, prints the
-  summary, and calls `collect_results.py`.
-- `collect_results.py`: replaces a scenario's trials in `unity_<class>/` under
-  a lock; `--all` backfills from the last three complete runs per scenario.
-- `fever_figures.py`: the two-page BioDEX-format report figures (PDF, a PNG
-  per page, `analysis.json`) in `unity_<class>/paper_figures/`. Defaults to
-  `l40s`; only L40S goes in the report for now.
-- `kalypso_full.sbatch`, `smoke_gate.sh`, `kalypso_smoke_gate.sbatch`,
-  `verify_setup.sh`: the job template, the one-GPU gate, and login-node checks.
-
-Layout: worker GPU 0, ColBERT GPU 1, leader GPU 2. The baseline starts no
-worker. Ports derive from `SLURM_JOB_ID`. Submit one job per scenario:
-
-```bash
-sbatch kalypso_smoke_gate.sbatch
-sbatch kalypso_full.sbatch round_robin
-sbatch --gres=gpu:a100:3 --constraint=a100-40g kalypso_full.sbatch round_robin
-```
-
-The template defaults to `gpu-highvram`, 3 L40S, 8 cores, 120 GB, four hours.
+  class holding every scenario and repeat, filed by `collect_results.py` from
+  the per-repeat `external-slurm_full_<scenario>_<class>/runNNN/` directories.
+- `fever_figures.py` draws the two-page BioDEX-format report figures into
+  `unity_<class>/paper_figures/`; only L40S goes in the report for now.
 
 ### Environment and scheduling
 
-- Never run `docker/kalypso/prepare.py` against the 0.13.0rc4 wheel; it fails
-  at `v1/core/sched/scheduler.py`.
 - Batch jobs have no Lmod. `CUDA_HOME=/modules/uri_apps/software/CUDA/12.8.0`
   is hardcoded; torch 2.9 (built for 12.9) accepts it with a warning.
 - ColBERT JIT-builds `decompress_residuals` once per arch under `flock` into
   `colbert_extensions/cuda-<arch>`. L40S is 8.9, A100 8.0.
 - Jobs run with `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`.
 - General-access A100-40GB is 8 cards on three nodes; only `uri-gpu017` has
-  four, so 3-GPU A100 jobs queue for that node. `--constraint=a100-40g` is
-  required, since `a100` also matches 80 GB. The account allows two 3-GPU jobs.
+  four, so 3-GPU A100 jobs queue for that node. The account allows two 3-GPU
+  jobs.
 - A cold `uri-gpu017` takes 15 to 20 minutes to stream the index from NFS, so
   the `fever_icp` health wait is 60 minutes.
 - The Unity venv has `vllm_bench` 0.1.1; `reports_v2` needs 0.1.4, which was
   run locally from a throwaway venv. `vllm_bench report` takes one run
   directory containing `run.json`.
+- The cluster gotchas in `unity_scripts/README.md` also apply, notably never
+  running `docker/kalypso/prepare.py` against the 0.13.0rc4 wheel.
 
 ## The served-model bug
 
@@ -171,8 +134,8 @@ out `a8a94f1`, apply `docs/patches/vllm-benchmark-kalypso-fork.patch`, and
 `parse_metrics` and makes `run_session` use `App.lookup`.
 
 The seven `modal_full_fever*.yaml` configs extend `modal_full_fever.yaml` (the
-A100-40GB:3 cell) and override only GPU, app name, ColBERT device and memory
-share; see `.vllm_bench/README.md`. The index lives in the `kalypso-fever`
+A100-40GB:3 cell), directly or through another cell; see
+`.vllm_bench/README.md`. The index lives in the `kalypso-fever`
 volume; `tools/build_fever_icp.sh` rebuilds it. Modal-era results are in
 `results-riddhimaan-old/`, with the paper tables in `PAPER_TABLES.md`. About
 $23.50 of Modal time went into the paper batch.
@@ -216,7 +179,7 @@ and the bookkeeping. Routing hints never reach executors. Virtual pinning only.
 .venv/bin/python -m unittest discover -s tests/kalypso
 ```
 
-61 tests, unittest not pytest. Run them before pushing.
+60 tests, unittest not pytest. Run them before pushing.
 
 ## Next work
 
@@ -244,7 +207,6 @@ and the bookkeeping. Routing hints never reach executors. Virtual pinning only.
 - The results data is local and ignored; a fresh clone lacks it.
 - Read Unity results from `unity_<class>/`, never the per-scenario `runNNN`
   directories, which hold one trial each.
-- The Unity `src/` has no `.git`; mirror any edit there back by hand.
 
 ## Conventions
 

@@ -1,17 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Thin ColBERT search wrapper.
+"""ColBERT search wrapper that vector_service.py imports from --colbert-wiki-path.
 
-vector_service.py's ColBERT backend imports this module by name
-(``from ColbertWiki import ColbertWiki``) from the directory given by
-``--colbert-wiki-path``. It wraps the ColBERT Searcher and exposes the
-one call the hitting ICP client needs: ``search(query_text, topk)``
-returning ``{"pid", "text", "score"}`` dicts.
-
-Two index layouts are supported:
-
-- ``experiment_root/<index_name>``, used by the bundled reduced archive.
-- ``experiment_root/<experiment>/indexes/<index_name>``, produced by
-  ``tools/build_colbert_index.py`` for the full corpus.
+The index sits at experiment_root/<index_name> (the bundled reduced archive) or
+experiment_root/<experiment>/indexes/<index_name> (tools/build_colbert_index.py).
 """
 
 from pathlib import Path
@@ -40,9 +31,7 @@ class ColbertWiki:
         colbert_root=None,
         checkpoint=None,
     ):
-        # colbert_root is accepted for signature compatibility with the
-        # original wrapper layout; the repository form of ColBERT needs
-        # no extra sys.path entry.
+        # colbert_root is unused; vector_service.py still passes it.
         index_root = resolve_index_root(experiment_root, experiment, index_name)
         with Run().context(
             RunConfig(experiment=experiment, root=experiment_root)

@@ -1598,11 +1598,8 @@ async def init_app_state(
         coordinator=getattr(args, "kalypso_coordinator", "round_robin"),
     )
     if workers is None:
-        # API requests must use the served alias; model_name is the resolved
-        # tokenizer path and the chat endpoint rejects it as an unknown model.
-        from vllm.kalypso.coordinator.single_worker_coordinator import (
-            SingleWorkerCoordinator,
-        )
+        # model_name is the resolved path; the chat endpoint only knows the alias.
+        from vllm.kalypso.coordinator import SingleWorkerCoordinator
         from vllm.kalypso.execution.vllm_executor import VLLMExecutor
         from vllm.kalypso.worker import Worker
 

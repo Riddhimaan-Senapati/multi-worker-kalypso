@@ -2,11 +2,8 @@ import json
 import os
 from pathlib import Path
 
+import builder
 import scenarios
-from builder import (
-    SemanticQueryBuilder as BaseSemanticQueryBuilder,
-    response_summary,
-)
 from cli_utils import dataset_path, parse_query_args
 
 DEFAULT_CONTRACT_DIR = dataset_path(
@@ -18,7 +15,7 @@ DEFAULT_HYPOTHESIS_DIR = dataset_path(
     "contract-nli/hypotheses",
 )
 
-class SemanticQueryBuilder(BaseSemanticQueryBuilder):
+class SemanticQueryBuilder(builder.SemanticQueryBuilder):
 
     def sem_filter(self, prompt: str):
         self.plan.append(
@@ -76,5 +73,5 @@ if __name__ == "__main__":
         Path(result_path).write_text(json.dumps(result, indent=2), encoding="utf-8")
 
     print("\nResponse Summary:")
-    print(json.dumps(response_summary(result), indent=2))
+    print(json.dumps(builder.response_summary(result), indent=2))
     print(f"\nTotal request time: {latency:.3f} seconds")

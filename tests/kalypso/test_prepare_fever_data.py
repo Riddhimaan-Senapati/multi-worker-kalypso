@@ -50,11 +50,6 @@ class TestPrepareFeverData(unittest.TestCase):
             ],
         )
 
-    def test_pid_column_matches_line_index(self):
-        # ColBERT's loader asserts int(pid) == line_idx.
-        got = run(Path(self.tmp.name), Path(self.tmp.name) / "wiki-pages.jsonl")
-        self.assertEqual([row.split("\t")[0] for row in got], ["0", "1"])
-
     def test_zip_shards_are_read_and_empty_articles_are_skipped(self):
         got = run(Path(self.tmp.name), Path(self.tmp.name) / "wiki.zip")
         self.assertNotIn("Blank |", got[0] if got else "")

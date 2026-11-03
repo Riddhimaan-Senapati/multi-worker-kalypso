@@ -1,10 +1,9 @@
 # Kalypso benchmark integration
 
-The CLI is an external dependency, not part of this repository. These configs
-need a `vllm-benchmark` checkout at `a8a94f1` or later, carrying the local
-changes in `docs/patches/vllm-benchmark-kalypso-fork.patch`: `kalypso:*` metrics
-and a deployed Modal app. The `modal.volumes` support is upstream at `a8a94f1`.
-Build it, then install it into a host environment with Modal support:
+The CLI is external. These configs need a `vllm-benchmark` checkout at
+`a8a94f1` or later (the published 0.1.1 rejects `volumes`) with
+`docs/patches/vllm-benchmark-kalypso-fork.patch` applied for `kalypso:*`
+metrics and a deployed Modal app:
 
 ```bash
 git clone https://github.com/viniciusCSreis/vllm_benchmark
@@ -12,9 +11,6 @@ cd vllm_benchmark && git checkout a8a94f1
 git apply -p1 /path/to/multi-worker-kalypso/docs/patches/vllm-benchmark-kalypso-fork.patch
 python -m pip install '.[modal]'
 ```
-
-The published `vllm-benchmark 0.1.1` release rejects the `volumes` field, so a
-plain `pip install vllm-benchmark` will not run these configs.
 
 ## Config files
 
@@ -38,8 +34,8 @@ Benchmark selection does not require another config file.
 
 Six configs cover the layout-by-GPU matrix on the full 5.4M-document index in
 the `kalypso-fever` volume, mounted at `/fever`. Each extends
-`modal_full_fever.yaml` and overrides only the GPU, app name, ColBERT device and
-memory share.
+`modal_full_fever.yaml`, directly or through another cell, and overrides only
+the GPU, app name, ColBERT device and memory share.
 
 | Layout | A100-40GB | L40S |
 | --- | --- | --- |

@@ -2,19 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Convert the FEVER wiki-pages corpus into a ColBERT collection TSV.
 
-Input formats accepted:
-  - a wiki-pages .zip (from https://fever.ai/download/fever/wiki-pages.zip)
-  - a directory of wiki-*.jsonl shards
-  - a single .jsonl file
-
-Each article becomes one collection row, tab-separated as
-"<pid>\t<title> | <abstract text>". ColBERT's collection loader asserts
-that the pid equals the zero-based row index, so skipped rows never leave
-a gap.
-
-The output is the --colbert-collection that tools/serve_fever_icp.sh
-passes to the ColBERT ICP service, and the collection that
-tools/build_fever_icp.sh indexes.
+Accepts the wiki-pages .zip (https://fever.ai/download/fever/wiki-pages.zip),
+a directory of wiki-*.jsonl shards, or one .jsonl file. Each article becomes
+"<pid>\t<title> | <text>"; ColBERT asserts the pid equals the row index, so
+skipped rows leave no gap. tools/build_fever_icp.sh indexes the output.
 """
 
 import argparse
@@ -24,35 +15,24 @@ import zipfile
 from pathlib import Path
 
 
-def iter_articles(source: Path):
-    # FEVER shards contain a few stray non-UTF-8 bytes (Latin-1 degree signs
-    # and the like), so decode leniently instead of aborting the whole corpus.
+def iter_lines(source: Path):
+    # A few FEVER shards carry stray Latin-1 bytes; decode leniently.
     if source.is_dir():
-        for shard in sorted(source.glob("*.jsonl")):
-            for line in shard.open(encoding="utf-8", errors="replace"):
-                if line.strip():
-                    yield line
+        shards = sorted(source.glob("*.jsonl"))
     elif source.suffix == ".zip":
         with zipfile.ZipFile(source) as archive:
             for name in sorted(archive.namelist()):
                 if name.endswith(".jsonl"):
                     with archive.open(name) as raw:
-                        for line in io.TextIOWrapper(
+                        yield from io.TextIOWrapper(
                             raw, encoding="utf-8", errors="replace"
-                        ):
-                            if line.strip():
-                                yield line
+                        )
+        return
     else:
-        for line in source.open(encoding="utf-8", errors="replace"):
-            if line.strip():
-                yield line
-
-
-def article_text(row: dict) -> str:
-    # FEVER wiki-pages rows carry "text" (the abstract) and are single-line
-    # JSON already; nothing may contain a raw newline or a tab.
-    text = " ".join((row.get("text") or "").split())
-    return text
+        shards = [source]
+    for shard in shards:
+        with shard.open(encoding="utf-8", errors="replace") as stream:
+            yield from stream
 
 
 def main():
@@ -68,16 +48,17 @@ def main():
     written = skipped = 0
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", encoding="utf-8") as out:
-        for raw in iter_articles(args.wiki_pages):
+        for raw in iter_lines(args.wiki_pages):
+            if not raw.strip():
+                continue
             try:
                 row = json.loads(raw)
             except json.JSONDecodeError:
-                skipped += 1
-                continue
+                row = None
             if not isinstance(row, dict):
                 skipped += 1
                 continue
-            text = article_text(row)
+            text = " ".join((row.get("text") or "").split())
             if not text:
                 continue
             body = text if args.no_title else f"{row.get('id', '')} | {text}"

@@ -2,11 +2,8 @@ import json
 import os
 from pathlib import Path
 
+import builder
 import scenarios
-from builder import (
-    SemanticQueryBuilder as BaseSemanticQueryBuilder,
-    response_summary,
-)
 from cli_utils import dataset_path, parse_query_args
 
 DEFAULT_ICP_ADDRESS = "127.0.0.1"
@@ -20,7 +17,7 @@ DEFAULT_ICP_ORACLE_MAX_TOKENS = 8
 DEFAULT_ARTICLE_DIR = dataset_path("articles_500", "biodex/articles_500")
 DEFAULT_REACTION_DIR = dataset_path("reactions", "biodex/reactions")
 
-class SemanticQueryBuilder(BaseSemanticQueryBuilder):
+class SemanticQueryBuilder(builder.SemanticQueryBuilder):
 
     def cartesian_product(
         self,
@@ -104,14 +101,12 @@ if __name__ == "__main__":
         )
     )
 
+
     result, latency = query.execute(endpoint, echo_errors=True)
 
-    result_path = os.environ.get("KALYPSO_RESULT_PATH") or os.environ.get(
-        "BIODEX_RESULT_PATH"
-    )
-    if result_path:
+    if result_path := os.environ.get("KALYPSO_RESULT_PATH"):
         Path(result_path).write_text(json.dumps(result, indent=2), encoding="utf-8")
 
     print("\nResponse Summary:")
-    print(json.dumps(response_summary(result), indent=2))
+    print(json.dumps(builder.response_summary(result), indent=2))
     print(f"\nTotal request time: {latency:.3f} seconds")

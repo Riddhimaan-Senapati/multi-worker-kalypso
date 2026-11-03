@@ -32,9 +32,9 @@ class RemoteExecutor(VLLMExecutor):
     the model name served by that endpoint. Call aclose() when finished;
     an injected HTTP client remains owned by the caller.
 
-    Virtual-pinning inference calls retry selected transport errors on the same
-    worker. A lost response can result in duplicate GPU work; this is not an
-    exactly-once protocol. HTTP error statuses and read/pool timeouts propagate.
+    Inference calls retry transient transport errors on the same worker, so a
+    lost response can duplicate GPU work. HTTP errors and read/pool timeouts
+    propagate.
     """
 
     def __init__(

@@ -2,11 +2,8 @@ import json
 import os
 from pathlib import Path
 
+import builder
 import scenarios
-from builder import (
-    SemanticQueryBuilder as BaseSemanticQueryBuilder,
-    response_summary,
-)
 from cli_utils import dataset_path, parse_query_args
 
 DEFAULT_MEDEC_CSV = dataset_path(
@@ -18,7 +15,7 @@ DEFAULT_CASCADE_API_BASE = "http://localhost:8006/v1"
 DEFAULT_CASCADE_LOW_THRESHOLD = 0.5
 DEFAULT_CASCADE_HIGH_THRESHOLD = 1.0
 
-class SemanticQueryBuilder(BaseSemanticQueryBuilder):
+class SemanticQueryBuilder(builder.SemanticQueryBuilder):
 
     def sem_filter(
         self,
@@ -84,5 +81,5 @@ if __name__ == "__main__":
         Path(result_path).write_text(json.dumps(result, indent=2), encoding="utf-8")
 
     print("\nResponse Summary:")
-    print(json.dumps(response_summary(result), indent=2))
+    print(json.dumps(builder.response_summary(result), indent=2))
     print(f"\nTotal request time: {latency:.3f} seconds")

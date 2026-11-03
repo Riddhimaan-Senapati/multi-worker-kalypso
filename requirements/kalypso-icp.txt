@@ -10,3 +10,4 @@ fastapi >= 0.115.0
 pydantic >= 2.12.0
 uvicorn
 requests >= 2.26.0
+litellm >= 1.75.0, < 2  # cascade helper calls

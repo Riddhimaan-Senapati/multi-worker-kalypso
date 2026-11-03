@@ -421,6 +421,7 @@ class CascadeOperator(BaseOp):
             "model": f"hosted_vllm/{self.model_name}",
             "messages": messages,
             "api_base": self.api_base,
+            "api_key": "EMPTY",
             "max_tokens": self.max_tokens,
             "temperature": self.temperature,
             "seed": self.seed,

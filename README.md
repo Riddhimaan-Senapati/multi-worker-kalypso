@@ -122,7 +122,6 @@ Each dataset's path can still be overridden directly with `MEDEC_CSV`,
 The full datasets are sized for GPU servers; on a CPU-only machine expect
 minutes per 10 records (see `docs/getting_started/kalypso_macos.md`).
 
-
 ## Citation
 
 If you use Kalypso, please cite our [paper](https://arxiv.org/abs/2607.23815):
@@ -152,4 +151,4 @@ If you use Kalypso, please cite our [paper](https://arxiv.org/abs/2607.23815):
 
 Run Compose-based benchmark scenarios using the standalone `vllm_bench` package.
 See [the integration guide](.vllm_bench/README.md) and
-[base.yaml](.vllm_bench/configs/base.yaml) and [medec.yaml](.vllm_bench/configs/medec.yaml) for setup, scripts, model settings, and scenarios.
+[base.yaml](.vllm_bench/configs/base.yaml) for setup, scripts, model settings, and scenarios.

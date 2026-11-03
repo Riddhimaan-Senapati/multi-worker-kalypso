@@ -1,15 +1,18 @@
 # Kalypso benchmark integration
 
-The standalone CLI lives in `../vllm_benchmark`. Install it locally while the
-package is unpublished:
+The CLI is external. These configs need `vllm-benchmark` v0.1.4 or later (the
+published 0.1.1 rejects `volumes`):
 
 ```bash
-python -m pip install -r requirements/kalypso-benchmark-cli.txt
+git clone https://github.com/viniciusCSreis/vllm_benchmark
+cd vllm_benchmark && git checkout v0.1.4
+python -m pip install '.[modal]'
 ```
 
 ## Config files
 
-The project uses exactly four config files:
+The configs live in `.vllm_bench/configs/`: `base.yaml`, three reduced-corpus
+environments, and the seven full-FEVER files below.
 
 | File | Purpose |
 | --- | --- |
@@ -23,6 +26,36 @@ Silicon or `--config modal_0_5b` / `--config modal_7b` for Modal.
 `base.yaml` holds shared definitions and is not a runnable environment by itself.
 Change `global_args.model` in an environment file to select another model.
 Benchmark selection does not require another config file.
+
+### Full FEVER corpus
+
+Six configs cover the layout-by-GPU matrix on the full 5.4M-document index in
+the `kalypso-fever` volume, mounted at `/fever`. Each extends
+`modal_full_fever.yaml`, directly or through another cell, and overrides only
+the GPU, app name, ColBERT device and memory share.
+
+| Layout | A100-40GB | L40S |
+| --- | --- | --- |
+| 1 GPU, leader and ColBERT share GPU 0 | `modal_full_fever_single_a100` | `modal_full_fever_single` |
+| 2 GPU, leader on GPU 1, ColBERT on GPU 0 | `modal_full_fever_baseline` | `modal_full_fever_baseline_l40s` |
+| 3 GPU, worker GPU 0, ColBERT GPU 1, leader GPU 2 | `modal_full_fever` | `modal_full_fever_l40s` |
+
+All run 1,000 claims with Qwen2.5-7B, no cascade, 8192 context, 8 sequences and
+1024 batched tokens. `gpu_memory_utilization` is 0.9 with a dedicated GPU and
+0.5 when the leader shares one with ColBERT. Only the 3-GPU cells can run a
+worker. `modal_full_fever_smoke` is 20 claims on one A100-40GB, about $0.05:
+
+```bash
+vllm_bench run_scenarios --config modal_full_fever_smoke \
+  --benchmark fever_no_cascade_model --scenario baseline
+vllm_bench run_scenarios --config modal_full_fever_l40s \
+  --benchmark fever_no_cascade_model \
+  --scenario baseline round_robin affinity_hash cost_aware
+```
+
+The index is already in the volume. To rebuild it, run
+`FEVER_ROOT=/fever/fever_icp bash tools/build_fever_icp.sh` on a GPU machine
+with the volume mounted. Results land under `results/modal-<name>/runNNN/`.
 
 ## Build images
 
@@ -57,9 +90,10 @@ Modal mounts its model-cache volume at `/mnt/vllm-bench-cache` and overrides
 separate from caches baked into the Docker image. The GPU Dockerfile explicitly
 sets `PIP_CACHE_DIR` so package downloads use the BuildKit pip cache mount.
 
-Each Modal `run_scenarios` invocation creates a fresh temporary app. The CLI
-collects service logs and stops the app when the run completes or is interrupted.
-Subsequent invocations create a new app; stopped apps may remain in Modal history.
+`run_session` looks up the deployed app by name and creates it if missing, so a
+run survives a dropped client connection and a stopped app self-heals on the next
+lookup. The CLI collects service logs and stops its sandboxes when the run
+completes or is interrupted.
 
 ICP dependencies are in `requirements/kalypso-icp.txt` for BioDEX's FAISS
 service and HTTP clients, and `requirements/kalypso-fever.txt` for ColBERT and
@@ -87,15 +121,15 @@ shell does not expand them into filenames.
 
 ```bash
 # Every MedEC scenario on Apple Silicon:
-vllm_bench run_scenarios --config local_cpu_arm --benchmark medec --scenarios '*'
+vllm_bench run_scenarios --config local_arm --benchmark medec --scenarios '*'
 # Baseline across every benchmark:
-vllm_bench run_scenarios --config local_cpu_arm --benchmark '*' --scenario baseline
+vllm_bench run_scenarios --config local_arm --benchmark '*' --scenario baseline
 # Every benchmark/scenario on Modal:
-vllm_bench run_scenarios --config modal --benchmarks '*' --scenarios '*'
+vllm_bench run_scenarios --config modal_7b --benchmarks '*' --scenarios '*'
 # A subset:
-vllm_bench run_scenarios --config modal --benchmark medec contract_nli --scenario round_robin cost_aware
+vllm_bench run_scenarios --config modal_7b --benchmark medec contract_nli --scenario round_robin cost_aware
 # Start one scenario and stream logs:
-vllm_bench up --config local_cpu_arm --benchmark medec --scenario baseline
+vllm_bench up --config local_arm --benchmark medec --scenario baseline
 vllm_bench down
 ```
 
@@ -142,7 +176,7 @@ The shared image supplies both runtimes and precompiled ColBERT extensions.
 Rebuild and publish the image before using the new FEVER startup.
 
 ```bash
-vllm_bench run_scenarios --config local_cpu_arm \
+vllm_bench run_scenarios --config local_arm \
   --benchmarks fever_with_cascade_model fever_no_cascade_model \
   --scenarios baseline round_robin affinity_hash cost_aware
 ```

@@ -3,8 +3,10 @@
 
 """CPU-only checks: python -m unittest discover -s tests/kalypso."""
 
+import asyncio
 import json
 import unittest
+from unittest.mock import AsyncMock, patch
 from urllib.parse import urlparse, urlsplit
 
 import httpx
@@ -28,11 +30,13 @@ class RemoteExecutorTests(unittest.IsolatedAsyncioTestCase):
         }
         self.status = 200
         self.error = None
+        self.failures = []
 
         def handle(request):
             self.requests.append(request)
-            if self.error is not None:
-                raise self.error
+            error = self.failures.pop(0) if self.failures else self.error
+            if error is not None:
+                raise error
             return httpx.Response(self.status, json=self.response)
 
         self.client = httpx.AsyncClient(transport=httpx.MockTransport(handle))
@@ -50,6 +54,7 @@ class RemoteExecutorTests(unittest.IsolatedAsyncioTestCase):
             model="test-model",
             url=urlparse("http://worker:8001"),
             client=self.client,
+            retry_backoff=0,
         )
 
     async def test_text_execution_calls_remote_completion_endpoint(self):
@@ -138,11 +143,153 @@ class RemoteExecutorTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(raised.exception.response.status_code, 503)
         self.assertEqual(len(self.requests), 1)
 
-    async def test_connection_error_propagates(self):
+    async def test_persistent_connection_error_propagates_after_retry_budget(self):
         self.error = httpx.ConnectError("worker unavailable")
-        with self.assertRaises(httpx.ConnectError):
+        with self.assertRaises(httpx.ConnectError) as raised:
+            await self.executor.execute(self.raw_request, "text", 12)
+        self.assertIs(raised.exception, self.error)
+        self.assertEqual(len(self.requests), 3)
+
+    async def test_transient_transport_errors_retry_identical_request_on_same_worker(
+        self,
+    ):
+        for error in (
+            httpx.ReadError,
+            httpx.ConnectError,
+            httpx.ConnectTimeout,
+            httpx.WriteError,
+            httpx.RemoteProtocolError,
+        ):
+            with self.subTest(error=error):
+                self.requests.clear()
+                self.failures = [error("transient")]
+                result = await self.executor.execute(self.raw_request, "text", 12)
+                self.assertEqual(result.text, "remote completion")
+                self.assertEqual(len(self.requests), 2)
+                self.assertEqual(self.requests[0].url, self.requests[1].url)
+                self.assertEqual(self.requests[0].content, self.requests[1].content)
+                self.assertEqual(self.requests[0].headers, self.requests[1].headers)
+
+    async def test_two_read_failures_then_chat_success(self):
+        self.failures = [httpx.ReadError("lost"), httpx.ReadError("lost again")]
+        result = await self.executor.execute(
+            self.raw_request, [{"role": "user", "content": "text"}], 12
+        )
+        self.assertEqual(result.text, "remote chat")
+        self.assertEqual(len(self.requests), 3)
+
+    async def test_retry_backoff_grows_and_uses_async_sleep(self):
+        self.executor.retry_backoff = 0.5
+        self.failures = [httpx.ReadError("lost"), httpx.ReadError("lost again")]
+        with (
+            patch(
+                "vllm.kalypso.execution.remote_executor.random.uniform", return_value=1
+            ),
+            patch(
+                "vllm.kalypso.execution.remote_executor.asyncio.sleep",
+                new_callable=AsyncMock,
+            ) as sleep,
+        ):
+            await self.executor.execute(self.raw_request, "text", 12)
+        self.assertEqual([call.args[0] for call in sleep.await_args_list], [0.5, 1.0])
+
+    async def test_cancellation_during_backoff_does_not_retry(self):
+        self.error = httpx.ReadError("lost")
+        with (
+            patch(
+                "vllm.kalypso.execution.remote_executor.asyncio.sleep",
+                side_effect=asyncio.CancelledError,
+            ),
+            self.assertRaises(asyncio.CancelledError),
+        ):
             await self.executor.execute(self.raw_request, "text", 12)
         self.assertEqual(len(self.requests), 1)
+
+    async def test_read_and_pool_timeouts_and_client_protocol_errors_do_not_retry(self):
+        for error in (httpx.ReadTimeout, httpx.PoolTimeout, httpx.LocalProtocolError):
+            with self.subTest(error=error):
+                self.requests.clear()
+                self.error = error("not retryable")
+                with self.assertRaises(error):
+                    await self.executor.execute(self.raw_request, "text", 12)
+                self.assertEqual(len(self.requests), 1)
+
+    async def test_retries_can_be_disabled(self):
+        executor = RemoteExecutor(
+            "test-model",
+            urlparse("http://worker:8001"),
+            client=self.client,
+            max_retries=0,
+        )
+        self.error = httpx.ReadError("lost")
+        with self.assertRaises(httpx.ReadError):
+            await executor.execute(self.raw_request, "text", 12)
+        self.assertEqual(len(self.requests), 1)
+
+    async def test_bad_response_body_does_not_retry(self):
+        self.response = {"bad": "response"}
+        with self.assertRaises(KeyError):
+            await self.executor.execute(self.raw_request, "text", 12)
+        self.assertEqual(len(self.requests), 1)
+
+    async def test_real_worker_disconnect_is_retried_without_gpu(self):
+        bodies = []
+
+        async def handle(reader, writer):
+            try:
+                header = await reader.readuntil(b"\r\n\r\n")
+                length = next(
+                    int(line.split(b":", 1)[1])
+                    for line in header.split(b"\r\n")
+                    if line.lower().startswith(b"content-length:")
+                )
+                bodies.append(await reader.readexactly(length))
+                if len(bodies) == 1:
+                    return  # Simulate a worker dropping the response connection.
+                body = json.dumps(self.response).encode()
+                writer.write(
+                    b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+                    + (
+                        f"Content-Length: {len(body)}\r\nConnection: close\r\n\r\n"
+                    ).encode()
+                    + body
+                )
+                await writer.drain()
+            finally:
+                writer.close()
+                await writer.wait_closed()
+
+        server = await asyncio.start_server(handle, "127.0.0.1", 0)
+        port = server.sockets[0].getsockname()[1]
+        async with server, httpx.AsyncClient(trust_env=False) as client:
+            executor = RemoteExecutor(
+                "test-model",
+                urlparse(f"http://127.0.0.1:{port}"),
+                client=client,
+                retry_backoff=0,
+            )
+            result = await asyncio.wait_for(
+                executor.execute(self.raw_request, "text", 12), timeout=5
+            )
+        self.assertEqual(result.text, "remote completion")
+        self.assertEqual(len(bodies), 2)
+        self.assertEqual(bodies[0], bodies[1])
+
+    async def test_invalid_retry_configuration(self):
+        for settings in (
+            {"max_retries": -1},
+            {"max_retries": 1.5},
+            {"retry_backoff": -1},
+            {"retry_backoff": float("nan")},
+            {"retry_backoff": float("inf")},
+        ):
+            with self.subTest(settings=settings), self.assertRaises(ValueError):
+                RemoteExecutor(
+                    "test-model",
+                    urlparse("http://worker:8001"),
+                    client=self.client,
+                    **settings,
+                )
 
     async def test_virtual_pinning_rejects_physical_pin_and_cleanup(self):
         with self.assertRaisesRegex(NotImplementedError, "virtual pinning"):

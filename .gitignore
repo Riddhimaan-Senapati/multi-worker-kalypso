@@ -189,7 +189,6 @@ CLAUDE.md
 .claude/
 
 # Codex
-AGENTS.md
 .codex/
 
 # DS Store
@@ -248,3 +247,7 @@ vllm/kalypso/data/json
 results
 
 /.vllm_bench/state.json
+
+# Local FEVER run data: the Unity matrix, and the Modal-era snapshot.
+/results-riddhimaan/
+/results-riddhimaan-old/

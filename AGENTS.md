@@ -166,9 +166,6 @@ them.
   coordinator once per tuple, classify twice, joins none.
 - `vllm/kalypso/data/data.py`: SemContexts and per-row affinity keys.
 
-`docs/getting_started/kalypso_reading_order.md` maps the files but is stale on
-some line numbers and omits affinity_hash.
-
 ## Cost-aware routing
 
 cost(r, w) = A * uncached_input_tokens(r, w) + B * max_tokens(r), A = 1,

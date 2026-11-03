@@ -7,7 +7,8 @@ Workspace: `/project/pi_dagarwal_umass_edu/project_4/kalypso`.
 - `src/` is the `fever/harness` tree at `c9dc992`, installed editable.
 - `venv/` is Python 3.12 with torch 2.9.0+cu129, the vLLM 0.13.0rc4 wheel for
   `vllm._C`, the repo as the vllm package, ColBERT, and the benchmark CLI 0.1.1.
-- `vllm_bench_src/` is the external CLI at `a8a94f1` with the fork patch applied.
+- `vllm_bench_src/` is the external CLI. It is still `a8a94f1` with the old fork
+  patch; `install_cli.sh` now moves it to release `v0.1.4`.
 - `fever_assets/full/` holds the 5.4M-document ColBERT index and its collection,
   copied from the `kalypso-fever` Modal volume.
 - `fever_assets/fever/` keeps the bundled 1000-claim minimal index for smoke runs.

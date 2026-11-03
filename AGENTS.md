@@ -134,9 +134,9 @@ so the report text does not match the code that produced the numbers.
 ## Modal paper path
 
 The CLI is external. Clone `github.com/viniciusCSreis/vllm_benchmark`, check
-out `a8a94f1`, apply `docs/patches/vllm-benchmark-kalypso-fork.patch`, and
-`pip install '.[modal]'`. The patch keeps `kalypso:*` metrics through
-`parse_metrics` and makes `run_session` use `App.lookup`.
+out `v0.1.4`, and `pip install '.[modal]'`. The paper runs used `a8a94f1` with
+a fork patch for `kalypso:*` metrics and `App.lookup`; v0.1.4 has `App.lookup`
+upstream, and the metrics are gone with `metrics.py`, so the patch was deleted.
 
 The seven `modal_full_fever*.yaml` configs extend `modal_full_fever.yaml` (the
 A100-40GB:3 cell), directly or through another cell; see

@@ -1,14 +1,11 @@
 # Kalypso benchmark integration
 
-The CLI is external. These configs need a `vllm-benchmark` checkout at
-`a8a94f1` or later (the published 0.1.1 rejects `volumes`) with
-`docs/patches/vllm-benchmark-kalypso-fork.patch` applied for `kalypso:*`
-metrics and a deployed Modal app:
+The CLI is external. These configs need `vllm-benchmark` v0.1.4 or later (the
+published 0.1.1 rejects `volumes`):
 
 ```bash
 git clone https://github.com/viniciusCSreis/vllm_benchmark
-cd vllm_benchmark && git checkout a8a94f1
-git apply -p1 /path/to/multi-worker-kalypso/docs/patches/vllm-benchmark-kalypso-fork.patch
+cd vllm_benchmark && git checkout v0.1.4
 python -m pip install '.[modal]'
 ```
 

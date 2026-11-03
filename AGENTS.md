@@ -34,8 +34,9 @@ Two tracks produced numbers:
 
 As of 2026-11-03: branch `fever/harness`, PR #64 into `main`. The branch
 carries remote retries, the FEVER index tools, the Modal CLI configs and patch,
-the Unity scripts, and the served-model fix. The Modal harness (`modal_fever/`,
-`runpod.py`, the upload server) and the Modal figure index were removed; no
+and the Unity scripts. The served-model fix was reverted (see below). The Modal
+harness (`modal_fever/`, `runpod.py`, the upload server) and the Modal figure
+index were removed; no
 published number came from them.
 
 `main` has Milestones 1 and 2 (round robin and cost-aware routing, PRs #23 and
@@ -116,11 +117,15 @@ the local `VLLMExecutor` sent that as the model name. vLLM answered 404 at
 `KeyError: 'id'`, so the client saw a 500. "The model `<path>` does not exist"
 is that name check, not a missing cache.
 
-The fix (`83969a9`) uses `served_model_names[0]` for the local executor and
-replaces the default `SingleWorkerCoordinator` after `QueryProcessor` builds
-it, mirroring `docker/kalypso/init_api.py`. A cleaner fix gives
+The fix (`83969a9`) used `served_model_names[0]` for the local executor and
+replaced the default `SingleWorkerCoordinator`, mirroring
+`docker/kalypso/init_api.py`. It was reverted on 2026-11-03 after review
+(PR #64, comment r4461480128), so this branch's `api_server.py` matches `main`
+and any run with `HF_HUB_OFFLINE=1` or a local-path `--model` hits the 404
+again. The Unity `src/` still carries the fix by hand, so do not redeploy
+`src/` from this branch until it is settled. A cleaner fix gives
 `QueryProcessor` a served-model argument, which also makes a regression test a
-plain unit test; that touches `main`'s code, so it is left for a separate PR.
+plain unit test.
 
 `init_api.py` omits the 0.5 factor that `api_server.py:1572` applies to the
 budget, and the report's "Memory budget" section shows the formula without it,
@@ -187,8 +192,8 @@ and the bookkeeping. Routing hints never reach executors. Virtual pinning only.
    report's FEVER section on page 9.
 2. Settle the 0.5 budget factor between the report, `api_server.py` and
    `init_api.py`.
-3. In a separate PR: the `QueryProcessor` served-model argument with a
-   regression test; `POST /v1/semantic/query_ref` calls a missing
+3. In a separate PR: the served-model fix, as a `QueryProcessor` served-model
+   argument with a regression test; `POST /v1/semantic/query_ref` calls a missing
    `processor.execute_ref`; `QueryProcessor.parse`, `plan` and `_data_source`
    are dead stubs.
 4. Add a full-corpus `fever_with_cascade_model` run and record whether a run

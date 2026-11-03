@@ -87,8 +87,11 @@ needs vllm_bench 0.1.4; the venv here has the patched 0.1.1.
 sbatch kalypso_smoke_gate.sbatch
 ```
 
-One L40S, the baseline, 20 claims. It fails on a missing or failed task, a
-served-model 404, or a 500. Zero rows kept is normal at 20 claims.
+One L40S, the baseline, 20 claims: `SMOKE=1 run_scenario.sh baseline 1`, with
+ColBERT on the CPU and the leader on GPU 0. It fails on a missing or failed
+task, a served-model 404, or a 500, and files nothing into `unity_<class>/`.
+Zero rows kept is normal at 20 claims. `prep_configs.sh` writes its
+`slurm_smoke_baseline` config.
 
 ## Watch
 

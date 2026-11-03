@@ -16,4 +16,4 @@ root=/project/pi_dagarwal_umass_edu/project_4/kalypso
 echo "smoke gate on $(hostname) job $SLURM_JOB_ID"
 nvidia-smi -L
 source "$root/venv/bin/activate"
-bash "$root/smoke_gate.sh"
+SMOKE=1 bash "$root/run_scenario.sh" baseline 1

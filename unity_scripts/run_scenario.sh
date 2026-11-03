@@ -2,6 +2,9 @@
 # Run one FEVER scenario three times against engines on the allocated node.
 # Layout matches the paper's 3-GPU cell: worker 0, ColBERT 1, leader 2.
 # The baseline starts no worker, so GPU 0 stays idle as in the paper sandbox.
+# SMOKE=1 is the one-GPU gate instead: the baseline once on the bundled minimal
+# index, ColBERT on the CPU and the leader on GPU 0, failing on a missing or
+# failed task, a served-model 404, or a 500.
 set -euo pipefail
 
 scenario="${1:?scenario name}"
@@ -9,7 +12,7 @@ repeats="${2:-3}"
 root=/project/pi_dagarwal_umass_edu/project_4/kalypso
 src="$root/src"
 venv="$root/venv"
-assets="$root/fever_assets/full"
+smoke="${SMOKE:-0}"
 hf=/work/pi_dagarwal_umass_edu/project_4/file_storage/rsenapati_umass_edu/hf_cache
 model="${MODEL:-Qwen/Qwen2.5-7B-Instruct}"
 job="${SLURM_JOB_ID:-manual}"
@@ -19,11 +22,24 @@ icp_port=$(( base_port + 2 ))
 leader_port=0
 worker_port=0
 
+if [[ "$smoke" == 1 ]]; then
+    [[ "$scenario" == baseline ]] || { echo "SMOKE=1 runs the baseline only" >&2; exit 1; }
+    assets="$root/fever_assets/fever"
+    index=fever_claims_1000_minimal
+    index_dir="$assets/indexes/$index"
+    icp_gpu="" leader_gpu=0
+else
+    assets="$root/fever_assets/full"
+    index=fever_factool_wikipedia_colbert
+    index_dir="$assets/indexes/wikipedia/indexes/$index"
+    icp_gpu=1 leader_gpu=2
+fi
+
 mkdir -p "$root/logs" "$root/colbert_extensions" "$src/results"
 
-for path in "$assets/collections/wikipedia.tsv" "$assets/indexes/wikipedia/indexes/fever_factool_wikipedia_colbert"; do
+for path in "$assets/collections/wikipedia.tsv" "$index_dir"; do
     if [[ ! -e "$path" ]]; then
-        echo "missing full-corpus asset: $path" >&2
+        echo "missing FEVER asset: $path" >&2
         exit 1
     fi
 done
@@ -53,19 +69,21 @@ case "$arch" in
     *)   gpu_class="sm_${arch//./_}" ;;
 esac
 config="slurm_full_${scenario}_${gpu_class}"
+[[ "$smoke" == 1 ]] && config=slurm_smoke_baseline
 if [[ ! -f "$src/.vllm_bench/configs/$config.yaml" ]]; then
     echo "missing config $config.yaml for detected sm_$arch" >&2
     exit 1
 fi
 export TORCH_CUDA_ARCH_LIST="$arch"
 export TORCH_EXTENSIONS_DIR="$root/colbert_extensions/cuda-$arch"
+[[ "$smoke" == 1 ]] && TORCH_EXTENSIONS_DIR="$root/colbert_extensions/cpu"
 mkdir -p "$TORCH_EXTENSIONS_DIR"
 
 # Build the ColBERT residual extensions once per arch. Four co-scheduled jobs
 # would otherwise compile the same kernels at the same moment.
 (
     flock 9
-    if [[ ! -f "$TORCH_EXTENSIONS_DIR/.ready" ]]; then
+    if [[ "$smoke" != 1 && ! -f "$TORCH_EXTENSIONS_DIR/.ready" ]]; then
         echo "== compiling ColBERT extensions for sm_$arch"
         "$venv/bin/python" - <<'PY'
 from colbert.indexing.codecs.residual import ResidualCodec
@@ -76,12 +94,12 @@ PY
     fi
 ) 9>"$root/colbert_extensions/.lock"
 
-CUDA_VISIBLE_DEVICES=1 \
+CUDA_VISIBLE_DEVICES="$icp_gpu" \
 TORCH_EXTENSIONS_DIR="$TORCH_EXTENSIONS_DIR" \
 "$venv/bin/python" "$src/vllm/kalypso/icp/vector_service.py" \
     --host 127.0.0.1 --port "$icp_port" --backend colbert \
     --colbert-wiki-path "$src/vllm/kalypso/icp/colbert_wiki" \
-    --colbert-index-name fever_factool_wikipedia_colbert \
+    --colbert-index-name "$index" \
     --colbert-experiment-root "$assets/indexes" \
     --colbert-experiment wikipedia \
     --colbert-collection "$assets/collections/wikipedia.tsv" \
@@ -140,7 +158,7 @@ start_engines() {
     if [[ "$scenario" != "baseline" ]]; then
         leader_args=(--workers "127.0.0.1:$worker_port" --kalypso-coordinator "$scenario")
     fi
-    CUDA_VISIBLE_DEVICES=2 \
+    CUDA_VISIBLE_DEVICES="$leader_gpu" \
     MODEL="$model" \
     GPU_MEMORY_UTILIZATION=0.9 DTYPE=float16 MAX_MODEL_LEN=8192 \
     MAX_NUM_SEQS=8 MAX_NUM_BATCHED_TOKENS=1024 \
@@ -200,6 +218,32 @@ print(sys.argv[1])
 print("  status:", result.get("status"), "latency_s:", result.get("latency_sec"), "rows:", result.get("output_rows"))
 PY
 done
+
+if [[ "$smoke" == 1 ]]; then
+    run="${this_job[-1]}/data/fever_no_cascade_model/baseline/run_1"
+    "$venv/bin/python" - "$run/result.json" <<'PY'
+import json, sys
+result = json.load(open(sys.argv[1]))
+engine = (result.get("engines") or [{}])[0]
+completed = engine.get("kalypso_tasks_completed")
+if result.get("status") != "ok":
+    raise SystemExit("SMOKE FAIL: status is not ok")
+if not isinstance(completed, (int, float)) or completed < 1:
+    raise SystemExit("SMOKE FAIL: no Kalypso task completed")
+if engine.get("kalypso_tasks_failed"):
+    raise SystemExit("SMOKE FAIL: Kalypso tasks failed")
+PY
+    if grep -q "does not exist" "$engine_log-leader-r1.log"; then
+        echo "SMOKE FAIL: leader rejected the served model" >&2
+        exit 1
+    fi
+    if grep -q "500 Internal Server Error" "$run/benchmark.log"; then
+        echo "SMOKE FAIL: client saw a 500" >&2
+        exit 1
+    fi
+    echo "SMOKE PASS: ${this_job[-1]} (0 rows kept is normal at 20 claims)"
+    exit 0
+fi
 
 # File this job's repeats next to the other scenarios of the same GPU class,
 # so one directory holds the whole matrix and one report compares it.

@@ -6,7 +6,6 @@ from vllm.kalypso.budget import KVMemoryManager
 from vllm.kalypso.context import RetryTaskResult
 # from vllm.kalypso.controller.map_estimator import MapRatioEstimator
 from vllm.kalypso.controller.stage import Task
-from vllm.kalypso.metrics import PipelineMetrics
 from vllm.kalypso.sem_ops import OpBehavior, ops
 
 
@@ -114,26 +113,13 @@ class AsyncPipelineExecutor:
         self.manager = KVMemoryManager.get_instance()
 
     async def execute_tasks(self, ctxs, stages):
-        metrics = PipelineMetrics(stages)
-        active = {}
-        try:
-            return await self._execute_tasks(ctxs, stages, metrics, active)
-        finally:
-            try:
-                for future in active:
-                    future.cancel()
-                if active:
-                    await asyncio.gather(*active, return_exceptions=True)
-            finally:
-                metrics.close()
-
-    async def _execute_tasks(self, ctxs, stages, metrics, active):
         """
         ctxs: initial contexts
         stages: [stage1, stage2, ...]
         """
         stage_stat = {}
         out = []
+        active = {}
         last_scheduler_log_at = 0.0
         deferred_parent_counts = {
             stage.stage_id: 0
@@ -174,7 +160,6 @@ class AsyncPipelineExecutor:
 
         def log_running_tasks(event: str):
             nonlocal last_scheduler_log_at
-            metrics.update(deferred_parent_counts, deferred_parent_bytes)
             if not self.LOG_SCHEDULER:
                 return
             now = time.monotonic()
@@ -338,7 +323,6 @@ class AsyncPipelineExecutor:
                     if await stage.accept(task, self.manager) is None:
                         break
 
-                    metrics.started(stage, task)
                     record_input(stage.stage_id)
                     stage.pop_task()
                     log_running_tasks(
@@ -362,7 +346,6 @@ class AsyncPipelineExecutor:
                 stage.pop_task()
                 # refresh_retry_max_tokens(stage, task)
                 await stage.force_accept(task, self.manager)
-                metrics.started(stage, task, forced=True)
                 log_running_tasks(
                     f"force-start task={task.task_id} stage={stage.stage_id}"
                 )
@@ -377,10 +360,7 @@ class AsyncPipelineExecutor:
 
         if stages:
             for ctx in ctxs:
-                task = Task(ctx=ctx, stage_index=0)
-                stages[0].enqueue(task)
-                metrics.enqueued(stages[0], task)
-        metrics.update(deferred_parent_counts, deferred_parent_bytes)
+                stages[0].enqueue(Task(ctx=ctx, stage_index=0))
 
         while has_pending_work() or active:
             await rebalance_stage_capacity()
@@ -408,7 +388,6 @@ class AsyncPipelineExecutor:
                 try:
                     result = future.result()
                 except Exception:
-                    metrics.finished(stage, task, "failed")
                     await stage.release_budget(budget, self.manager)
                     log_running_tasks(
                         f"finish task={task.task_id} stage={stage.stage_id}"
@@ -416,7 +395,6 @@ class AsyncPipelineExecutor:
                     raise
 
                 if isinstance(result, RetryTaskResult):
-                    metrics.finished(stage, task, "retries")
                     if self.LOG_RETRY_TRACE:
                         print(
                             "[scheduler-retry] "
@@ -437,7 +415,6 @@ class AsyncPipelineExecutor:
                         reserved_budget=budget if result.retain_budget else 0,
                     )
                     stages[task.stage_index].enqueue(retry_task)
-                    metrics.enqueued(stage, retry_task)
                     record_retry(stage.stage_id)
                     if not result.retain_budget:
                         await stage.release_budget(budget, self.manager)
@@ -448,7 +425,6 @@ class AsyncPipelineExecutor:
                     await rebalance_stage_capacity()
                     continue
 
-                metrics.finished(stage, task, "completed")
                 if result is None:
                     await stage.release_budget(budget, self.manager)
                     log_running_tasks(
@@ -514,7 +490,6 @@ class AsyncPipelineExecutor:
                             await finalize_task(child_task)
                         else:
                             stages[next_stage_index].enqueue(child_task)
-                            metrics.enqueued(stages[next_stage_index], child_task)
 
                     if not deferred_release:
                         await stage.release_budget(budget, self.manager)
@@ -537,7 +512,6 @@ class AsyncPipelineExecutor:
                     await finalize_task(next_task)
                 else:
                     stages[next_stage_index].enqueue(next_task)
-                    metrics.enqueued(stages[next_stage_index], next_task)
 
                 await stage.release_budget(budget, self.manager)
                 log_running_tasks(

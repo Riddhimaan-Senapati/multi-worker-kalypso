@@ -11,10 +11,8 @@ from urllib.parse import urlparse, urlsplit
 
 import httpx
 from fastapi import Request
-from prometheus_client import CollectorRegistry
 
 from vllm.kalypso.execution.remote_executor import RemoteExecutor
-from vllm.kalypso.metrics import SchedulerMetrics
 
 
 class RemoteExecutorTests(unittest.IsolatedAsyncioTestCase):
@@ -33,14 +31,6 @@ class RemoteExecutorTests(unittest.IsolatedAsyncioTestCase):
         self.status = 200
         self.error = None
         self.failures = []
-        self.registry = CollectorRegistry()
-        self.metrics = SchedulerMetrics(self.registry)
-        patcher = patch(
-            "vllm.kalypso.execution.remote_executor.scheduler_metrics",
-            return_value=self.metrics,
-        )
-        patcher.start()
-        self.addCleanup(patcher.stop)
 
         def handle(request):
             self.requests.append(request)
@@ -65,15 +55,6 @@ class RemoteExecutorTests(unittest.IsolatedAsyncioTestCase):
             url=urlparse("http://worker:8001"),
             client=self.client,
             retry_backoff=0,
-        )
-
-    def count(self, name, error, endpoint="completions"):
-        return (
-            self.registry.get_sample_value(
-                f"kalypso:remote_transport_{name}_total",
-                {"endpoint": endpoint, "error": error},
-            )
-            or 0
         )
 
     async def test_text_execution_calls_remote_completion_endpoint(self):
@@ -168,8 +149,6 @@ class RemoteExecutorTests(unittest.IsolatedAsyncioTestCase):
             await self.executor.execute(self.raw_request, "text", 12)
         self.assertIs(raised.exception, self.error)
         self.assertEqual(len(self.requests), 3)
-        self.assertEqual(self.count("retries", "ConnectError"), 2)
-        self.assertEqual(self.count("failures", "ConnectError"), 1)
 
     async def test_transient_transport_errors_retry_identical_request_on_same_worker(
         self,
@@ -190,8 +169,6 @@ class RemoteExecutorTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(self.requests[0].url, self.requests[1].url)
                 self.assertEqual(self.requests[0].content, self.requests[1].content)
                 self.assertEqual(self.requests[0].headers, self.requests[1].headers)
-                self.assertEqual(self.count("retries", error.__name__), 1)
-                self.assertEqual(self.count("failures", error.__name__), 0)
 
     async def test_two_read_failures_then_chat_success(self):
         self.failures = [httpx.ReadError("lost"), httpx.ReadError("lost again")]
@@ -200,7 +177,6 @@ class RemoteExecutorTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(result.text, "remote chat")
         self.assertEqual(len(self.requests), 3)
-        self.assertEqual(self.count("retries", "ReadError", "chat/completions"), 2)
 
     async def test_retry_backoff_grows_and_uses_async_sleep(self):
         self.executor.retry_backoff = 0.5
@@ -228,8 +204,6 @@ class RemoteExecutorTests(unittest.IsolatedAsyncioTestCase):
         ):
             await self.executor.execute(self.raw_request, "text", 12)
         self.assertEqual(len(self.requests), 1)
-        self.assertEqual(self.count("retries", "ReadError"), 0)
-        self.assertEqual(self.count("failures", "ReadError"), 0)
 
     async def test_read_and_pool_timeouts_and_client_protocol_errors_do_not_retry(self):
         for error in (httpx.ReadTimeout, httpx.PoolTimeout, httpx.LocalProtocolError):
@@ -239,8 +213,6 @@ class RemoteExecutorTests(unittest.IsolatedAsyncioTestCase):
                 with self.assertRaises(error):
                     await self.executor.execute(self.raw_request, "text", 12)
                 self.assertEqual(len(self.requests), 1)
-                self.assertEqual(self.count("retries", error.__name__), 0)
-                self.assertEqual(self.count("failures", error.__name__), 1)
 
     async def test_retries_can_be_disabled(self):
         executor = RemoteExecutor(
@@ -302,7 +274,6 @@ class RemoteExecutorTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.text, "remote completion")
         self.assertEqual(len(bodies), 2)
         self.assertEqual(bodies[0], bodies[1])
-        self.assertEqual(self.count("retries", "RemoteProtocolError"), 1)
 
     async def test_invalid_retry_configuration(self):
         for settings in (

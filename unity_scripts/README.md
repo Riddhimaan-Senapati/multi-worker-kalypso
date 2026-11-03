@@ -88,8 +88,8 @@ sbatch kalypso_smoke_gate.sbatch
 ```
 
 One L40S, the baseline, 20 claims: `SMOKE=1 run_scenario.sh baseline 1`, with
-ColBERT on the CPU and the leader on GPU 0. It fails on a missing or failed
-task, a served-model 404, or a 500, and files nothing into `unity_<class>/`.
+ColBERT on the CPU and the leader on GPU 0. It fails on a failed run, no
+completed LLM request, a served-model 404, or a 500, and files nothing into `unity_<class>/`.
 Zero rows kept is normal at 20 claims. `prep_configs.sh` writes its
 `slurm_smoke_baseline` config.
 

@@ -32,16 +32,17 @@ Two tracks produced numbers:
 
 ## State of the project
 
-As of 2026-11-03: branch `fever/harness`, draft PR #64 into `main`. The branch
-carries the scheduler metrics, remote retries, the FEVER index tools, the Modal CLI configs and patch, the Unity
-scripts, and the served-model fix. The Modal harness (`modal_fever/`,
+As of 2026-11-03: branch `fever/harness`, PR #64 into `main`. The branch
+carries remote retries, the FEVER index tools, the Modal CLI configs and patch,
+the Unity scripts, and the served-model fix. The Modal harness (`modal_fever/`,
 `runpod.py`, the upload server) and the Modal figure index were removed; no
 published number came from them.
 
 `main` has Milestones 1 and 2 (round robin and cost-aware routing, PRs #23 and
-#24). Milestone 3 landed only partly: `vllm/kalypso/metrics.py` exposes the
-scheduler metrics, but `CompletionResult` drops vLLM's usage block, so the
-cost-model weights cannot be fitted, and there is no per-worker speed estimate.
+#24). Milestone 3 has not landed: there are no Kalypso scheduler metrics
+(`vllm/kalypso/metrics.py` was removed), `CompletionResult` drops vLLM's usage
+block, so the cost-model weights cannot be fitted, and there is no per-worker
+speed estimate.
 
 ## Results
 
@@ -147,8 +148,10 @@ SemanticPlan and runs it on AsyncPipelineExecutor. Operators call
 process or `RemoteExecutor` over HTTP. `RemoteExecutor` retries connect, read,
 write and protocol errors on the same worker with jittered backoff.
 
-The leader's `/metrics` adds `kalypso:tasks_*`, task histograms and remote
-transport retries from `vllm/kalypso/metrics.py`.
+The Unity runs were measured with `vllm/kalypso/metrics.py`, since removed, so
+their `kalypso_*` fields (task retries, failed tasks) exist; new runs report
+only vLLM's own metrics, and `fever_figures.py` would show zero retries for
+them.
 
 - `vllm/kalypso/coordinator/`: single_worker, round_robin, affinity_hash,
   cost_aware.
@@ -159,7 +162,7 @@ transport retries from `vllm/kalypso/metrics.py`.
 - `vllm/kalypso/data/data.py`: SemContexts and per-row affinity keys.
 
 `docs/getting_started/kalypso_reading_order.md` maps the files but is stale on
-some line numbers and omits affinity_hash and `metrics.py`.
+some line numbers and omits affinity_hash.
 
 ## Cost-aware routing
 
@@ -176,7 +179,7 @@ and the bookkeeping. Routing hints never reach executors. Virtual pinning only.
 .venv/bin/python -m unittest discover -s tests/kalypso
 ```
 
-60 tests, unittest not pytest. Run them before pushing.
+54 tests, unittest not pytest. Run them before pushing.
 
 ## Next work
 

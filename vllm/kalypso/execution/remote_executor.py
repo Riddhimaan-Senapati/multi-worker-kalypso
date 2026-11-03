@@ -9,7 +9,6 @@ from urllib.parse import ParseResult, SplitResult
 import httpx
 from fastapi import Request
 
-from vllm.kalypso.metrics import scheduler_metrics
 from vllm.logger import init_logger
 
 from .executor import CompletionResult
@@ -85,10 +84,8 @@ class RemoteExecutor(VLLMExecutor):
                 )
             except httpx.TransportError as exc:
                 error = type(exc).__name__
-                metrics = scheduler_metrics()
                 where = f"{self.base_url.host}:{self.base_url.port}/{endpoint}"
                 if not isinstance(exc, RETRYABLE_ERRORS) or attempt == self.max_retries:
-                    metrics.transport_failures.labels(endpoint, error).inc()
                     logger.error("Remote inference to %s failed after %d "
                                  "attempt(s): %s", where, attempt + 1, error)
                     raise
@@ -98,7 +95,6 @@ class RemoteExecutor(VLLMExecutor):
                                error, attempt + 1, self.max_retries, delay)
                 # Cancellation during backoff must not schedule another request.
                 await asyncio.sleep(delay)
-                metrics.transport_retries.labels(endpoint, error).inc()
 
     async def _complete(
         self,

@@ -3,8 +3,8 @@
 # Layout matches the paper's 3-GPU cell: worker 0, ColBERT 1, leader 2.
 # The baseline starts no worker, so GPU 0 stays idle as in the paper sandbox.
 # SMOKE=1 is the one-GPU gate instead: the baseline once on the bundled minimal
-# index, ColBERT on the CPU and the leader on GPU 0, failing on a missing or
-# failed task, a served-model 404, or a 500.
+# index, ColBERT on the CPU and the leader on GPU 0, failing on a failed run, no
+# completed LLM request, a served-model 404, or a 500.
 set -euo pipefail
 
 scenario="${1:?scenario name}"
@@ -224,14 +224,11 @@ if [[ "$smoke" == 1 ]]; then
     "$venv/bin/python" - "$run/result.json" <<'PY'
 import json, sys
 result = json.load(open(sys.argv[1]))
-engine = (result.get("engines") or [{}])[0]
-completed = engine.get("kalypso_tasks_completed")
+requests = (result.get("engines") or [{}])[0].get("requests")
 if result.get("status") != "ok":
     raise SystemExit("SMOKE FAIL: status is not ok")
-if not isinstance(completed, (int, float)) or completed < 1:
-    raise SystemExit("SMOKE FAIL: no Kalypso task completed")
-if engine.get("kalypso_tasks_failed"):
-    raise SystemExit("SMOKE FAIL: Kalypso tasks failed")
+if not isinstance(requests, (int, float)) or requests < 1:
+    raise SystemExit("SMOKE FAIL: the leader completed no LLM request")
 PY
     if grep -q "does not exist" "$engine_log-leader-r1.log"; then
         echo "SMOKE FAIL: leader rejected the served model" >&2

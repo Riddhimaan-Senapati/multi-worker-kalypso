@@ -19,7 +19,7 @@ plain `pip install vllm-benchmark` will not run these configs.
 ## Config files
 
 The configs live in `.vllm_bench/configs/`: `base.yaml`, three reduced-corpus
-environments, and the seven full-FEVER files described below.
+environments, and the seven full-FEVER files below.
 
 | File | Purpose |
 | --- | --- |
@@ -36,9 +36,10 @@ Benchmark selection does not require another config file.
 
 ### Full FEVER corpus
 
-Six configs cover the layout by GPU matrix on the full 5.4M-document index from
-the `kalypso-fever` volume. A layout is the number of GPUs the scenario gets,
-not the number of services.
+Six configs cover the layout-by-GPU matrix on the full 5.4M-document index in
+the `kalypso-fever` volume, mounted at `/fever`. Each extends
+`modal_full_fever.yaml` and overrides only the GPU, app name, ColBERT device and
+memory share.
 
 | Layout | A100-40GB | L40S |
 | --- | --- | --- |
@@ -46,53 +47,22 @@ not the number of services.
 | 2 GPU, leader on GPU 1, ColBERT on GPU 0 | `modal_full_fever_baseline` | `modal_full_fever_baseline_l40s` |
 | 3 GPU, worker GPU 0, ColBERT GPU 1, leader GPU 2 | `modal_full_fever` | `modal_full_fever_l40s` |
 
-`modal_full_fever_smoke` is not part of the matrix. It runs 20 claims on one
-A100-40GB in about 2 minutes for roughly $0.05, and it is the cheap way to check
-the harness and the Modal app lifetime after a change:
+All run 1,000 claims with Qwen2.5-7B, no cascade, 8192 context, 8 sequences and
+1024 batched tokens. `gpu_memory_utilization` is 0.9 with a dedicated GPU and
+0.5 when the leader shares one with ColBERT. Only the 3-GPU cells can run a
+worker. `modal_full_fever_smoke` is 20 claims on one A100-40GB, about $0.05:
 
 ```bash
 vllm_bench run_scenarios --config modal_full_fever_smoke \
   --benchmark fever_no_cascade_model --scenario baseline
-```
-
-The 3-GPU configs run the four-coordinator comparison. The 1-GPU and 2-GPU
-configs run the baseline only, because a worker needs a third GPU once ColBERT
-has one of its own. Every config runs 1,000 claims with Qwen2.5-7B, no cascade,
-`max_model_len: 8192`, `max_num_seqs: 8`, and `max_num_batched_tokens: 1024`.
-Only `gpu_memory_utilization` differs: 0.9 when the leader has its own GPU, 0.5
-when it shares one with ColBERT.
-
-Build the index once into that volume:
-
-```bash
-modal run modal_fever/fever_benchmark.py --action build
-```
-
-Then run one cell:
-
-```bash
-vllm_bench run_scenarios --config modal_full_fever_baseline \
-  --benchmark fever_no_cascade_model --scenario baseline
-```
-
-Or the four coordinators on a 3-GPU cell:
-
-```bash
 vllm_bench run_scenarios --config modal_full_fever_l40s \
   --benchmark fever_no_cascade_model \
   --scenario baseline round_robin affinity_hash cost_aware
 ```
 
-Each config sets its own `name`, so results land under
-`results/modal-<name>/runNNN/`. The reduced-corpus runs and the attempts that
-produced no data were deleted, so only the full-corpus runs remain.
-
-The CLI lives outside this repository. See the install steps at the top of this
-file. The `modal.volumes` change is in upstream `a8a94f1`; the fork patch
-carries the metrics and app-lifetime changes.
-
-The reduced `modal_0_5b` and `modal_7b` configs stay the fast path. The full
-configs cover paper-scale retrieval and do not include the cascade model yet.
+The index is already in the volume. To rebuild it, run
+`FEVER_ROOT=/fever/fever_icp bash tools/build_fever_icp.sh` on a GPU machine
+with the volume mounted. Results land under `results/modal-<name>/runNNN/`.
 
 ## Build images
 

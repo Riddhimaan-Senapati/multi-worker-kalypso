@@ -86,31 +86,16 @@ class RemoteExecutor(VLLMExecutor):
             except httpx.TransportError as exc:
                 error = type(exc).__name__
                 metrics = scheduler_metrics()
+                where = f"{self.base_url.host}:{self.base_url.port}/{endpoint}"
                 if not isinstance(exc, RETRYABLE_ERRORS) or attempt == self.max_retries:
                     metrics.transport_failures.labels(endpoint, error).inc()
-                    logger.error(
-                        "Remote inference failed after %d attempt(s): "
-                        "worker=%s:%s endpoint=%s error=%s",
-                        attempt + 1,
-                        self.base_url.host,
-                        self.base_url.port,
-                        endpoint,
-                        error,
-                    )
+                    logger.error("Remote inference to %s failed after %d "
+                                 "attempt(s): %s", where, attempt + 1, error)
                     raise
                 delay = min(30.0, self.retry_backoff * 2**attempt)
                 delay *= random.uniform(0.8, 1.2)
-                logger.warning(
-                    "Retrying remote inference after %s: worker=%s:%s "
-                    "endpoint=%s retry=%d/%d delay=%.3fs",
-                    error,
-                    self.base_url.host,
-                    self.base_url.port,
-                    endpoint,
-                    attempt + 1,
-                    self.max_retries,
-                    delay,
-                )
+                logger.warning("Retrying %s after %s (%d/%d, %.3fs)", where,
+                               error, attempt + 1, self.max_retries, delay)
                 # Cancellation during backoff must not schedule another request.
                 await asyncio.sleep(delay)
                 metrics.transport_retries.labels(endpoint, error).inc()

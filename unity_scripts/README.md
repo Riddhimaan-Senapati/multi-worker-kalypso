@@ -92,15 +92,14 @@ python fever_figures.py src/results l40s
 `analysis.json` to `src/results/unity_<class>/paper_figures/`. `reports_v2`
 needs vllm_bench 0.1.4; the venv here has the patched 0.1.1.
 
-## Smoke runs (bundled minimal index)
+## Smoke gate (bundled minimal index)
 
 ```bash
-sbatch --gres=gpu:a100:1 kalypso_cell.sbatch baseline
-sbatch kalypso_cell.sbatch round_robin
+sbatch kalypso_smoke_gate.sbatch
 ```
 
-The smoke template is `gpu-highvram`, two A100-40GB, one hour, 20 claims. Its
-results validate the coordinator path, not the paper numbers.
+One L40S, the baseline, 20 claims. It fails on a missing or failed task, a
+served-model 404, or a 500. Zero rows kept is normal at 20 claims.
 
 ## Watch
 

@@ -1,44 +1,10 @@
-# Full FEVER corpus, baseline only, two L40S. The L40S counterpart of
-# modal_full_fever_baseline so the 2-GPU layout is measured on both GPU classes.
-# Requires the vllm_benchmark checkout with modal.volumes support. Build the
-# index into the kalypso-fever volume first:
-#   modal run modal_fever/fever_benchmark.py --action build
-# This config mounts that volume at /fever and runs all 1,000 claims.
-runs: 3
+# The L40S:2 cell, baseline only: leader and ColBERT.
+extends: modal_full_fever.yaml
 name: full_fever_baseline_l40s
-provider: modal
 modal:
   app: vllm-bench-full-baseline-l40s
   gpu: L40S:2
-  cpu: 16
-  memory: 65536
-  timeout: 14400
-  cache_volume: vllm-bench-model-cache
-  volumes:
-    /fever: kalypso-fever
-global_args:
-  model: Qwen/Qwen2.5-7B-Instruct
-  max_model_len: 8192
-  max_num_seqs: 8
-  max_num_batched_tokens: 1024
-  gpu_memory_utilization: 0.9
-  dtype: float16
 services:
   fever_icp:
-    # ColBERT on GPU 0. The leader takes the last GPU, which is GPU 1, so the
-    # two never share memory.
-    service_args:
-      icl_gpu: true
     environment:
       CUDA_VISIBLE_DEVICES: "0"
-      FEVER_COLBERT_WIKI_PATH: /workspace/project/vllm/kalypso/icp/colbert_wiki
-      FEVER_COLBERT_EXPERIMENT_ROOT: /fever/fever_icp/indexes
-      FEVER_COLBERT_COLLECTION: /fever/fever_icp/collections/wikipedia.tsv
-      FEVER_COLBERT_ROOT: /fever/fever_icp
-      FEVER_COLBERT_INDEX_NAME: fever_factool_wikipedia_colbert
-      FEVER_COLBERT_EXPERIMENT: wikipedia
-benchmarks:
-  fever_no_cascade_model:
-    script_args:
-      dataset_percentage: 1
-      cascade: false

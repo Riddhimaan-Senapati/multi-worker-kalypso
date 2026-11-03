@@ -31,9 +31,6 @@ recomputation and improve query completion time.
 
 ## Installation
 
-For a machine with precompiled CUDA kernels (no local vLLM CUDA build), clone
-this repository and install it with `bash tools/setup_runpod.sh`.
-
 Clone the repository and install vLLM from source, Kalypso is built on top of vLLM as a Semantic Query Processing component:
 
 ```bash

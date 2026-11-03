@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Provision the FEVER ColBERT ICP service on the pod: a dedicated venv
+# Provision the FEVER ColBERT ICP service: a dedicated venv
 # (ColBERT pins differ from Kalypso's), the FEVER wiki-pages corpus, and
-# the prebuilt ColBERT index. Index construction uses the pod's GPU and
+# the ColBERT index. Index construction uses the local GPU and
 # runs once; reruns resume the data download, keep the built index, and
 # only repeat pip resolves (all guarded).
 set -euo pipefail

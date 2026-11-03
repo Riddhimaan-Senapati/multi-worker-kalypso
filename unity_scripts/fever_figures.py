@@ -60,7 +60,7 @@ def weighted(engines, key):
     return sum(v * n for v, n in pairs) / count if count else None
 
 
-def trial(result):
+def trial(result, claims):
     engines = result["engines"]
     hits = sum(e["cache_hits"] for e in engines)
     queries = sum(e["cache_queries"] for e in engines)
@@ -74,7 +74,7 @@ def trial(result):
         "runtime_sec": result["runtime_sec"],
         "output_rows": result["output_rows"],
         "cache_hit_pct": 100 * hits / queries if queries else None,
-        "claims_per_sec": None,  # filled in once the claim count is known
+        "claims_per_sec": claims / result["latency_sec"],
         "requests_per_sec": requests / result["runtime_sec"],
         "request_latency_sec": latency,
         "queue_sec": queue,
@@ -111,9 +111,7 @@ def load(combined):
             dataset = json.loads((base / "dataset.json").read_text())
             claims = dataset["selected_records"]
             config = result["global_args"]
-            row = trial(result)
-            row["claims_per_sec"] = claims / row["latency_sec"]
-            rows.append(row)
+            rows.append(trial(result, claims))
         if not rows:
             raise SystemExit(f"No {scenario} trials in {combined}/run.json")
         groups[scenario] = rows
@@ -212,7 +210,7 @@ def queue_split(axis, groups):
                 loc="upper right", frameon=False, fontsize=8, handlelength=1.2)
 
 
-def page(pdf, png, header, number, title, subtitle, setup, headline, notes):
+def page(header, number, title, subtitle, setup, headline, notes):
     figure = plt.figure(figsize=(8.5, 11), facecolor="white")
     figure.text(0.075, 0.962, header, fontsize=9, weight="bold", color=TEAL)
     figure.text(0.925, 0.962, f"{number} / 2", fontsize=9, ha="right",
@@ -268,7 +266,7 @@ def draw(results, gpu_class):
     pdf_path = out / f"fever_{gpu_class}.pdf"
     with PdfPages(pdf_path) as pdf:
         figure, axes = page(
-            pdf, None, header, 1, "Coordinator performance", subtitle, setup,
+            header, 1, "Coordinator performance", subtitle, setup,
             headline1,
             [
                 "Latency covers the complete semantic query; the request rate "
@@ -299,7 +297,7 @@ def draw(results, gpu_class):
         plt.close(figure)
 
         figure, axes = page(
-            pdf, None, header, 2, "Execution and result validity", subtitle,
+            header, 2, "Execution and result validity", subtitle,
             setup, headline2,
             [
                 "Validity: rows kept are claims the filter accepted; label "

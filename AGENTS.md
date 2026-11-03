@@ -44,11 +44,18 @@ harness, the configs, tooling, cleanup, docs, and the figure index. Results PR
 #55 is closed and `fever/results` is deleted; its runs stay local and on the
 volume. The 935-file results data is not in the PR.
 
-Two changes are in the working tree and **not committed**:
+Two local commits sit on top of origin and are **not pushed**, so
+`fever/harness` is 2 ahead:
 
-- `vllm/entrypoints/openai/api_server.py`: the served-model fix described under
-  "Start here". Without it, the engine rejects its own chat requests with 404.
-- `.gitignore`: adds `/results-riddhimaan-old/`.
+- `83969a9` `fix(kalypso): use the served alias for local semantic requests`,
+  the served-model fix described below. It has no regression test yet.
+- `c859568` `docs: hand off the Unity replication`, this file and the
+  `/results-riddhimaan-old/` ignore.
+
+`unity_scripts/` is new and uncommitted. It is the source of truth for the
+Unity workspace scripts, and it adds `collect_results.py` (one result directory
+per GPU class) and `fever_figures.py` (the report figures). See "Unity cluster
+runs" and "Paper figures from reports_v2".
 
 A full Unity matrix finished on 2026-11-03: 24 runs, all `ok`, zero failed
 tasks. Its numbers are in "Unity cluster runs". The local results folder was
@@ -85,8 +92,8 @@ Workspace: `/project/pi_dagarwal_umass_edu/project_4/kalypso` on `unity`,
 reachable with `ssh unity`. Paths below are relative to it.
 
 - `src/` is this branch at `c9dc992`, unpacked with `git archive` (no `.git`),
-  installed editable into `venv/`. It also carries the uncommitted api_server
-  fix.
+  installed editable into `venv/`. It also carries the api_server fix, now
+  committed here as `83969a9`; the cluster copy was edited by hand.
 - `venv/` is Python 3.12 with torch 2.9.0+cu129, the vLLM 0.13.0rc4 wheel that
   supplies `vllm._C`, the repo as the `vllm` package, ColBERT, and `vllm_bench`
   0.1.1 from the patched checkout in `vllm_bench_src/`.
@@ -100,7 +107,11 @@ reachable with `ssh unity`. Paths below are relative to it.
 - The model and the ColBERT checkpoint come from the lab's offline cache at
   `/work/pi_dagarwal_umass_edu/project_4/file_storage/rsenapati_umass_edu/hf_cache`.
 - `logs/` holds per-job Slurm stdout and per-engine logs.
-- Results: `src/results/external-slurm_full_<scenario>_<class>/runNNN/`.
+- Results: `src/results/unity_<class>/`, one vllm_bench run directory per GPU
+  class holding every scenario and repeat. `vllm_bench run_only` still writes
+  `src/results/external-slurm_full_<scenario>_<class>/runNNN/` for each repeat.
+  `collect_results.py` copies those into the combined directory, and
+  `sources.json` maps each combined trial back to its run.
 
 ### Environment notes
 
@@ -119,7 +130,10 @@ reachable with `ssh unity`. Paths below are relative to it.
 
 ### Scripts
 
-All in the workspace root.
+The scripts live in this repo under `unity_scripts/` and are deployed to the
+workspace root. Edit them here and copy them over; never edit the cluster copy
+alone. `unity_scripts/README.md` has the copy command. The originals from
+before 2026-11-03 are in `scripts_backup_20261103/` on the cluster.
 
 - `setup_kalypso.sh`: rebuilds the venv from scratch. Wheel download, torch,
   requirements, editable install, ColBERT, CLI, checkpoint prefetch.
@@ -131,7 +145,15 @@ All in the workspace root.
 - `run_scenario.sh`: runs the whole trial. Starts ColBERT, starts the leader and
   the worker, waits for health, runs `vllm_bench run_only` three times, restarts
   the engines before each repeat so the prefix cache starts cold, then prints
-  the per-run summary.
+  the per-run summary (`latency_sec`, fixed 2026-11-03) and calls
+  `collect_results.py`.
+- `collect_results.py`: files one scenario's repeats into
+  `src/results/unity_<class>/` under a lock. It replaces that scenario's earlier
+  trials, so a rerun never mixes with the old one, and it rebuilds `run.json`
+  in scenario order. `--all` backfills a class from the last three complete
+  `runNNN` directories of each scenario.
+- `fever_figures.py`: the BioDEX-format report figures from the combined
+  directory. See "Paper figures from reports_v2".
 - `kalypso_full.sbatch`: the job template, one scenario, three repeats.
 - `smoke_gate.sh` and `kalypso_smoke_gate.sbatch`: the one-GPU gate.
 - `verify_setup.sh`: login-node-safe static checks.
@@ -213,10 +235,71 @@ The Unity venv still has the patched 0.1.1, which is what produced the runs.
 `vllm_bench report <run dir>` accepts only a single run directory containing
 `run.json`. A cell directory holding three runs fails with a missing `run.json`.
 
+### Paper figures from reports_v2
+
+Goal: FEVER figures for the report in the same format as the BioDEX figures in
+the project report PDF. Those are two US-letter pages titled "Coordinator
+performance" and "Execution and result validity", with one bar per policy in
+fixed colors (baseline grey, round robin blue, affinity hash teal, cost aware
+amber) and leader/worker stacked bars. The current report is
+`~/Downloads/CS 692S Project proposal.pdf`, 10 pages, with BioDEX results on
+pages 7-8. The copy tracked in the repo root is older and differs. The FEVER
+section on page 9 has the setup text but no graphic. MEDEC and Contract-NLI
+still say `[INSERT GRAPHIC HERE]`.
+
+The per-run `reports_v2` folders cannot produce that figure, because each
+`runNNN` holds one scenario and one repeat, so every chart is a single bar with
+`n=1`. That was the issue: `vllm_bench run_only` writes a fresh `runNNN` on
+every call, and each scenario runs as its own Slurm job. `collect_results.py`
+fixes it at the source by filing every job's repeats into
+`src/results/unity_<class>/`, a normal run directory that lists all 12 trials.
+Both classes were backfilled on Unity and locally on 2026-11-03.
+
+```bash
+vllm_bench report results-riddhimaan/unity_l40s          # stock 0.1.4 pages, n=3
+<vbench014>/bin/python unity_scripts/fever_figures.py results-riddhimaan
+```
+
+The stock CLI pages are not the BioDEX format. They use a 2 x 2 grid with only
+three panels on page 1, have no headline, and say "Provider: external". The
+BioDEX figure itself was not made by the CLI. Its footnote cites
+`reports/paper/analysis.json` from run049, and no script for it exists in this
+repo or under `~/Projects`.
+
+`unity_scripts/fever_figures.py` draws the BioDEX format. It needs only
+matplotlib, reads `unity_<class>/run.json`, and uses the `v2.py` palette. It
+writes `unity_<class>/paper_figures/`, which holds `fever_<class>.pdf` (both
+pages in one file), a 200 dpi PNG for each page, and `analysis.json` with every
+derived value. The class defaults to `l40s`. Only L40S goes in the report for
+now. Pass `a100-40g` to draw it.
+
+- Page 1, "Coordinator performance", panels (a)-(f): query latency, prefix-cache
+  hit rate, claims per query-second, LLM requests per benchmark-second, mean
+  engine-request latency split into queue and other time, and TTFT. Request
+  means are weighted by request count, and the cache rate is weighted by
+  queried tokens.
+- Page 2, "Execution and result validity": prompt tokens and requests stacked
+  by leader and worker, uncached prefix-query tokens, Kalypso task retries,
+  generated tokens, and rows kept. Retries replace BioDEX's semantic-map
+  retries. Rows kept replace the ICP oracle panel, which does not apply because
+  FEVER runs without the cascade.
+- Bars are means of the 3 trials, and the dots are the individual trials.
+  BioDEX had n = 1 and no dots.
+- The headlines are computed from the data. On L40S they read "Affinity hash:
+  1.93x vs baseline | coordinators within 1.8% of each other" and "Same 1,000
+  claims | 48-51 rows kept | 0 failed tasks | 0 preemptions".
+
+What the L40S figure shows that the table does not: queueing dominates
+engine-request latency (40.9 of 41.4 s for baseline, about 16.6 of 17.1 s for
+the coordinators). Affinity hash keeps the best cache hit rate (11.9 % against
+8.5 % for round robin). Baseline is the only L40S policy with task retries, 9
+in every repeat.
+
 ### Local data
 
 - `results-riddhimaan/`: the Unity matrix, 24 runs, 53 MB, with both `reports`
-  and `reports_v2`. Ignored by git.
+  and `reports_v2`. Ignored by git. `unity_l40s/` and `unity_a100-40g/` are the
+  combined directories. The L40S figures are in `unity_l40s/paper_figures/`.
 - `results-riddhimaan-old/`: the Modal-era runs, 91 MB. Ignored by git.
 - `~/Downloads/results-riddhimaan.zip`: 26 MB, 1,161 files, regenerated from the
   Unity tree on 2026-11-03.
@@ -258,7 +341,22 @@ has no `id`. The client saw only a 500.
 
 The fix mirrors `docker/kalypso/init_api.py:26-35`: use `served_model_names[0]`
 for the local executor and for the `SingleWorkerCoordinator` used when
-`--workers` is absent. Both edits are in the working tree and uncommitted.
+`--workers` is absent. Committed as `83969a9`, not pushed.
+
+The fix works around the cause instead of removing it. `QueryProcessor`
+([query_processor.py:36-38](vllm/kalypso/query_processor.py)) still builds a
+`SingleWorkerCoordinator` from `model_name`, which is the resolved path. Then
+`api_server.py:1600-1611` and `init_api.py` each replace it. The cleaner fix is
+to give `QueryProcessor` a separate served-model argument. That would also make
+the regression test a plain unit test of `QueryProcessor`, since
+`init_app_state` needs a live engine client.
+
+The two startup paths also set different budgets. `api_server.py:1572`
+computes `per_gpu * tp * 0.5 * worker_count` (the 0.5 came in with
+`fb58484e`). `docker/kalypso/init_api.py` omits the 0.5. The report PDF's
+"Memory budget" section shows the formula without it as well. So the Docker
+image admits twice the work of the repo server, and the report text does not
+match the code that produced the numbers.
 
 A useful symptom to remember: "The model `<path>` does not exist" is
 `serving_engine.py:825`, a name check, not `os.path.exists`. Do not go looking
@@ -488,27 +586,32 @@ Known gaps, tracked for later milestones:
 
 ## Next work, in order
 
-1. Commit the served-model fix in `api_server.py` and add a regression test that
-   builds the app state with a resolved path and a different served alias, then
-   asserts the coordinator's executor holds the alias. Without that test the
-   bug can come back silently.
-2. Fix the summary print in `run_scenario.sh`. It reads `result.get("latency")`
-   but the field is `latency_sec`, so the job log says `latency_s: None`.
-3. Decide where the Unity matrix goes. The runs are ignored, so either paste the
+1. Add the served-model regression test. The fix is committed (`83969a9`) but
+   has no test. Prefer giving `QueryProcessor` a served-model argument and
+   asserting that the coordinator's `VLLMExecutor.model` is the alias when
+   `model_name` is a resolved path. Without the test, the bug can come back
+   silently. Then push.
+2. Put `results-riddhimaan/unity_l40s/paper_figures/fever_l40s.pdf` (or its
+   two PNGs) into the report's FEVER section on page 9, then commit
+   `unity_scripts/`.
+   A100 waits until it is wanted in the report.
+3. Decide whether the report's memory-budget formula or `api_server.py:1572`
+   is right about the 0.5 factor, and make `init_api.py` agree with it.
+4. Decide where the Unity matrix goes. The runs are ignored, so either paste the
    table into `figures/fever/summary.md` or commit a small summary CSV. Keep it
    separate from the Modal rows and label the column set.
-4. Fix the three-GPU sample. Derive the GPU request and `SERVICE_GPU` from the
+5. Fix the three-GPU sample. Derive the GPU request and `SERVICE_GPU` from the
    scenarios, and pass the cell's four engine limits. Prove `single_gpu` on one
    GPU.
-5. Land #64, or restore the figure PNGs before review. The index is usable as a
+6. Land #64, or restore the figure PNGs before review. The index is usable as a
    table and run map only.
-6. Add a full-corpus `fever_with_cascade_model` entry. Record whether a run used
+7. Add a full-corpus `fever_with_cascade_model` entry. Record whether a run used
    the cascade. Add a live cascade test.
-7. Make `summarize_runs.py` read harness runs, or keep the harness out of the
+8. Make `summarize_runs.py` read harness runs, or keep the harness out of the
    paper tables.
-8. Pin the A100 size, or report the 80 GiB mix. Revisit the queue-wait metric.
+9. Pin the A100 size, or report the 80 GiB mix. Revisit the queue-wait metric.
    Add repeats before claiming small differences.
-9. Fix the small bugs: `fever_benchmark.py:227-235` writes
+10. Fix the small bugs: `fever_benchmark.py:227-235` writes
    `results_committed: true` on failure; half-set cascade thresholds silently
    delegate; `tools/serve_fever_icp.sh:20` still names Llama; the tests do not
    cover the GPU request or the cascade context; `POST /v1/semantic/query_ref`
@@ -548,7 +651,11 @@ Known gaps, tracked for later milestones:
 - `AGENTS.md` is tracked as of the handoff fold. `modal_fever/HANDOFF.md` is
   the harness-level handoff.
 - The Unity `src/` is a `git archive` copytree with no `.git`. Edits made there
-  are local to the cluster and must be mirrored back to this repo by hand.
+  are local to the cluster and must be mirrored back to this repo by hand. The
+  workspace-root scripts are different: `unity_scripts/` here is their source.
+- Read results from `src/results/unity_<class>/`, not from the per-scenario
+  `external-slurm_full_*` directories. Those hold one trial each and cannot be
+  compared by any report.
 - Unity batch jobs have no Lmod. `module load cuda` does not exist there;
   hardcode `CUDA_HOME=/modules/uri_apps/software/CUDA/12.8.0`.
 - Never run `docker/kalypso/prepare.py` against the 0.13.0rc4 wheel. It fails at

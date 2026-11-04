@@ -2,7 +2,12 @@
 
 Private repository for the CS 692S group project on extending Kalypso with multi-worker support.
 
-Read the [project proposal](./CS%20692S%20Project%20proposal.pdf).
+## Project documents
+
+| Document | Date |
+| --- | --- |
+| [Project proposal](./CS%20692S%20Project%20proposal.pdf) | 2026-09-26 |
+| [Graded milestone](./CS%20692S%20November%204%20grade%20milestone.pdf) | 2026-11-04 |
 
 ## Project team
 

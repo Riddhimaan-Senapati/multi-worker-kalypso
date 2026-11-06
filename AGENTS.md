@@ -85,9 +85,7 @@ but was deleted here; it asked for two GPUs while the layout needs three.
 
 - `src/` is `fever/harness` at `c9dc992` via `git archive` (no `.git`), plus
   the served-model fix applied by hand; mirror any edit there back here. It is
-  15 commits behind the merged branch. Redeploying from `main` today breaks
-  setup: `setup_kalypso.sh:34` reads `docker/upload/constraints.txt`, which
-  PR #64 deleted.
+  15 commits behind the merged branch.
 - Results: `src/results/unity_<class>/`, one vllm_bench run directory per GPU
   class holding every scenario and repeat, filed by `collect_results.py` from
   the per-repeat `external-slurm_full_<scenario>_<class>/runNNN/` directories.
@@ -110,9 +108,6 @@ but was deleted here; it asked for two GPUs while the layout needs three.
   run locally from a throwaway venv. `install_cli.sh` now pins `v0.1.4` but has
   not been rerun there. `vllm_bench report` takes one run directory
   containing `run.json`.
-- `verify_setup.sh:32` checks `slurm_full_baseline.yaml`, which
-  `prep_configs.sh` never writes (it writes `slurm_full_<scenario>_<class>`), so
-  that check always fails.
 - The cluster gotchas in `unity_scripts/README.md` also apply, notably never
   running `docker/kalypso/prepare.py` against the 0.13.0rc4 wheel.
 
@@ -206,11 +201,9 @@ and the bookkeeping. Routing hints never reach executors. Virtual pinning only.
    `QueryProcessor()` without its required arguments, then calls a missing
    `execute_ref`. `QueryProcessor.parse` and `plan` are dead stubs;
    `_data_source` is dead and calls an undefined `self._csv_reader`.
-4. Fix the two Unity script bugs above: the deleted constraints file in
-   `setup_kalypso.sh` and the config name in `verify_setup.sh`.
-5. Add a full-corpus `fever_with_cascade_model` run and record whether a run
+4. Add a full-corpus `fever_with_cascade_model` run and record whether a run
    used the cascade. Half-set cascade thresholds silently delegate.
-6. Pin the A100 size on Modal or report the 80 GiB mix. Add repeats before
+5. Pin the A100 size on Modal or report the 80 GiB mix. Add repeats before
    claiming small differences.
 
 ## Gotchas

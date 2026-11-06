@@ -29,7 +29,13 @@ check "colbert checkpoint cached" test -d "$cache/models--colbert-ir--colbertv2.
 check "qwen 7b cached" test -d "$cache/models--Qwen--Qwen2.5-7B-Instruct"
 check "fever collection" test -f "$assets/fever/collections/wikipedia.tsv"
 check "fever index" test -d "$assets/fever/indexes/fever_claims_1000_minimal"
-check "slurm configs" test -f "$src/.vllm_bench/configs/slurm_full_baseline.yaml"
+for scenario in baseline round_robin affinity_hash cost_aware; do
+    for gpu_class in l40s a100-40g; do
+        check "config slurm_full_${scenario}_${gpu_class}" \
+            test -f "$src/.vllm_bench/configs/slurm_full_${scenario}_${gpu_class}.yaml"
+    done
+done
+check "config slurm_smoke_baseline" test -f "$src/.vllm_bench/configs/slurm_smoke_baseline.yaml"
 check "run script" test -f "$root/run_scenario.sh"
 check "result collector" test -f "$root/collect_results.py"
 check "full sbatch template" test -f "$root/kalypso_full.sbatch"

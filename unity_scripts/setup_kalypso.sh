@@ -31,7 +31,13 @@ python -m pip install --quiet \
     torch==2.9.0+cu129 torchvision==0.24.0+cu129 torchaudio==2.9.0+cu129 \
     --index-url https://download.pytorch.org/whl/cu129
 
-python -m pip install --quiet -c "$src/docker/upload/constraints.txt" \
+# Keep the CUDA variant and vLLM version the precompiled wheel needs.
+constraints="$(mktemp)"
+trap 'rm -f "$constraints"' EXIT
+printf '%s\n' torch==2.9.0+cu129 torchvision==0.24.0+cu129 \
+    torchaudio==2.9.0+cu129 vllm==0.13.0rc4 > "$constraints"
+
+python -m pip install --quiet -c "$constraints" \
     -r "$src/requirements/build.txt" \
     -r "$src/requirements/cuda.txt" \
     -r "$src/requirements/kalypso-icp.txt" \

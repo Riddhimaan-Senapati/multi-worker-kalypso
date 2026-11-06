@@ -6,8 +6,9 @@ Notes for AI agents working in this repo. Read this before changing code.
 
 A fork of vLLM that adds Kalypso, a serving layer for semantic query operators.
 Semantic operators (sem_filter, sem_map, sem_join, and friends) issue one LLM
-call per row. Kalypso runs one row's operators back to back so each call reuses
-the previous call's prompt prefix in the vLLM KV cache.
+call per row (sem_agg and sem_topk make several). Kalypso runs one row's
+operators back to back so each call reuses the previous call's prompt prefix in
+the vLLM KV cache.
 
 The fork extends Kalypso with multi-worker serving. Operators call a coordinator
 instead of vLLM directly. The coordinator picks a worker: the leader's
@@ -32,12 +33,12 @@ Two tracks produced numbers:
 
 ## State of the project
 
-As of 2026-11-03: branch `fever/harness`, PR #64 into `main`. The branch
-carries remote retries, the FEVER index tools, the Modal CLI configs and patch,
-and the Unity scripts. The served-model fix was reverted (see below). The Modal
-harness (`modal_fever/`, `runpod.py`, the upload server) and the Modal figure
-index were removed; no
-published number came from them.
+As of 2026-11-06: PR #64 (`fever/harness`) is merged into `main` as
+`2fcddd89e`. It brought remote retries, the FEVER index tools, the Modal CLI
+configs and the Unity scripts. The served-model fix was reverted before the
+merge (see below). The Modal harness (`modal_fever/`, `runpod.py`, the upload
+server) and the Modal figure index were removed; no published number came from
+them. PR #68 added the November 4 graded milestone PDF.
 
 `main` has Milestones 1 and 2 (round robin and cost-aware routing, PRs #23 and
 #24). Milestone 3 has not landed: there are no Kalypso scheduler metrics
@@ -82,8 +83,11 @@ truth; never edit the cluster copy alone. The pre-2026-11-03 originals are in
 `scripts_backup_20261103/` there. `kalypso_cell.sbatch` is still on the cluster
 but was deleted here; it asked for two GPUs while the layout needs three.
 
-- `src/` is this branch at `c9dc992` via `git archive` (no `.git`), plus the
-  served-model fix applied by hand; mirror any edit there back here.
+- `src/` is `fever/harness` at `c9dc992` via `git archive` (no `.git`), plus
+  the served-model fix applied by hand; mirror any edit there back here. It is
+  15 commits behind the merged branch. Redeploying from `main` today breaks
+  setup: `setup_kalypso.sh:34` reads `docker/upload/constraints.txt`, which
+  PR #64 deleted.
 - Results: `src/results/unity_<class>/`, one vllm_bench run directory per GPU
   class holding every scenario and repeat, filed by `collect_results.py` from
   the per-repeat `external-slurm_full_<scenario>_<class>/runNNN/` directories.
@@ -103,8 +107,12 @@ but was deleted here; it asked for two GPUs while the layout needs three.
 - A cold `uri-gpu017` takes 15 to 20 minutes to stream the index from NFS, so
   the `fever_icp` health wait is 60 minutes.
 - The Unity venv has `vllm_bench` 0.1.1; `reports_v2` needs 0.1.4, which was
-  run locally from a throwaway venv. `vllm_bench report` takes one run
-  directory containing `run.json`.
+  run locally from a throwaway venv. `install_cli.sh` now pins `v0.1.4` but has
+  not been rerun there. `vllm_bench report` takes one run directory
+  containing `run.json`.
+- `verify_setup.sh:32` checks `slurm_full_baseline.yaml`, which
+  `prep_configs.sh` never writes (it writes `slurm_full_<scenario>_<class>`), so
+  that check always fails.
 - The cluster gotchas in `unity_scripts/README.md` also apply, notably never
   running `docker/kalypso/prepare.py` against the 0.13.0rc4 wheel.
 
@@ -120,10 +128,10 @@ is that name check, not a missing cache.
 The fix (`83969a9`) used `served_model_names[0]` for the local executor and
 replaced the default `SingleWorkerCoordinator`, mirroring
 `docker/kalypso/init_api.py`. It was reverted on 2026-11-03 after review
-(PR #64, comment r4461480128), so this branch's `api_server.py` matches `main`
+(PR #64, comment r4461480128), so `main`'s `api_server.py` has the pre-fix code
 and any run with `HF_HUB_OFFLINE=1` or a local-path `--model` hits the 404
 again. The Unity `src/` still carries the fix by hand, so do not redeploy
-`src/` from this branch until it is settled. A cleaner fix gives
+`src/` from `main` until it is settled. A cleaner fix gives
 `QueryProcessor` a served-model argument, which also makes a regression test a
 plain unit test.
 
@@ -138,10 +146,11 @@ out `v0.1.4`, and `pip install '.[modal]'`. The paper runs used `a8a94f1` with
 a fork patch for `kalypso:*` metrics and `App.lookup`; v0.1.4 has `App.lookup`
 upstream, and the metrics are gone with `metrics.py`, so the patch was deleted.
 
-The seven `modal_full_fever*.yaml` configs extend `modal_full_fever.yaml` (the
-A100-40GB:3 cell), directly or through another cell; see
+The six other `modal_full_fever*.yaml` configs extend `modal_full_fever.yaml`
+(the A100-40GB:3 cell), directly or through another cell; see
 `.vllm_bench/README.md`. The index lives in the `kalypso-fever`
-volume; `tools/build_fever_icp.sh` rebuilds it. Modal-era results are in
+volume; `tools/build_fever_icp.sh` builds the same index locally under
+`$FEVER_ROOT`. Modal-era results are in
 `results-riddhimaan-old/`, with the paper tables in `PAPER_TABLES.md`. About
 $23.50 of Modal time went into the paper batch.
 
@@ -162,8 +171,11 @@ them.
   cost_aware.
 - `vllm/kalypso/controller/plan.py`: operator list to stages.
 - `vllm/kalypso/execution/pipeline_execution.py`: the scheduler loop.
-- `vllm/kalypso/sem_ops/`: the operators; each LLM operator calls the
-  coordinator once per tuple, classify twice, joins none.
+- `vllm/kalypso/sem_ops/`: the operators. sem_filter and sem_map call the
+  coordinator once per tuple (sem_map again after a length cutoff), classify
+  twice. Join operators make no call, but copy the left row's affinity key into
+  each pair; a sem_join plans as a cartesian product plus a SemFilter that calls
+  once per pair. sem_agg and sem_topk call per chunk or comparison.
 - `vllm/kalypso/data/data.py`: SemContexts and per-row affinity keys.
 
 ## Cost-aware routing
@@ -190,12 +202,15 @@ and the bookkeeping. Routing hints never reach executors. Virtual pinning only.
 2. Settle the 0.5 budget factor between the report, `api_server.py` and
    `init_api.py`.
 3. In a separate PR: the served-model fix, as a `QueryProcessor` served-model
-   argument with a regression test; `POST /v1/semantic/query_ref` calls a missing
-   `processor.execute_ref`; `QueryProcessor.parse`, `plan` and `_data_source`
-   are dead stubs.
-4. Add a full-corpus `fever_with_cascade_model` run and record whether a run
+   argument with a regression test. `POST /v1/semantic/query_ref` builds
+   `QueryProcessor()` without its required arguments, then calls a missing
+   `execute_ref`. `QueryProcessor.parse` and `plan` are dead stubs;
+   `_data_source` is dead and calls an undefined `self._csv_reader`.
+4. Fix the two Unity script bugs above: the deleted constraints file in
+   `setup_kalypso.sh` and the config name in `verify_setup.sh`.
+5. Add a full-corpus `fever_with_cascade_model` run and record whether a run
    used the cascade. Half-set cascade thresholds silently delegate.
-5. Pin the A100 size on Modal or report the 80 GiB mix. Add repeats before
+6. Pin the A100 size on Modal or report the 80 GiB mix. Add repeats before
    claiming small differences.
 
 ## Gotchas

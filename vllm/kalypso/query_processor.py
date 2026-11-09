@@ -4,13 +4,14 @@ from pathlib import Path
 import asyncio
 from time import monotonic
 
+from vllm.v1.engine.exceptions import EngineDeadError
+
 from vllm.kalypso.budget import KVMemoryManager
 from vllm.kalypso.query import Query
 from vllm.kalypso import op_usage
 from vllm.kalypso.controller import SemanticPlan
 from vllm.kalypso.execution.vllm_executor import VLLMExecutor
 from vllm.kalypso.pin_registry import PinnedRequestRegistry
-from vllm.v1.engine.exceptions import EngineDeadError
 
 
 class QueryProcessor:

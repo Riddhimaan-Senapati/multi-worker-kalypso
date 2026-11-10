@@ -145,6 +145,7 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+kalypso_env/**
 
 # Spyder project settings
 .spyderproject
@@ -188,7 +189,6 @@ CLAUDE.md
 .claude/
 
 # Codex
-AGENTS.md
 .codex/
 
 # DS Store
@@ -221,6 +221,10 @@ benchmarks/**/*.json
 !/vllm/kalypso/benchmark/sample_data/**
 !/vllm/kalypso/benchmark/sample_data/**/*.csv
 
+# Vendored benchmark zips, with extracted trees ignored
+/data/full/*
+!/data/full/*.zip
+
 # Linting
 actionlint
 shellcheck*/
@@ -236,3 +240,15 @@ ep_kernels_workspace/
 
 vllm/kalypso/data/json
 eval_runs/
+
+# Standalone benchmark CLI runtime and generated wheel
+/.vllm-bench/
+/results/
+/.vllm_bench/docker/wheels/
+results
+
+/.vllm_bench/state.json
+
+# Local FEVER run data: the Unity matrix, and the Modal-era snapshot.
+/results-riddhimaan/
+/results-riddhimaan-old/

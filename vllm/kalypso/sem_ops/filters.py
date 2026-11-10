@@ -62,9 +62,7 @@ class SemFilter(BaseOp):
     
     def estimate_tokens(self, ctx):
         _, prompt = self._build_prompts(ctx)
-            
-        prompt_str = KVMemoryManager.get_instance().apply_chat_template(prompt)
-        prompt_token_len = KVMemoryManager.get_instance().token_length(prompt_str)
+        prompt_token_len = self.input_tokens(ctx, prompt)
 
         return prompt_token_len + self.max_tokens
 
@@ -73,18 +71,22 @@ class SemFilter(BaseOp):
         data_part, prompt = self._build_prompts(ctx)
 
         if self.pin:
-            data_result = await ctx.state.executor.execute(
+            data_result = await ctx.state.coordinator.execute(
                 raw_request=ctx.state.raw_request,
                 prompt=data_part,
                 max_tokens=1,
                 pin=self.pin,
+                affinity_key=ctx.state.affinity_key,
+                input_tokens=self.input_tokens(ctx, data_part),
             )
-        output = await ctx.state.executor.execute(
+        output = await ctx.state.coordinator.execute(
                 raw_request=ctx.state.raw_request,
                 prompt=prompt,
                 max_tokens=self.max_tokens,
                 pin=False,
                 priority=priority,
+                affinity_key=ctx.state.affinity_key,
+                input_tokens=self.input_tokens(ctx, prompt),
         )
         if self.pin:
             ctx.state.pin_req_id = data_result.request_id
@@ -381,8 +383,7 @@ class CascadeOperator(BaseOp):
 
     def estimate_tokens(self, ctx):
         _, prompt = self._build_prompts(ctx)
-        prompt_str = KVMemoryManager.get_instance().apply_chat_template(prompt)
-        prompt_token_len = KVMemoryManager.get_instance().token_length(prompt_str)
+        prompt_token_len = self.input_tokens(ctx, prompt)
         return prompt_token_len + self.max_tokens
 
     @staticmethod
@@ -454,6 +455,7 @@ class CascadeOperator(BaseOp):
             "model": f"hosted_vllm/{self.model_name}",
             "messages": messages,
             "api_base": self.api_base,
+            "api_key": "EMPTY",
             "max_tokens": self.max_tokens,
             "temperature": self.temperature,
             "seed": self.seed,
@@ -477,18 +479,22 @@ class CascadeOperator(BaseOp):
         type(self).delegate_to_main_count += 1
         if self.pin:
             data_part, _ = self._build_prompts(ctx)
-            data_result = await ctx.state.executor.execute(
+            data_result = await ctx.state.coordinator.execute(
                 raw_request=ctx.state.raw_request,
                 prompt=data_part,
                 max_tokens=1,
                 pin=self.pin,
+                affinity_key=ctx.state.affinity_key,
+                input_tokens=self.input_tokens(ctx, data_part),
             )
-        output = await ctx.state.executor.execute(
+        output = await ctx.state.coordinator.execute(
             raw_request=ctx.state.raw_request,
             prompt=prompt,
             max_tokens=self.max_tokens,
             pin=False,
             priority=priority,
+            affinity_key=ctx.state.affinity_key,
+            input_tokens=self.input_tokens(ctx, prompt),
         )
         if self.pin:
             ctx.state.pin_req_id = data_result.request_id

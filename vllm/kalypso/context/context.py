@@ -1,7 +1,7 @@
 
 from typing import Any, Dict, List
 from dataclasses import dataclass, field, replace
-from vllm.kalypso.execution.vllm_executor import LLMExecutor
+from vllm.kalypso.coordinator import Coordinator
 from vllm.kalypso.sem_ops.prompt_utils import get_data_prompt
 
  
@@ -11,6 +11,7 @@ class SemanticInput:
             data = get_data_prompt(data)
         self.data = data
         self.token_len = token_len
+        self.prompt_token_cache = None
         self.right_data = []
         for i in range(len(right_data)):
             self.right_data += right_data[i]
@@ -38,13 +39,15 @@ class RetryTaskResult:
 class ExecutionState:
     raw_request: Any = None
     pin_req_id: Any = None
-    executor: LLMExecutor = None
+    coordinator: Coordinator = None
     predicate: bool = True
     helper_score: float | None = None
     idx: int = -1
     stage_id: int = -1
     retry_op_position: int = -1
     retry_max_tokens: int = 0
+    # Requests with the same key share a prompt prefix (see CostAwareCoordinator).
+    affinity_key: Any = None
 
 
 @dataclass

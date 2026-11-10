@@ -119,7 +119,7 @@ class JoinTracker:
             return
 
         if self.parent_ctx.state.pin_req_id is not None:
-            await self.parent_ctx.state.executor.unpin(
+            await self.parent_ctx.state.coordinator.unpin(
                 self.parent_ctx.state.raw_request,
                 self.parent_ctx.state.pin_req_id,
             )
@@ -525,7 +525,7 @@ class AsyncPipelineExecutor:
 
                     if not child_ctxs:
                         if task.ctx.state.pin_req_id is not None:
-                            await task.ctx.state.executor.unpin(
+                            await task.ctx.state.coordinator.unpin(
                                 task.ctx.state.raw_request,
                                 task.ctx.state.pin_req_id,
                             )

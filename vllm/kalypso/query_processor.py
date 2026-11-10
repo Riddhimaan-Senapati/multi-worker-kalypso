@@ -10,9 +10,16 @@ from vllm.kalypso.budget import KVMemoryManager
 from vllm.kalypso.query import Query
 from vllm.kalypso import op_usage
 from vllm.kalypso.controller import SemanticPlan
+from vllm.kalypso.coordinator import (
+    AffinityHashCoordinator,
+    CostAwareCoordinator,
+    SingleWorkerCoordinator,
+)
+from vllm.kalypso.coordinator.round_robin_coordinator import RoundRobinCoordinator
 from vllm.kalypso.execution.vllm_executor import VLLMExecutor
 from vllm.kalypso.pin_registry import PinnedRequestRegistry
 from vllm.v1.engine.exceptions import EngineDeadError
+from vllm.kalypso.worker import Worker
 
 
 class QueryProcessor:
@@ -48,12 +55,30 @@ class QueryProcessor:
         budget,
         virtual_pinning: bool = True,
         blocking: bool = False,
+        workers: list[Worker] | None = None,
+        coordinator: str = "round_robin",
     ):
+        if workers is not None and not virtual_pinning:
+            raise ValueError("Multi-worker coordinators require virtual pinning")
         self.model_name = model_name
         self.virtual_pinning = virtual_pinning
         self.blocking = blocking
         KVMemoryManager.init(model_name, budget)
-        self.executor = VLLMExecutor(model=model_name)
+        if workers is None:
+            self.coordinator = SingleWorkerCoordinator(
+                Worker(VLLMExecutor(model=model_name))
+            )
+        elif coordinator == "cost_aware":
+            self.coordinator = CostAwareCoordinator(
+                workers,
+                token_length=KVMemoryManager.get_instance().token_length,
+            )
+        elif coordinator == "affinity_hash":
+            self.coordinator = AffinityHashCoordinator(workers)
+        elif coordinator == "round_robin":
+            self.coordinator = RoundRobinCoordinator(workers)
+        else:
+            raise ValueError(f"Unknown Kalypso coordinator: {coordinator!r}")
         self._stuck_monitor_task = None
         self._last_unpin_at = 0.0
         self._consecutive_stuck_checks = 0
@@ -172,7 +197,7 @@ class QueryProcessor:
     ):
         effective_blocking = self.blocking if blocking is None else blocking
         plan = SemanticPlan(
-            self.executor,
+            self.coordinator,
             virtual_pinning=self.virtual_pinning,
             blocking=effective_blocking,
         )

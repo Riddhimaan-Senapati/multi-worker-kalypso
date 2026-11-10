@@ -1,0 +1,10 @@
+# The A100-40GB:2 cell, baseline only: leader and ColBERT.
+extends: modal_full_fever.yaml
+name: full_fever_baseline
+modal:
+  app: vllm-bench-full-baseline-a100-40
+  gpu: A100-40GB:2
+services:
+  fever_icp:
+    environment:
+      CUDA_VISIBLE_DEVICES: "0"

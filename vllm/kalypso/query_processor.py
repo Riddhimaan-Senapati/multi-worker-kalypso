@@ -8,6 +8,7 @@ from vllm.kalypso.controller import SemanticPlan
 from vllm.kalypso.coordinator import (
     AffinityHashCoordinator,
     CostAwareCoordinator,
+    LMetricCoordinator,
     SingleWorkerCoordinator,
 )
 from vllm.kalypso.coordinator.round_robin_coordinator import RoundRobinCoordinator
@@ -37,6 +38,11 @@ class QueryProcessor:
             )
         elif coordinator == "cost_aware":
             self.coordinator = CostAwareCoordinator(
+                workers,
+                token_length=KVMemoryManager.get_instance().token_length,
+            )
+        elif coordinator == "lmetric":
+            self.coordinator = LMetricCoordinator(
                 workers,
                 token_length=KVMemoryManager.get_instance().token_length,
             )

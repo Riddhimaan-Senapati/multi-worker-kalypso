@@ -90,5 +90,40 @@ class UpstreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(ctx.state.pin_req_id)
 
 
+    def test_local_executor_uses_served_model_name(self):
+        # Offline (HF_HUB_OFFLINE=1) or local-path runs resolve the model to a
+        # snapshot path, but the chat endpoint only answers to the served
+        # name; using the path returned 404 and surfaced as KeyError: 'id'.
+        path = "/hf/hub/models--Qwen--Qwen2.5-7B-Instruct/snapshots/abc"
+        with patch("vllm.kalypso.query_processor.KVMemoryManager.init") as init:
+            processor = QueryProcessor(
+                path, 100, served_model="Qwen/Qwen2.5-7B-Instruct"
+            )
+        init.assert_called_once_with(path, 100)
+        self.assertEqual(processor.model_name, path)
+        self.assertEqual(
+            processor.coordinator.worker.get_executor().model,
+            "Qwen/Qwen2.5-7B-Instruct",
+        )
+
+    def test_local_executor_defaults_to_model_name(self):
+        with patch("vllm.kalypso.query_processor.KVMemoryManager.init"):
+            processor = QueryProcessor("model", 100)
+        self.assertEqual(processor.coordinator.worker.get_executor().model, "model")
+
+    async def test_filter_treats_missing_completion_text_as_empty(self):
+        coordinator = SimpleNamespace(
+            execute=AsyncMock(return_value=CompletionResult(None, "result", "stop"))
+        )
+        ctx = SemContext(
+            input=SemanticInput("row"),
+            state=ExecutionState(coordinator=coordinator, affinity_key="row-1"),
+        )
+
+        await SemFilter("Keep row")._run_single(ctx)
+
+        self.assertEqual(list(ctx.output[-1].values()), [""])
+
+
 if __name__ == "__main__":
     unittest.main()

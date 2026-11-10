@@ -57,7 +57,12 @@ class QueryProcessor:
         blocking: bool = False,
         workers: list[Worker] | None = None,
         coordinator: str = "round_robin",
+        served_model: str | None = None,
     ):
+        """``model_name`` is the model path, used to load the tokenizer.
+        ``served_model`` is the name the API server answers to; offline or
+        local-path runs resolve the two to different strings, and requests to
+        the local engine must use the served name. Defaults to model_name."""
         if workers is not None and not virtual_pinning:
             raise ValueError("Multi-worker coordinators require virtual pinning")
         self.model_name = model_name
@@ -66,7 +71,7 @@ class QueryProcessor:
         KVMemoryManager.init(model_name, budget)
         if workers is None:
             self.coordinator = SingleWorkerCoordinator(
-                Worker(VLLMExecutor(model=model_name))
+                Worker(VLLMExecutor(model=served_model or model_name))
             )
         elif coordinator == "cost_aware":
             self.coordinator = CostAwareCoordinator(

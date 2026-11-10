@@ -1523,7 +1523,7 @@ async def init_app_state(
         from vllm.kalypso.execution.vllm_executor import VLLMExecutor
         from vllm.kalypso.worker import Worker
 
-        workers = [Worker(VLLMExecutor(model=model_name))] + [
+        workers = [Worker(VLLMExecutor(model=served_model_names[0]))] + [
             Worker(RemoteExecutor(model=served_model_names[0], url=url))
             for url in worker_urls
         ]
@@ -1532,6 +1532,7 @@ async def init_app_state(
         budget=budget,
         workers=workers,
         coordinator=getattr(args, "kalypso_coordinator", "round_robin"),
+        served_model=served_model_names[0],
     )
     state.query_processor.start_stuck_monitor(state.engine_client)
     

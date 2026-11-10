@@ -1,5 +1,4 @@
 async def init_kalypso(engine_client, state, args):
-    from vllm.kalypso.coordinator import SingleWorkerCoordinator
     from vllm.kalypso.execution.remote_executor import RemoteExecutor
     from vllm.kalypso.execution.vllm_executor import VLLMExecutor
     from vllm.kalypso.startup import parse_worker_urls
@@ -38,9 +37,6 @@ async def init_kalypso(engine_client, state, args):
                 * config.parallel_config.pipeline_parallel_size * worker_count),
         workers=workers,
         coordinator=getattr(args, "kalypso_coordinator", "round_robin"),
+        served_model=model,
     )
-    if workers is None:
-        state.query_processor.coordinator = SingleWorkerCoordinator(
-            Worker(VLLMExecutor(model))
-        )
     state.query_processor.start_stuck_monitor(engine_client)

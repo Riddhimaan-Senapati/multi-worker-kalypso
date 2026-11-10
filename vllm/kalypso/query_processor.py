@@ -3,6 +3,9 @@ import json
 from pathlib import Path
 import asyncio
 from time import monotonic
+from uuid import uuid4
+
+from prometheus_client import REGISTRY
 
 from vllm.v1.engine.exceptions import EngineDeadError
 
@@ -25,6 +28,28 @@ class QueryProcessor:
     STUCK_CHECK_INTERVAL_SEC = 2.0
     STUCK_CONFIRMATION_COUNT = 2
     UNPIN_COOLDOWN_SEC = 10.0
+    LOG_QUERY_KV_STATS = True
+
+    _KV_METRICS = {
+        "prefix_queries": "vllm:prefix_cache_queries_total",
+        "prefix_hits": "vllm:prefix_cache_hits_total",
+        # The histogram count is the number of observed block evictions.
+        "evicted_blocks": "vllm:kv_block_lifetime_seconds_count",
+    }
+    _LLM_WORK_METRICS = {
+        # Histogram sums aggregate the completed requests belonging to the
+        # semantic query. Prompt tokens are the full logical prompt lengths;
+        # prefill tokens computed exclude tokens served from the prefix cache.
+        "prompt_tokens": "vllm:request_prompt_tokens_sum",
+        "prefill_tokens_computed": (
+            "vllm:request_prefill_kv_computed_tokens_sum"
+        ),
+        "decode_tokens": "vllm:generation_tokens_total",
+        "prefill_time_seconds": "vllm:request_prefill_time_seconds_sum",
+        "decode_time_seconds": "vllm:request_decode_time_seconds_sum",
+        "inference_time_seconds": "vllm:request_inference_time_seconds_sum",
+        "preemptions": "vllm:num_preemptions_total",
+    }
 
     def __init__(
         self, model_name, budget, virtual_pinning: bool = True,

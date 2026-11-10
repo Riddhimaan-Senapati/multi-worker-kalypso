@@ -1499,18 +1499,19 @@ async def init_app_state(
     per_gpu_budget = await state.engine_client.engine_core.call_utility_async(
         "get_kv_cache_budget"
     )
-    # Each GPU holds the cache of its tensor-parallel heads and pipeline layers.
+    # Each GPU holds the KV cache of its layers (pipeline) and heads (tensor),
+    # so one engine's budget is the per-GPU budget times TP x PP. Every
+    # worker (the leader plus each remote URL) is assumed to match the leader.
     pc = state.engine_client.vllm_config.parallel_config
-    tp_size = pc.tensor_parallel_size * pc.pipeline_parallel_size
+    gpus_per_worker = pc.tensor_parallel_size * pc.pipeline_parallel_size
     worker_count = len(worker_urls) + 1 if worker_urls is not None else 1
-    # Preserve the admission headroom used by this fork's published runs.
-    budget = per_gpu_budget * tp_size * 0.5 * worker_count
+    budget = per_gpu_budget * gpus_per_worker * worker_count
     gib = 1024**3
     logger.info(
-        "Semantic Query processor KV budget: per_gpu=%.2f GiB tp_size=%s "
-        "workers=%s total=%.2f GiB",
+        "Semantic Query processor KV budget: per_gpu=%.2f GiB "
+        "gpus_per_worker=%s workers=%s total=%.2f GiB",
         per_gpu_budget / gib,
-        tp_size,
+        gpus_per_worker,
         worker_count,
         budget / gib,
     )

@@ -120,8 +120,7 @@ class SemAgg(BaseOp):
                 self.chunk = chunk
 
                 prompt = parent._build_prompt(chunk)
-                prompt_str = KVMemoryManager.get_instance().apply_chat_template(prompt)
-                prompt_token_len = KVMemoryManager.get_instance().token_length(prompt_str)
+                prompt_token_len = parent.input_tokens(chunk[0], prompt)
 
                 self.budget = (prompt_token_len + parent.max_tokens) * KVMemoryManager.get_instance().bytes_per_token 
 
@@ -132,16 +131,17 @@ class SemAgg(BaseOp):
 
 
     async def _reduce_chunk(self, chunk: List[SemContext]) -> SemContext:
-        executor = chunk[0].state.executor
+        coordinator = chunk[0].state.coordinator
         raw_request = chunk[0].state.raw_request
 
         prompt = self._build_prompt(chunk)
 
-        result = await executor.execute(
+        result = await coordinator.execute(
             raw_request=raw_request,
             prompt=prompt,
             max_tokens=self.max_tokens,
             pin=False,
+            input_tokens=self.input_tokens(chunk[0], prompt),
         )
 
         ctx = SemContext(
@@ -152,7 +152,7 @@ class SemAgg(BaseOp):
             state=ExecutionState(
                 raw_request=raw_request,
                 pin_req_id=None,
-                executor=executor
+                coordinator=coordinator
             ),
         )
         return ctx
@@ -213,7 +213,7 @@ class SemTopK(BaseOp):
 
 
     async def _partition(self, pivot: SemContext, others: List[SemContext]):
-        executor = pivot.state.executor
+        coordinator = pivot.state.coordinator
         parent = self
 
         def build_task(other: SemContext):
@@ -223,16 +223,18 @@ class SemTopK(BaseOp):
             class CompareTask:
                 def __init__(self):
                     self.prompt = parent._build_compare_prompt(pivot, other)
-                    tokens = KVMemoryManager.get_instance().token_length(self.prompt)
-                    self.budget = tokens * KVMemoryManager.get_instance().bytes_per_token
+                    manager = KVMemoryManager.get_instance()
+                    self.input_tokens = manager.token_length(self.prompt)
+                    self.budget = self.input_tokens * manager.bytes_per_token
 
 
                 async def __call__(self):
-                    result = await executor.execute(
+                    result = await coordinator.execute(
                         raw_request=raw_request,
                         prompt=self.prompt,
                         max_tokens=max_tokens,
                         pin=False,
+                        input_tokens=self.input_tokens,
                     )
                     return other, result.text.strip().upper()
                 
@@ -307,14 +309,15 @@ class SemTopK(BaseOp):
         return merged
 
     async def _compare(self, a: SemContext, b: SemContext) -> bool:
-        executor = a.state.executor 
+        coordinator = a.state.coordinator
         raw_request = a.state.raw_request
         prompt = self._build_compare_prompt(a, b)
 
-        result = await executor.execute(
+        result = await coordinator.execute(
             raw_request=raw_request,
             prompt=prompt,
             max_tokens=self.max_tokens,
             pin=False,
+            input_tokens=KVMemoryManager.get_instance().token_length(prompt),
         )
         return result.text.strip().upper().startswith("A")

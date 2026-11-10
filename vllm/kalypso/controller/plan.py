@@ -11,8 +11,8 @@ from .stage import Stage, Task, stage_builder
 class SemanticPlan:
     ESTIMATED_CTX_SAMPLE_SIZE = 100
 
-    def __init__(self, executor, virtual_pinning: bool = True):
-        self.executor = executor
+    def __init__(self, coordinator, virtual_pinning: bool = True):
+        self.coordinator = coordinator
         self.plan_executor = PlanExecutor()
         self.virtual_pinning = virtual_pinning
 
@@ -508,7 +508,7 @@ class SemanticPlan:
 
     async def execute(self, raw_request, query: Query):
         
-        ctxs = list(data._data_source(raw_request, query.data_path, self.executor))
+        ctxs = list(data._data_source(raw_request, query.data_path, self.coordinator))
         MapRatioEstimator.instance()
         physical_ops = self.parse_ops(query.ops)
         plan = self.build(ctxs, physical_ops)

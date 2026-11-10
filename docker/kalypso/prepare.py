@@ -83,7 +83,7 @@ def prepare(target, source):
         "from vllm.entrypoints.openai.completion.protocol import CompletionRequest\n"
         "from vllm.entrypoints.openai.chat_completion.protocol import ChatCompletionRequest\n"
     )
-    for name in ("execution/vllm_executor.py", "sem_ops/endpoint.py"):
+    for name in ("execution/vllm_executor.py",):
         path = target / "kalypso" / name
         text = path.read_text().replace(
             "from vllm.entrypoints.openai.protocol import CompletionRequest, ChatCompletionRequest\n", imports)

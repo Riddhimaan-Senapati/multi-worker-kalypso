@@ -52,9 +52,7 @@ class SemClassify(BaseOp):
 
     def estimate_tokens(self, ctx):
         _, prompt = self._build_prompts(ctx)
-            
-        prompt_str =KVMemoryManager.get_instance().apply_chat_template(prompt)
-        prompt_token_len = KVMemoryManager.get_instance().token_length(prompt_str)
+        prompt_token_len = self.input_tokens(ctx, prompt)
 
         return prompt_token_len + self.max_tokens
 
@@ -62,21 +60,26 @@ class SemClassify(BaseOp):
     async def __call__(self, ctx: SemContext, priority: int = 0) -> SemContext: 
  
         data_part, prompt = self._build_prompts(ctx)
+        input_tokens = self.input_tokens(ctx, prompt)
 
-        data_result = await ctx.state.executor.execute(
+        data_result = await ctx.state.coordinator.execute(
                 raw_request=ctx.state.raw_request,
                 prompt=data_part,
                 max_tokens=1,
                 pin=self.pin,
                 priority=priority,
+                affinity_key=ctx.state.affinity_key,
+                input_tokens=self.input_tokens(ctx, data_part),
         )
 
-        output = await ctx.state.executor.execute(
+        output = await ctx.state.coordinator.execute(
                 raw_request=ctx.state.raw_request,
                 prompt=prompt,
                 max_tokens=self.max_tokens,
                 pin=False,
                 priority=priority,
+                affinity_key=ctx.state.affinity_key,
+                input_tokens=input_tokens,
         )
         group_output = (output.text or "").strip().lower()
         group = ""
@@ -99,7 +102,7 @@ class SemClassify(BaseOp):
                     "[sem-op] "
                     f"SemClassify unpin pin_req_id={ctx.state.pin_req_id}"
                 )
-            await ctx.state.executor.unpin(ctx.state.raw_request, ctx.state.pin_req_id)
+            await ctx.state.coordinator.unpin(ctx.state.raw_request, ctx.state.pin_req_id)
             ctx.state.pin_req_id = None
 
         return await self.handle_output(ctx, group_output)

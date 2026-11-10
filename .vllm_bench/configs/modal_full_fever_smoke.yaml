@@ -1,0 +1,11 @@
+# Smoke test: 20 claims, one repeat, on the A100-40GB:1 layout. About two
+# minutes and $0.05.
+extends: modal_full_fever_single_a100.yaml
+name: full_fever_smoke
+modal:
+  app: vllm-bench-smoke
+runs: 1
+benchmarks:
+  fever_no_cascade_model:
+    script_args:
+      dataset_percentage: 0.02

@@ -24,6 +24,21 @@ The base image must provide a `linux/arm64` manifest. An image built for
 `linux/amd64` on the development host cannot be used natively on GH200.
 See [vLLM's ARM64 container guidance](https://docs.vllm.ai/en/latest/deployment/docker/).
 
+Continuous integration builds and publishes the same image on every push to
+`main` that touches the port files. Pull it instead of building:
+
+```bash
+docker pull ghcr.io/riddhimaan-senapati/kalypso:vllm-0.29.0
+```
+
+The workflow is [build-kalypso.yml](../../.github/workflows/build-kalypso.yml).
+It runs on a native arm64 GitHub runner. For the commands below, alias the
+pulled image to the local name with
+
+```bash
+docker tag ghcr.io/riddhimaan-senapati/kalypso:vllm-0.29.0 kalypso:vllm-0.29.0
+```
+
 ## Run
 
 The requested deployment model is
@@ -162,8 +177,9 @@ This modifies the target source tree. Run it on a disposable checkout.
 CPU checks do not establish GPU inference compatibility; the image build,
 startup and end-to-end semantic query tests must also pass on a GPU host.
 
-Validation performed during this port: patch application against the upstream
-commit above, Python compilation, three ownership tests and three tests of the
-patched upstream scheduler finish method. No working container builder was available
-in the development session, so the image has not been built and GPU inference
-has not been tested. Treat this as a port candidate until those checks pass.
+Validation performed so far: patch application against the upstream commit
+above, Python compilation, three ownership tests and three tests of the
+patched upstream scheduler finish method, and a green CI image build that
+runs the same checks inside the build. No GPU host has started the container
+yet, so GPU inference remains untested. Treat this as a built but undeployed
+image until a GPU run passes the startup and semantic query checks above.

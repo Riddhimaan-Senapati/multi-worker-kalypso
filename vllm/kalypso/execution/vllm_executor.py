@@ -2,7 +2,6 @@
 import json
 from fastapi import Request
 from vllm.entrypoints.openai.protocol import CompletionRequest, ChatCompletionRequest
-from vllm.entrypoints.openai.api_server import create_completion, create_chat_completion
 from vllm.kalypso.pin_registry import PinnedRequestRegistry
 from vllm.kalypso import op_usage
 
@@ -86,6 +85,9 @@ class VLLMExecutor(LLMExecutor):
         pin: bool = False,
         priority: int = 0
     ) -> CompletionResult:
+        # The API server imports Kalypso before defining all of its routes.
+        from vllm.entrypoints.openai.api_server import create_chat_completion
+
         req = self._build_chat_request(prompt, max_tokens, pin, priority)
         prompt_items = len(prompt) if isinstance(prompt, list) else 1
         self._log(
@@ -144,6 +146,8 @@ class VLLMExecutor(LLMExecutor):
         pin: bool = False,
         priority: int = 0
     ) -> CompletionResult:
+        from vllm.entrypoints.openai.api_server import create_completion
+
         req = self._build_request(prompt, max_tokens, pin, priority)
         prompt_len = len(prompt) if isinstance(prompt, str) else 1
         self._log(

@@ -8,7 +8,7 @@ from pathlib import Path
 import requests
 
 import scenarios
-from cli_utils import parse_query_args
+from cli_utils import dataset_path, parse_query_args
 
 
 DEFAULT_ICP_ADDRESS = "127.0.0.1"
@@ -19,9 +19,8 @@ DEFAULT_ICP_HIGH_THRESHOLD = 0.95
 DEFAULT_ICP_LOW_THRESHOLD = 0.865
 DEFAULT_ICP_ORACLE_MAX_TOKENS = 8
 
-DATA_ROOT = Path(__file__).resolve().parent / "sample_data"
-DEFAULT_ARTICLE_DIR = DATA_ROOT / "articles_500"
-DEFAULT_REACTION_DIR = DATA_ROOT / "reactions"
+DEFAULT_ARTICLE_DIR = dataset_path("articles_500", "biodex/articles_500")
+DEFAULT_REACTION_DIR = dataset_path("reactions", "biodex/reactions")
 TIMER_INTERVAL_SECONDS = int(os.environ.get("QLLM_TIMER_INTERVAL_SECONDS", "60"))
 
 
@@ -188,6 +187,9 @@ if __name__ == "__main__":
 
 
     result, latency = query.execute(endpoint)
+
+    if result_path := os.environ.get("KALYPSO_RESULT_PATH"):
+        Path(result_path).write_text(json.dumps(result, indent=2), encoding="utf-8")
 
     print("\nResponse Summary:")
     print(json.dumps(_response_summary(result), indent=2))

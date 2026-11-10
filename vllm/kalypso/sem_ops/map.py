@@ -58,8 +58,7 @@ class SemMap(BaseOp):
 
         if prompt_token_len is None:
             prompt = self._build_prompt(ctx)
-            prompt_str = KVMemoryManager.get_instance().apply_chat_template(prompt)
-            prompt_token_len = KVMemoryManager.get_instance().token_length(prompt_str)
+            prompt_token_len = self.input_tokens(ctx, prompt)
 
         ratio = MapRatioEstimator.instance().get_ratio(self.position)
         planned = int(ratio * prompt_token_len) if ratio else int(prompt_token_len)
@@ -71,40 +70,40 @@ class SemMap(BaseOp):
 
     def estimate_tokens(self, ctx):
         prompt = self._build_prompt(ctx)
-        prompt_str = KVMemoryManager.get_instance().apply_chat_template(prompt)
-        prompt_token_len = KVMemoryManager.get_instance().token_length(prompt_str)
+        prompt_token_len = self.input_tokens(ctx, prompt)
         self.max_tokens = self._planned_max_tokens(ctx, prompt_token_len)
         return prompt_token_len + self.max_tokens
     
     
     async def _run_single(self, ctx: SemContext, priority: int = 0):
-        executor = ctx.state.executor
+        coordinator = ctx.state.coordinator
         raw_request = ctx.state.raw_request
         previous_pin_req_id = ctx.state.pin_req_id if self.pin else None
 
         prompt = self._build_prompt(ctx)
-        prompt_str = KVMemoryManager.get_instance().apply_chat_template(prompt)
-        input_token_len = KVMemoryManager.get_instance().token_length(prompt_str)
+        input_token_len = self.input_tokens(ctx, prompt)
         max_tokens = self._planned_max_tokens(ctx, input_token_len)
 
-        output = await executor.execute(
+        output = await coordinator.execute(
             raw_request=raw_request,
             prompt=prompt,
             max_tokens=max_tokens,
             pin=self.pin,
             priority=priority,
+            affinity_key=ctx.state.affinity_key,
+            input_tokens=input_token_len,
         )
         
         if output.finish_reason == "length" and max_tokens < SemMap.MAX_TOKEN_LIMIT:
             # if self.pin:
             #     ctx.state.pin_req_id = output.request_id
             if self.pin:
-                await executor.unpin(raw_request, output.request_id)
+                await coordinator.unpin(raw_request, output.request_id)
                 if (
                     previous_pin_req_id is not None
                     and previous_pin_req_id != output.request_id
                 ):
-                    await executor.unpin(raw_request, previous_pin_req_id)
+                    await coordinator.unpin(raw_request, previous_pin_req_id)
                 ctx.state.pin_req_id = None
             ctx.state.retry_op_position = self.position
             ctx.state.retry_max_tokens = SemMap.MAX_TOKEN_LIMIT
@@ -148,7 +147,7 @@ class SemMap(BaseOp):
                 previous_pin_req_id is not None
                 and previous_pin_req_id != output.request_id
             ):
-                await executor.unpin(raw_request, previous_pin_req_id)
+                await coordinator.unpin(raw_request, previous_pin_req_id)
             ctx.state.pin_req_id = output.request_id
         elif self.unpin and ctx.state.pin_req_id:
             if self.LOG:
@@ -156,7 +155,7 @@ class SemMap(BaseOp):
                     "[sem-op] "
                     f"SemMap unpin pin_req_id={ctx.state.pin_req_id}"
                 )
-            await executor.unpin(raw_request, ctx.state.pin_req_id)
+            await coordinator.unpin(raw_request, ctx.state.pin_req_id)
             ctx.state.pin_req_id = None
 
         return ctx

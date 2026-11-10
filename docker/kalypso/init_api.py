@@ -1,6 +1,11 @@
 async def init_kalypso(engine_client, state, args):
+    from vllm.kalypso.coordinator import SingleWorkerCoordinator
+    from vllm.kalypso.execution.remote_executor import RemoteExecutor
     from vllm.kalypso.execution.vllm_executor import VLLMExecutor
+    from vllm.kalypso.startup import parse_worker_urls
+    from vllm.kalypso.worker import Worker
 
+    worker_urls = parse_worker_urls(getattr(args, "workers", None))
     config = engine_client.vllm_config
     if config.parallel_config.data_parallel_size != 1:
         raise ValueError("Kalypso currently requires data_parallel_size=1")
@@ -17,12 +22,24 @@ async def init_kalypso(engine_client, state, args):
     per_gpu = await engine_client.engine_core.call_utility_async("get_kv_cache_budget")
     if per_gpu <= 0:
         raise ValueError("Kalypso requires a positive GPU KV-cache budget")
-    state.query_processor = query_processor.QueryProcessor(
-        model_name=config.model_config.model,
-        budget=per_gpu * config.parallel_config.tensor_parallel_size,
-    )
     # Tokenization uses the model path; API requests use its public alias.
     aliases = config.model_config.served_model_name
     model = aliases[0] if isinstance(aliases, list) else aliases
-    state.query_processor.executor = VLLMExecutor(model or config.model_config.model)
+    model = model or config.model_config.model
+    workers = None
+    if worker_urls is not None:
+        workers = [Worker(VLLMExecutor(model=model))] + [
+            Worker(RemoteExecutor(model=model, url=url)) for url in worker_urls
+        ]
+    worker_count = len(worker_urls) + 1 if worker_urls is not None else 1
+    state.query_processor = query_processor.QueryProcessor(
+        model_name=config.model_config.model,
+        budget=per_gpu * config.parallel_config.tensor_parallel_size * worker_count,
+        workers=workers,
+        coordinator=getattr(args, "kalypso_coordinator", "round_robin"),
+    )
+    if workers is None:
+        state.query_processor.coordinator = SingleWorkerCoordinator(
+            Worker(VLLMExecutor(model))
+        )
     state.query_processor.start_stuck_monitor(engine_client)

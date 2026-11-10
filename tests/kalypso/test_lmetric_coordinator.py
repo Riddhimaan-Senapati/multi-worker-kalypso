@@ -101,6 +101,21 @@ class LMetricCoordinatorTests(unittest.IsolatedAsyncioTestCase):
                 coordinator.choose(prompt, affinity_key=1)[0], expected, ratio
             )
 
+    async def test_fully_cached_burst_spills_to_other_workers(self):
+        # Join fan-out: many pairs share the left row's key and prefix.
+        coordinator = LMetricCoordinator(
+            [fake_worker("a", 0.01), fake_worker("b", 0.01)],
+            token_length=word_count,
+        )
+        coordinator._affinity[1] = (0, 600)
+        results = await asyncio.gather(
+            *(
+                coordinator.execute(object(), "p", 8, affinity_key=1, input_tokens=590)
+                for _ in range(50)
+            )
+        )
+        self.assertIn("b", {r.text for r in results})
+
     async def test_dispatch_counts_only_uncached_tokens(self):
         started = asyncio.Event()
         release = asyncio.Event()

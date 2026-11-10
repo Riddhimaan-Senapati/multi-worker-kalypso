@@ -26,9 +26,11 @@ class LMetricCoordinator(Coordinator):
     and Kalypso has no scheduler metrics. A request's prefill tokens stay
     queued until the whole call returns, so the queue is an upper bound.
 
-    The product needs no weights. The + 1 is our own choice, not the paper's:
-    without it every idle worker scores 0 and the prefix is ignored. Ties go
-    to fewer P-tokens, then to the lower index.
+    The product needs no weights. The + 1 counts the incoming request, as the
+    paper's BS.update(1) does (Fig. 17b). Uncached tokens are floored at 1,
+    our own addition: the engine recomputes the last prompt token on a full
+    hit, and a 0 would score 0 at any batch size. Ties go to fewer P-tokens,
+    then to the lower index.
 
     A request is cheaper on the worker that served the last request with the
     same affinity key, as in CostAwareCoordinator. Join fan-out shares the
@@ -80,7 +82,7 @@ class LMetricCoordinator(Coordinator):
         best = None
         for index in self._candidates():
             cached = min(tokens_cached, input_tokens) if last_worker == index else 0
-            uncached = input_tokens - cached
+            uncached = max(1, input_tokens - cached)
             p_tokens = uncached + self.queued_prefill_tokens[index]
             score = p_tokens * (self.batch_size[index] + 1)
             key = (score, p_tokens, index)

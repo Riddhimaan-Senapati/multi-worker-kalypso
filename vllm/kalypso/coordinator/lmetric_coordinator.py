@@ -24,7 +24,10 @@ class LMetricCoordinator(Coordinator):
     w, and queued_prefill_tokens(w) the uncached input tokens of those
     requests. Both are tracked here, since CompletionResult carries no usage
     and Kalypso has no scheduler metrics. A request's prefill tokens stay
-    queued until the whole call returns, so the queue is an upper bound.
+    queued until the whole call returns, not until its prefill finishes, so
+    the queue also counts requests that are already decoding. That makes it a
+    different signal from the paper's P-token, closer to the #Tokens indicator
+    the paper rejects, not just a looser bound on the same one.
 
     The product needs no weights. The + 1 counts the incoming request, as the
     paper's BS.update(1) does (Fig. 17b). Uncached tokens are floored at 1,
@@ -35,10 +38,9 @@ class LMetricCoordinator(Coordinator):
     A request is cheaper on the worker that served the last request with the
     same affinity key, as in CostAwareCoordinator. Join fan-out shares the
     left row's key, so a burst of requests on one prefix can pile onto one
-    worker, the paper's KV-cache hotspot. If hotspot_ratio is set, a worker
-    whose batch is larger than hotspot_ratio * (smallest batch + 1) is left
-    out of the candidates. This is a simple cap, not the paper's two-phase
-    detector.
+    worker, the paper's KV-cache hotspot. The batch-size factor spreads such a
+    burst once the cached worker is busy enough; the paper's two-phase
+    hotspot detector is not implemented.
     """
 
     def __init__(
@@ -46,26 +48,14 @@ class LMetricCoordinator(Coordinator):
         workers: list[Worker],
         *,
         token_length: Callable[[object], int],
-        hotspot_ratio: float | None = None,
     ):
         super().__init__(workers)
-        if hotspot_ratio is not None and hotspot_ratio < 1:
-            raise ValueError("hotspot_ratio must be at least 1")
         self.batch_size = [0] * len(self.workers)
         self.queued_prefill_tokens = [0] * len(self.workers)
         self._token_length = token_length
-        self.hotspot_ratio = hotspot_ratio
         # affinity key -> (worker index, tokens believed cached there).
         # Unbounded on purpose: a dropped key would only lose a discount.
         self._affinity: dict[Hashable, tuple[int, int]] = {}
-
-    def _candidates(self) -> list[int]:
-        indices = range(len(self.workers))
-        if self.hotspot_ratio is None:
-            return list(indices)
-        limit = self.hotspot_ratio * (min(self.batch_size) + 1)
-        # The least loaded worker always stays, since ratio >= 1.
-        return [index for index in indices if self.batch_size[index] <= limit]
 
     def choose(
         self,
@@ -80,7 +70,7 @@ class LMetricCoordinator(Coordinator):
         last_worker = entry[0] if entry is not None else None
         tokens_cached = entry[1] if entry is not None else 0
         best = None
-        for index in self._candidates():
+        for index in range(len(self.workers)):
             cached = min(tokens_cached, input_tokens) if last_worker == index else 0
             uncached = max(1, input_tokens - cached)
             p_tokens = uncached + self.queued_prefill_tokens[index]

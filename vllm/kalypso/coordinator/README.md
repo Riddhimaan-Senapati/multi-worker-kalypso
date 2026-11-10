@@ -28,6 +28,4 @@ estimated cost, and can move an affinity key to another worker under load.
 the least P-token x (batch size + 1), where P-token is the request's uncached
 input tokens on that worker plus the worker's queued prefill tokens, and batch
 size is the coordinator's in-flight count there. Both signals are tracked inside
-the coordinator. It uses the same affinity map as `cost_aware`. An optional
-`hotspot_ratio` (constructor only) leaves out workers whose batch exceeds
-`hotspot_ratio * (smallest batch + 1)`.
+the coordinator. It uses the same affinity map as `cost_aware`.

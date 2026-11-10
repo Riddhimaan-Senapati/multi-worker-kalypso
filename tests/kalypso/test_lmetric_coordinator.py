@@ -35,10 +35,6 @@ class LMetricCoordinatorTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(ValueError, "at least one worker"):
             LMetricCoordinator([], token_length=word_count)
 
-    async def test_hotspot_ratio_below_one_is_rejected(self):
-        with self.assertRaisesRegex(ValueError, "at least 1"):
-            self.make(hotspot_ratio=0.5)
-
     async def test_score_is_p_tokens_times_batch_size_plus_one(self):
         coordinator = self.make()
         coordinator.batch_size = [3, 0]
@@ -90,16 +86,6 @@ class LMetricCoordinatorTests(unittest.IsolatedAsyncioTestCase):
         result = await coordinator.execute(object(), "context " * 50, 8, affinity_key=1)
         self.assertEqual(result.text, "ab"[1 - cached_worker])
         self.assertEqual(coordinator._affinity[1][0], 1 - cached_worker)
-
-    async def test_hotspot_ratio_caps_the_cached_worker(self):
-        prompt = "context " * 500 + "row"
-        for ratio, expected in ((None, 0), (4, 1)):
-            coordinator = self.make(hotspot_ratio=ratio)
-            coordinator._affinity[1] = (0, 501)
-            coordinator.batch_size = [13, 2]
-            self.assertEqual(
-                coordinator.choose(prompt, affinity_key=1)[0], expected, ratio
-            )
 
     async def test_fully_cached_burst_spills_to_other_workers(self):
         # Join fan-out: many pairs share the left row's key and prefix.

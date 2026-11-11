@@ -53,6 +53,18 @@ def prepare(target, source):
           "                    kv_cache_usage=usage,\n"
           "                    is_stuck=waiting > 0 and usage >= 0.99)\n\n"
           "    def abort_requests(self, request_ids: list[str]):\n")
+    # init_api.py reads args.workers and args.kalypso_coordinator; declare them
+    # on the server's frontend args the way the fork's openai/cli_args.py does.
+    patch("entrypoints/launchers/cli_args.py",
+          '    port: int = 8000\n    """Port number."""\n',
+          '    port: int = 8000\n    """Port number."""\n'
+          "    workers: list[str] | None = None\n"
+          '    """Remote vLLM workers for Kalypso semantic queries, as HTTP(S) URLs\n'
+          "    or host:port addresses. Omit to use a single local worker.\"\"\"\n"
+          '    kalypso_coordinator: Literal[\n'
+          '        "round_robin", "cost_aware", "affinity_hash"\n'
+          '    ] = "round_robin"\n'
+          '    """Routing policy for Kalypso requests across --workers."""\n')
     patch("entrypoints/launchers/api_server/routers.py",
           '    if "generate" in supported_tasks:\n',
           '    if "generate" in supported_tasks:\n'

@@ -21,10 +21,11 @@ async def init_kalypso(engine_client, state, args):
     per_gpu = await engine_client.engine_core.call_utility_async("get_kv_cache_budget")
     if per_gpu <= 0:
         raise ValueError("Kalypso requires a positive GPU KV-cache budget")
-    # Tokenization uses the model path; API requests use its public alias.
-    aliases = config.model_config.served_model_name
+    # Tokenization uses the model path; API requests use the name the server
+    # answers to. Take it from the CLI args, as the API does: offline, vLLM
+    # rewrites model_config (and its served_model_name) to the snapshot path.
+    aliases = args.served_model_name or args.model
     model = aliases[0] if isinstance(aliases, list) else aliases
-    model = model or config.model_config.model
     workers = None
     if worker_urls is not None:
         workers = [Worker(VLLMExecutor(model=model))] + [

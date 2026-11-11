@@ -2,15 +2,18 @@
 # Run one FEVER scenario three times against engines on the allocated node.
 # Layout matches the paper's 3-GPU cell: worker 0, ColBERT 1, leader 2.
 # The baseline starts no worker, so GPU 0 stays idle as in the paper sandbox.
-# SMOKE=1 is the one-GPU gate instead: the baseline once on the bundled minimal
-# index, ColBERT on the CPU and the leader on GPU 0, failing on a failed run, no
+# SMOKE=1 is the smoke gate instead: one repeat on the bundled minimal index with
+# ColBERT on the CPU. The baseline runs the leader on GPU 0; a coordinator runs
+# the worker on GPU 0 and the leader on GPU 1. It fails on a failed run, no
 # completed LLM request, a served-model 404, or a 500.
+# SRC selects the source tree (default src/), so a branch can be smoke-tested in
+# its own directory without touching src/ or its results.
 set -euo pipefail
 
 scenario="${1:?scenario name}"
 repeats="${2:-3}"
 root=/project/pi_dagarwal_umass_edu/project_4/kalypso
-src="$root/src"
+src="${SRC:-$root/src}"
 venv="$root/venv"
 smoke="${SMOKE:-0}"
 hf=/work/pi_dagarwal_umass_edu/project_4/file_storage/rsenapati_umass_edu/hf_cache
@@ -23,11 +26,11 @@ leader_port=0
 worker_port=0
 
 if [[ "$smoke" == 1 ]]; then
-    [[ "$scenario" == baseline ]] || { echo "SMOKE=1 runs the baseline only" >&2; exit 1; }
     assets="$root/fever_assets/fever"
     index=fever_claims_1000_minimal
     index_dir="$assets/indexes/$index"
     icp_gpu="" leader_gpu=0
+    [[ "$scenario" == baseline ]] || leader_gpu=1
 else
     assets="$root/fever_assets/full"
     index=fever_factool_wikipedia_colbert
@@ -50,6 +53,8 @@ export HF_HUB_OFFLINE=1
 export TRANSFORMERS_OFFLINE=1
 export TOKENIZERS_PARALLELISM=false
 export PATH="$venv/bin:$PATH"
+# The venv's editable install points at src/; put the selected tree first.
+export PYTHONPATH="$src${PYTHONPATH:+:$PYTHONPATH}"
 export VLLM_PYTHON="$venv/bin/python"
 export VLLM_LOGGING_LEVEL=WARNING
 
@@ -69,7 +74,7 @@ case "$arch" in
     *)   gpu_class="sm_${arch//./_}" ;;
 esac
 config="slurm_full_${scenario}_${gpu_class}"
-[[ "$smoke" == 1 ]] && config=slurm_smoke_baseline
+[[ "$smoke" == 1 ]] && config="slurm_smoke_$scenario"
 if [[ ! -f "$src/.vllm_bench/configs/$config.yaml" ]]; then
     echo "missing config $config.yaml for detected sm_$arch" >&2
     exit 1
@@ -220,7 +225,7 @@ PY
 done
 
 if [[ "$smoke" == 1 ]]; then
-    run="${this_job[-1]}/data/fever_no_cascade_model/baseline/run_1"
+    run="${this_job[-1]}/data/fever_no_cascade_model/$scenario/run_1"
     "$venv/bin/python" - "$run/result.json" <<'PY'
 import json, sys
 result = json.load(open(sys.argv[1]))
@@ -230,10 +235,12 @@ if result.get("status") != "ok":
 if not isinstance(requests, (int, float)) or requests < 1:
     raise SystemExit("SMOKE FAIL: the leader completed no LLM request")
 PY
-    if grep -q "does not exist" "$engine_log-leader-r1.log"; then
-        echo "SMOKE FAIL: leader rejected the served model" >&2
-        exit 1
-    fi
+    for log in "$engine_log-leader-r1.log" "$engine_log-worker-r1.log"; do
+        if [[ -f "$log" ]] && grep -q "does not exist" "$log"; then
+            echo "SMOKE FAIL: $(basename "$log") rejected the served model" >&2
+            exit 1
+        fi
+    done
     if grep -q "500 Internal Server Error" "$run/benchmark.log"; then
         echo "SMOKE FAIL: client saw a 500" >&2
         exit 1

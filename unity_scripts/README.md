@@ -85,14 +85,26 @@ needs vllm_bench 0.1.4; the venv here has the patched 0.1.1.
 ## Smoke gate (bundled minimal index)
 
 ```bash
-sbatch kalypso_smoke_gate.sbatch
+sbatch kalypso_smoke_gate.sbatch                                  # baseline, one L40S
+sbatch --gres=gpu:l40s:2 kalypso_smoke_gate.sbatch round_robin    # or affinity_hash, cost_aware
 ```
 
-One L40S, the baseline, 20 claims: `SMOKE=1 run_scenario.sh baseline 1`, with
-ColBERT on the CPU and the leader on GPU 0. It fails on a failed run, no
-completed LLM request, a served-model 404, or a 500, and files nothing into `unity_<class>/`.
-Zero rows kept is normal at 20 claims. `prep_configs.sh` writes its
-`slurm_smoke_baseline` config.
+20 claims, one repeat: `SMOKE=1 run_scenario.sh <scenario> 1`, with ColBERT on
+the CPU. The baseline puts the leader on GPU 0; a coordinator puts the worker on
+GPU 0 and the leader on GPU 1. It fails on a failed run, no completed LLM
+request, a served-model 404 from the leader or worker, or a 500, and files
+nothing into `unity_<class>/`. Zero rows kept is normal at 20 claims.
+`prep_configs.sh` writes the four `slurm_smoke_<scenario>` configs.
+
+To smoke-test a branch without touching `src/`, extract it beside it, copy the
+compiled extensions from `src/vllm/` (`*.so`, `vllm_flash_attn/`, `_version.py`),
+write its configs, and point `SRC` at it. `run_scenario.sh` puts `SRC` first on
+`PYTHONPATH`, and results land under that tree:
+
+```bash
+SRC=$PWD/src_pr71 bash prep_configs.sh
+SRC=$PWD/src_pr71 sbatch kalypso_smoke_gate.sbatch
+```
 
 ## Watch
 

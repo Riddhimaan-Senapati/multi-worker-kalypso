@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Generate the per-scenario, per-GPU-class full-corpus configs and the smoke
-# gate's config (2 % of the claims, on the bundled minimal index).
+# gate's configs (2 % of the claims, on the bundled minimal index).
 set -euo pipefail
 
 root=/project/pi_dagarwal_umass_edu/project_4/kalypso
-src="$root/src"
+src="${SRC:-$root/src}"
 configs="$src/.vllm_bench/configs"
 
 write_config() {
@@ -33,7 +33,9 @@ for scenario in baseline round_robin affinity_hash cost_aware; do
         write_config "slurm_full_${scenario}_${gpu_class}" 1
     done
 done
-write_config slurm_smoke_baseline 0.02
+for scenario in baseline round_robin affinity_hash cost_aware; do
+    write_config "slurm_smoke_${scenario}" 0.02
+done
 
 echo "configs written:"
 ls "$configs"/slurm_*.yaml

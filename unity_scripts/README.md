@@ -106,6 +106,24 @@ SRC=$PWD/src_pr71 bash prep_configs.sh
 SRC=$PWD/src_pr71 sbatch kalypso_smoke_gate.sbatch
 ```
 
+## Container smoke (vLLM 0.29, GH200)
+
+`container_build.sbatch` builds `docker/kalypso.def` into
+`kalypso_container/kalypso_arm64.sif` under the `/work` storage dir, on an `arm`
+build node. `container_smoke.sbatch` runs it offline on one `arm-gpu` GH200: a
+single engine, then a leader plus one worker sharing the GPU at 0.4 each. It
+fails on a non-200 query, a served-model 404 in any log, or a server that does
+not start. `SRC` selects the tree to build and `SIF` the image:
+
+```bash
+b=$(SRC=$PWD/src_pr71 sbatch --parsable container_build.sbatch)
+sbatch -d afterok:$b container_smoke.sbatch
+```
+
+The image ships its own vLLM, so `src/`'s venv and wheel do not matter here.
+Apptainer ignores `--env HOME`, so the smoke mounts a per-job home with
+`--home`; the servers need `--no-async-scheduling`.
+
 ## Watch
 
 ```bash

@@ -1,0 +1,29 @@
+provider: modal
+modal:
+  app: vllm-bench
+  gpu: T4:1
+  cpu: 1
+  memory: 16384
+  timeout: 14400
+  cache_volume: vllm-bench-model-cache
+global_args:
+  model: Qwen/Qwen2.5-0.5B-Instruct
+  # Use Triton attention for the T4 benchmark.
+  attention_backend: TRITON_ATTN
+  max_model_len: 8192
+  max_num_seqs: 8
+  max_num_batched_tokens: 512
+  gpu_memory_utilization: 0.1
+  kv_cache_memory_bytes: 524288000  # 500 MiB per engine
+  dtype: float16
+
+benchmarks:
+  medec:
+    script_args:
+      dataset_percentage: 1
+
+services:
+  worker:
+    replicas: 7
+
+runs: 3

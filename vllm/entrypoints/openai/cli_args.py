@@ -77,6 +77,22 @@ class FrontendArgs:
     """Host name."""
     port: int = 8000
     """Port number."""
+    workers: list[str] | None = None
+    """Remote vLLM workers for Kalypso semantic queries. Accepts HTTP(S) URLs
+    or host:port addresses, for example `--workers 127.0.0.1:8001
+    http://127.0.0.1:8002/v1`. Routes requests across these workers with the
+    policy chosen by --kalypso-coordinator, using virtual pinning. Omit to use
+    a single local worker."""
+    kalypso_coordinator: Literal[
+        "round_robin", "cost_aware", "affinity_hash"
+    ] = "round_robin"
+    """Routing policy for Kalypso requests across --workers. `cost_aware`
+    sends each request to the worker with the least outstanding plus
+    request cost, preferring the worker that holds its prompt prefix.
+    `affinity_hash` hashes affinity keys to workers with O(1) extra routing
+    space and uses round robin when no key is supplied. Matching keys stay
+    on the same worker within a process with a fixed worker list.
+    Ignored without --workers."""
     uds: str | None = None
     """Unix domain socket path. If set, host and port arguments are ignored."""
     uvicorn_log_level: Literal[
@@ -284,6 +300,10 @@ def validate_parsed_serve_args(args: argparse.Namespace):
     """Quick checks for model serve args that raise prior to loading."""
     if hasattr(args, "subparser") and args.subparser != "serve":
         return
+
+    from vllm.kalypso.startup import parse_worker_urls
+
+    parse_worker_urls(getattr(args, "workers", None))
 
     # Ensure that the chat template is valid; raises if it likely isn't
     validate_chat_template(args.chat_template)

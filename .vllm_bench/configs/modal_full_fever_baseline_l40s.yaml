@@ -1,0 +1,6 @@
+# The L40S:2 cell, baseline only: leader and ColBERT.
+extends: modal_full_fever_baseline.yaml
+name: full_fever_baseline_l40s
+modal:
+  app: vllm-bench-full-baseline-l40s
+  gpu: L40S:2

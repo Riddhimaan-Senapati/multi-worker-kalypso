@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Generate the per-scenario, per-GPU-class full-corpus configs and the smoke
+# gate's configs (2 % of the claims, on the bundled minimal index).
+set -euo pipefail
+
+root=/project/pi_dagarwal_umass_edu/project_4/kalypso
+src="${SRC:-$root/src}"
+configs="$src/.vllm_bench/configs"
+
+write_config() {
+    local name="$1" share="$2"
+    cat > "$configs/$name.yaml" <<EOF
+name: $name
+provider: external
+runs: 1
+global_args:
+  model: Qwen/Qwen2.5-7B-Instruct
+  max_model_len: 8192
+  max_num_seqs: 8
+  max_num_batched_tokens: 1024
+  gpu_memory_utilization: 0.9
+  dtype: float16
+benchmarks:
+  fever_no_cascade_model:
+    script_args:
+      dataset_percentage: $share
+      cascade: false
+EOF
+}
+
+for scenario in baseline round_robin affinity_hash cost_aware; do
+    for gpu_class in l40s a100-40g; do
+        write_config "slurm_full_${scenario}_${gpu_class}" 1
+    done
+done
+for scenario in baseline round_robin affinity_hash cost_aware; do
+    write_config "slurm_smoke_${scenario}" 0.02
+done
+
+echo "configs written:"
+ls "$configs"/slurm_*.yaml

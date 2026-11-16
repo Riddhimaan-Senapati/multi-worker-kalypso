@@ -13,11 +13,11 @@ class SemanticPlan:
 
     def __init__(
         self,
-        executor,
+        coordinator,
         virtual_pinning: bool = True,
         blocking: bool = False,
     ):
-        self.executor = executor
+        self.coordinator = coordinator
         self.plan_executor = PlanExecutor()
         self.virtual_pinning = virtual_pinning
         self.blocking = blocking
@@ -519,7 +519,7 @@ class SemanticPlan:
 
     async def execute(self, raw_request, query: Query):
         
-        ctxs = list(data._data_source(raw_request, query.data_path, self.executor))
+        ctxs = list(data._data_source(raw_request, query.data_path, self.coordinator))
         MapRatioEstimator.instance()
         physical_ops = self.parse_ops(query.ops)
         plan = self.build(ctxs, physical_ops)

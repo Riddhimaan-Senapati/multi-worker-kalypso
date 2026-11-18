@@ -50,6 +50,7 @@ sbatch kalypso_full.sbatch baseline
 sbatch kalypso_full.sbatch round_robin
 sbatch kalypso_full.sbatch affinity_hash
 sbatch kalypso_full.sbatch cost_aware
+sbatch kalypso_full.sbatch lmetric
 ```
 
 For the A100-40GB cell, add the override to each line:

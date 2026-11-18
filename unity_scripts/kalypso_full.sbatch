@@ -2,7 +2,7 @@
 # One Slurm job per FEVER scenario, three repeats, paper 3-GPU layout.
 # Submit with: sbatch kalypso_full.sbatch <scenario>
 # Default target is L40S, which is a paper cell and has enough nodes to run all
-# four scenarios at once. For the A100-40GB cell, override the GPU flags:
+# five scenarios at once. For the A100-40GB cell, override the GPU flags:
 #   sbatch --gres=gpu:a100:3 --constraint=a100-40g kalypso_full.sbatch <scenario>
 #SBATCH -J kalypso-full
 #SBATCH -p gpu-highvram

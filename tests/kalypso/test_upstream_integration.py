@@ -49,6 +49,39 @@ class UpstreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
         coordinator.execute.assert_awaited_once()
         self.assertEqual(coordinator.execute.call_args.kwargs["affinity_key"], "row-1")
 
+    async def test_multi_worker_admission_caps_tasks_and_releases_budgets(self):
+        executor = AsyncPipelineExecutor(multi_worker=True)
+        executor.MAX_ACTIVE_TASKS = 3
+        executor.LOG_SCHEDULER = False
+        self.manager._stage_min_capacity = {1: 1}
+        self.manager.stage_usage.return_value = (0, 10000)
+        self.manager.stage_free.return_value = 10000
+        self.manager.try_allocate_stage = AsyncMock(return_value=True)
+        stage = Stage(1, [SemFilter("Keep row")])
+        peak = 0
+        batch_started = asyncio.Event()
+
+        async def complete(**kwargs):
+            nonlocal peak
+            peak = max(peak, stage.running_count())
+            if stage.running_count() == executor.MAX_ACTIVE_TASKS:
+                batch_started.set()
+            await batch_started.wait()
+            return CompletionResult("true", "result", "stop")
+
+        coordinator = SimpleNamespace(execute=complete)
+        rows = [
+            SemContext(SemanticInput(str(i)), state=ExecutionState(coordinator=coordinator))
+            for i in range(10)
+        ]
+        results, _ = await asyncio.wait_for(executor.execute_tasks(rows, [stage]), 5)
+
+        self.assertEqual(peak, 3)
+        self.assertCountEqual(results, rows)
+        self.assertEqual(self.manager.try_allocate_stage.await_count, len(rows))
+        self.assertEqual(self.manager.release_stage.await_count, len(rows))
+        self.assertEqual(stage.running_count(), 0)
+
     async def test_query_blocking_default_and_override_keep_coordinator(self):
         with patch("vllm.kalypso.query_processor.KVMemoryManager.init"):
             processor = QueryProcessor("model", 100, blocking=True)

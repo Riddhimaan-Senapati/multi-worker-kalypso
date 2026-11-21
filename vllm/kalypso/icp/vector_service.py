@@ -12,8 +12,6 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from vllm.kalypso.icp.colbert_wiki import ColbertWiki
-
 
 def _normalize_tuple(values: list[Any] | tuple[Any, ...]) -> tuple[Any, ...]:
     return tuple(values)
@@ -265,15 +263,16 @@ class ColBERTVectorDBService:
         colbert_root: str,
         colbert_wiki_path: str | None = None,
     ):
-        wiki_class = ColbertWiki
-        if colbert_wiki_path is not None:
-            wrapper = Path(colbert_wiki_path) / "ColbertWiki.py"
-            spec = importlib.util.spec_from_file_location("kalypso_colbert_wrapper", wrapper)
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
-            wiki_class = module.ColbertWiki
+        wrapper = (
+            Path(colbert_wiki_path) / "ColbertWiki.py"
+            if colbert_wiki_path is not None
+            else Path(__file__).with_name("colbert_wiki.py")
+        )
+        spec = importlib.util.spec_from_file_location("kalypso_colbert_wrapper", wrapper)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
         self.index_name = index_name
-        self.wiki = wiki_class(
+        self.wiki = module.ColbertWiki(
             index_name=index_name,
             experiment_root=experiment_root,
             experiment=experiment,

@@ -11,8 +11,8 @@ from vllm.kalypso.sem_ops import OpBehavior, ops
 
 class PlanExecutor:
 
-    def __init__(self):
-        self.pipeline_executor = AsyncPipelineExecutor()
+    def __init__(self, multi_worker=False):
+        self.pipeline_executor = AsyncPipelineExecutor(multi_worker)
         self.blocking_executor = BlockingExecutor()
 
     async def execute(self, ctxs, plan):
@@ -158,7 +158,11 @@ class AsyncPipelineExecutor:
     # unless the last stage has no free memory.
     RUNNING_K = 64
 
-    def __init__(self):
+    MAX_ACTIVE_TASKS = 250
+    ADMISSION_BATCH_SIZE = 16
+
+    def __init__(self, multi_worker=False):
+        self.multi_worker = multi_worker
         self.manager = KVMemoryManager.get_instance()
 
     async def execute_tasks(self, ctxs, stages):
@@ -266,6 +270,8 @@ class AsyncPipelineExecutor:
             if stage_id not in stage_stat:
                 stage_stat[stage_id] = {"input": 0, "output": 0}
             stage_stat[stage_id]["output"] += count
+
+        bounded = self.multi_worker and self.MEMORY_ADMISSION_CONTROL
 
         def has_pending_work():
             return any(stage.has_waiting_tasks() for stage in stages)
@@ -393,8 +399,23 @@ class AsyncPipelineExecutor:
         async def launch_ready_tasks():
             launched = False
 
-            for stage in stages:
+            # Drain downstream work first when stages share a finite task limit.
+            admission_order = reversed(stages) if bounded else stages
+            for stage in admission_order:
+                batch_remaining = 0
                 while stage.has_waiting_tasks():
+                    if bounded:
+                        slots = self.MAX_ACTIVE_TASKS - len(active)
+                        if slots <= 0:
+                            return launched
+                        if not batch_remaining:
+                            batch_remaining = min(slots, self.ADMISSION_BATCH_SIZE)
+                            try:
+                                await stage.prepare_admission(batch_remaining)
+                            except BaseException:
+                                await cancel_active_tasks()
+                                raise
+                        batch_remaining -= 1
                     task = stage.peek_task()
                     if task is None:
                         break
@@ -421,6 +442,8 @@ class AsyncPipelineExecutor:
             launched = False
 
             for stage in stages:
+                if bounded and len(active) >= self.MAX_ACTIVE_TASKS:
+                    break
                 task = stage.peek_task()
                 if task is None:
                     continue

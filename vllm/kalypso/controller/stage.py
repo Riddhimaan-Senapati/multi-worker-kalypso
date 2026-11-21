@@ -1,3 +1,5 @@
+import asyncio
+
 from vllm.kalypso import op_usage
 from dataclasses import dataclass, field
 import math
@@ -21,6 +23,7 @@ class Task:
     retry_priority: int | None = None
     reserved_budget: int = 0
     task_id: int = field(default_factory=lambda: next(_TASK_IDS))
+    admission_tokens: int | None = None
 
 
 class Stage:
@@ -128,6 +131,28 @@ class Stage:
             return None
         return self.waiting_tasks.pop(0)
 
+    async def prepare_admission(self, limit):
+        # Only single-operator stages have one unambiguous per-row token count.
+        if len(self.operators) != 1:
+            return
+        op = self.operators[0]
+        if isinstance(op, ops.SemMap):
+            count = op.admission_input_tokens
+        elif isinstance(op, (ops.SemFilter, ops.ICPFilter)):
+            count = op.estimate_tokens
+        else:
+            return
+
+        tasks = [
+            task for task in self.waiting_tasks[:limit]
+            if task.admission_tokens is None and not task.reserved_budget
+        ]
+        counts = await asyncio.gather(
+            *(asyncio.to_thread(count, task.ctx) for task in tasks)
+        )
+        for task, tokens in zip(tasks, counts):
+            task.admission_tokens = tokens
+
     def estimate_budget(self, task: Task) -> int:
         max_boundary = -1
         for op in self.operators[task.op_index:]:
@@ -138,7 +163,13 @@ class Stage:
                 raise AttributeError(f"{op} must define `estimate_tokens`")
 
             # Exclude the prefix already reserved by the parent task.
-            estimated_tokens = max(1, op.estimate_tokens(task.ctx) - getattr(task.ctx.state, "shared_prefix_tokens", 0))
+            tokens = task.admission_tokens
+            if tokens is None:
+                tokens = op.estimate_tokens(task.ctx)
+            elif isinstance(op, ops.SemMap):
+                # Output estimates adapt as other rows finish.
+                tokens = op.estimate_tokens(task.ctx, tokens)
+            estimated_tokens = max(1, tokens - getattr(task.ctx.state, "shared_prefix_tokens", 0))
             if estimated_tokens > max_boundary:
                 max_boundary = estimated_tokens
 

@@ -27,12 +27,13 @@ from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 
 BENCHMARK = "fever_no_cascade_model"
-SCENARIOS = ["baseline", "round_robin", "affinity_hash", "cost_aware"]
+SCENARIOS = ["baseline", "round_robin", "affinity_hash", "cost_aware", "lmetric"]
 LABELS = {
     "baseline": "Baseline",
     "round_robin": "Round\nrobin",
     "affinity_hash": "Affinity\nhash",
     "cost_aware": "Cost\naware",
+    "lmetric": "LMetric",
 }
 NAMES = {s: LABELS[s].replace("\n", " ") for s in SCENARIOS}
 # The palette of vllm_bench reports_v2 and the BioDEX figure.
@@ -45,6 +46,7 @@ COLORS = {
     "round_robin": "#4C78A8",
     "affinity_hash": "#24968D",
     "cost_aware": "#B78037",
+    "lmetric": "#8C5A9E",
 }
 ENGINES = {"leader-1": ("Leader engine", "#4C78A8"),
            "worker-1": ("Worker engine", "#24968D")}

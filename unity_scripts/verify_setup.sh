@@ -29,7 +29,7 @@ check "colbert checkpoint cached" test -d "$cache/models--colbert-ir--colbertv2.
 check "qwen 7b cached" test -d "$cache/models--Qwen--Qwen2.5-7B-Instruct"
 check "fever collection" test -f "$assets/fever/collections/wikipedia.tsv"
 check "fever index" test -d "$assets/fever/indexes/fever_claims_1000_minimal"
-for scenario in baseline round_robin affinity_hash cost_aware; do
+for scenario in baseline round_robin affinity_hash cost_aware lmetric; do
     for gpu_class in l40s a100-40g; do
         check "config slurm_full_${scenario}_${gpu_class}" \
             test -f "$src/.vllm_bench/configs/slurm_full_${scenario}_${gpu_class}.yaml"

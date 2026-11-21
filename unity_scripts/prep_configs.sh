@@ -28,7 +28,7 @@ benchmarks:
 EOF
 }
 
-for scenario in baseline round_robin affinity_hash cost_aware; do
+for scenario in baseline round_robin affinity_hash cost_aware lmetric; do
     for gpu_class in l40s a100-40g; do
         write_config "slurm_full_${scenario}_${gpu_class}" 1
     done

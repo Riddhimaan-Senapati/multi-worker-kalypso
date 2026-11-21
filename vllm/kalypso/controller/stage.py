@@ -131,7 +131,7 @@ class Stage:
             return None
         return self.waiting_tasks.pop(0)
 
-    async def prepare_admission(self, limit):
+    async def prepare_admission(self, count_limit):
         # Only single-operator stages have one unambiguous per-row token count.
         if len(self.operators) != 1:
             return
@@ -144,7 +144,7 @@ class Stage:
             return
 
         tasks = [
-            task for task in self.waiting_tasks[:limit]
+            task for task in self.waiting_tasks[:count_limit]
             if task.admission_tokens is None and not task.reserved_budget
         ]
         counts = await asyncio.gather(

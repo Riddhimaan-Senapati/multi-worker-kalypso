@@ -2,7 +2,6 @@
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 
 import asyncio
-import threading
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, call, patch
@@ -50,7 +49,7 @@ class UpstreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
         coordinator.execute.assert_awaited_once()
         self.assertEqual(coordinator.execute.call_args.kwargs["affinity_key"], "row-1")
 
-    async def test_multi_worker_admission_uses_threads_and_caps_active_tasks(self):
+    async def test_multi_worker_admission_caps_active_tasks(self):
         executor = AsyncPipelineExecutor(multi_worker=True)
         executor.LOG_SCHEDULER = False
         self.manager._stage_min_capacity = {1: 1}
@@ -58,13 +57,6 @@ class UpstreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.manager.stage_free.return_value = 1000000
         self.manager.try_allocate_stage = AsyncMock(return_value=True)
         stage = Stage(1, [SemFilter("Keep row")])
-        token_threads = set()
-
-        def count_tokens(prompt):
-            token_threads.add(threading.get_ident())
-            return len(prompt)
-
-        self.manager.token_length.side_effect = count_tokens
         peak = 0
 
         async def complete(**kwargs):
@@ -79,7 +71,6 @@ class UpstreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
         ]
         results, _ = await executor.execute_tasks(rows, [stage])
 
-        self.assertTrue(token_threads - {threading.get_ident()})
         self.assertEqual(peak, 250)
         self.assertCountEqual(results, rows)
         self.assertEqual(self.manager.try_allocate_stage.await_count, len(rows))

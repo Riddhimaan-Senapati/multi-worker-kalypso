@@ -401,18 +401,9 @@ class AsyncPipelineExecutor:
             launched = False
 
             for stage in stages:
-                count = stage.ready_count()
-                if cap_active_tasks:
-                    slots = self.MAX_ACTIVE_TASKS - len(active)
-                    if slots <= 0:
-                        break
-                    count = min(count, slots)
-                    try:
-                        await stage.prepare_admission(count)
-                    except BaseException:
-                        await cancel_active_tasks()
-                        raise
-                for _ in range(count):
+                while stage.has_waiting_tasks():
+                    if cap_active_tasks and len(active) >= self.MAX_ACTIVE_TASKS:
+                        return launched
                     task = stage.peek_task()
                     if task is None:
                         break

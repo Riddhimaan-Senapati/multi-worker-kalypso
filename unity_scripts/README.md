@@ -59,6 +59,30 @@ For the A100-40GB cell, add the override to each line:
 sbatch --gres=gpu:a100:3 --constraint=a100-40g kalypso_full.sbatch baseline
 ```
 
+### 4-GPU, 3-worker layout
+
+The 4w layout runs three workers on GPUs 0-2, the leader on GPU 3, and ColBERT
+on CPU. It mirrors PR #73's 7B configuration. `kalypso_full_4w.sbatch` sets
+`LAYOUT=4w`; `run_scenario.sh` starts the three workers and passes all three to
+the leader. Results land under `src/results/unity_l40s_4w/`, so the 3-GPU
+matrix is untouched. Generate the configs in the selected tree first with
+`SRC=$PWD/src_pr73 bash prep_configs.sh`.
+
+```bash
+SRC=$PWD/src_pr73 sbatch --export=ALL kalypso_full_4w.sbatch baseline
+SRC=$PWD/src_pr73 sbatch --export=ALL kalypso_full_4w.sbatch round_robin
+SRC=$PWD/src_pr73 sbatch --export=ALL kalypso_full_4w.sbatch affinity_hash
+SRC=$PWD/src_pr73 sbatch --export=ALL kalypso_full_4w.sbatch cost_aware
+SRC=$PWD/src_pr73 sbatch --export=ALL kalypso_full_4w.sbatch lmetric
+```
+
+Smoke-test a tree with the 4-GPU gate before the full jobs:
+
+```bash
+SRC=$PWD/src_pr73 LAYOUT=4w sbatch --gres=gpu:l40s:4 --export=ALL \
+  kalypso_smoke_gate.sbatch lmetric
+```
+
 ## Results and figures
 
 `vllm_bench run_only` writes one
@@ -77,6 +101,14 @@ Report and figures, from the combined directory:
 ```bash
 vllm_bench report src/results/unity_l40s
 python fever_figures.py src/results l40s
+```
+
+For the 4w layout, use `src/results/unity_l40s_4w` and pass `l40s_4w` to the
+figure script:
+
+```bash
+vllm_bench report src/results/unity_l40s_4w
+python fever_figures.py src/results l40s_4w
 ```
 
 `fever_figures.py` writes the BioDEX-format two-page PDF, one PNG per page, and

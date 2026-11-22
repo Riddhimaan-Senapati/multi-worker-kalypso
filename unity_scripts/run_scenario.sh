@@ -16,6 +16,7 @@ root=/project/pi_dagarwal_umass_edu/project_4/kalypso
 src="${SRC:-$root/src}"
 venv="$root/venv"
 smoke="${SMOKE:-0}"
+layout="${LAYOUT:-3gpu}"
 hf=/work/pi_dagarwal_umass_edu/project_4/file_storage/rsenapati_umass_edu/hf_cache
 model="${MODEL:-Qwen/Qwen2.5-7B-Instruct}"
 job="${SLURM_JOB_ID:-manual}"
@@ -23,20 +24,40 @@ job="${SLURM_JOB_ID:-manual}"
 base_port=$(( 20000 + job % 10000 ))
 icp_port=$(( base_port + 2 ))
 leader_port=0
-worker_port=0
+worker_ports=()
 
 if [[ "$smoke" == 1 ]]; then
     assets="$root/fever_assets/fever"
     index=fever_claims_1000_minimal
     index_dir="$assets/indexes/$index"
-    icp_gpu="" leader_gpu=0
-    [[ "$scenario" == baseline ]] || leader_gpu=1
 else
     assets="$root/fever_assets/full"
     index=fever_factool_wikipedia_colbert
     index_dir="$assets/indexes/wikipedia/indexes/$index"
-    icp_gpu=1 leader_gpu=2
 fi
+
+worker_gpus=()
+class_suffix=""
+case "$layout" in
+    3gpu)
+        if [[ "$smoke" == 1 ]]; then
+            icp_gpu="" leader_gpu=0
+            [[ "$scenario" == baseline ]] || leader_gpu=1
+        else
+            icp_gpu=1 leader_gpu=2
+        fi
+        worker_gpus=(0)
+        ;;
+    4w)
+        icp_gpu="" leader_gpu=3
+        worker_gpus=(0 1 2)
+        class_suffix="_4w"
+        ;;
+    *)
+        echo "unknown LAYOUT: $layout (use 3gpu or 4w)" >&2
+        exit 2
+        ;;
+esac
 
 mkdir -p "$root/logs" "$root/colbert_extensions" "$src/results"
 
@@ -73,8 +94,9 @@ case "$arch" in
     8.0) gpu_class=a100-40g ;;
     *)   gpu_class="sm_${arch//./_}" ;;
 esac
+gpu_class="${gpu_class}${class_suffix}"
 config="slurm_full_${scenario}_${gpu_class}"
-[[ "$smoke" == 1 ]] && config="slurm_smoke_$scenario"
+[[ "$smoke" == 1 ]] && config="slurm_smoke_${scenario}${class_suffix}"
 if [[ ! -f "$src/.vllm_bench/configs/$config.yaml" ]]; then
     echo "missing config $config.yaml for detected sm_$arch" >&2
     exit 1
@@ -150,18 +172,29 @@ wait_http() {
 
 start_engines() {
     local repeat="$1"
+    worker_ports=()
+    for index in "${!worker_gpus[@]}"; do
+        worker_ports+=($((leader_port + index + 1)))
+    done
     if [[ "$scenario" != "baseline" ]]; then
-        CUDA_VISIBLE_DEVICES=0 \
-        MODEL="$model" \
-        GPU_MEMORY_UTILIZATION=0.9 DTYPE=float16 MAX_MODEL_LEN=8192 \
-        MAX_NUM_SEQS=8 MAX_NUM_BATCHED_TOKENS=1024 \
-        PORT="$worker_port" SERVER_HOST=127.0.0.1 \
-        bash "$src/tools/serve_gpu.sh" > "$engine_log-worker-r$repeat.log" 2>&1 &
-        engine_pids+=("$!")
+        for index in "${!worker_gpus[@]}"; do
+            CUDA_VISIBLE_DEVICES="${worker_gpus[$index]}" \
+            MODEL="$model" \
+            GPU_MEMORY_UTILIZATION=0.9 DTYPE=float16 MAX_MODEL_LEN=8192 \
+            MAX_NUM_SEQS=8 MAX_NUM_BATCHED_TOKENS=1024 \
+            PORT="${worker_ports[$index]}" SERVER_HOST=127.0.0.1 \
+            bash "$src/tools/serve_gpu.sh" \
+                > "$engine_log-worker$index-r$repeat.log" 2>&1 &
+            engine_pids+=("$!")
+        done
     fi
     local leader_args=()
     if [[ "$scenario" != "baseline" ]]; then
-        leader_args=(--workers "127.0.0.1:$worker_port" --kalypso-coordinator "$scenario")
+        local worker_urls=()
+        for port in "${worker_ports[@]}"; do
+            worker_urls+=("127.0.0.1:$port")
+        done
+        leader_args=(--workers "${worker_urls[@]}" --kalypso-coordinator "$scenario")
     fi
     CUDA_VISIBLE_DEVICES="$leader_gpu" \
     MODEL="$model" \
@@ -180,14 +213,14 @@ urls=(--service-url "fever_icp=http://127.0.0.1:$icp_port")
 for repeat in $(seq 1 "$repeats"); do
     echo "== $scenario repeat $repeat/$repeats"
     leader_port=$(( base_port + repeat * 10 ))
-    worker_port=$(( leader_port + 1 ))
     repeat_urls=("${urls[@]}" "--service-url" "leader=http://127.0.0.1:$leader_port")
-    if [[ "$scenario" != "baseline" ]]; then
-        repeat_urls+=("--service-url" "worker=http://127.0.0.1:$worker_port")
-    fi
     start_engines "$repeat"
     if [[ "$scenario" != "baseline" ]]; then
-        wait_http "http://127.0.0.1:$worker_port/health" worker "${engine_pids[0]}" "$engine_log-worker-r$repeat.log"
+        for index in "${!worker_ports[@]}"; do
+            repeat_urls+=("--service-url" "worker=http://127.0.0.1:${worker_ports[$index]}")
+            wait_http "http://127.0.0.1:${worker_ports[$index]}/health" "worker$index" \
+                "${engine_pids[$index]}" "$engine_log-worker$index-r$repeat.log"
+        done
     fi
     wait_http "http://127.0.0.1:$leader_port/health" leader "${engine_pids[-1]}" "$engine_log-leader-r$repeat.log"
 

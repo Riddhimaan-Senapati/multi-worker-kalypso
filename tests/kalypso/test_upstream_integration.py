@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
 
 import asyncio
+import threading
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, call, patch
@@ -48,6 +49,41 @@ class UpstreamIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.manager.force_allocate_stage.assert_not_called()
         coordinator.execute.assert_awaited_once()
         self.assertEqual(coordinator.execute.call_args.kwargs["affinity_key"], "row-1")
+
+    async def test_multi_worker_admission_uses_threads_and_caps_active_tasks(self):
+        executor = AsyncPipelineExecutor(multi_worker=True)
+        executor.LOG_SCHEDULER = False
+        self.manager._stage_min_capacity = {1: 1}
+        self.manager.stage_usage.return_value = (0, 1000000)
+        self.manager.stage_free.return_value = 1000000
+        self.manager.try_allocate_stage = AsyncMock(return_value=True)
+        stage = Stage(1, [SemFilter("Keep row")])
+        token_threads = set()
+
+        def count_tokens(prompt):
+            token_threads.add(threading.get_ident())
+            return len(prompt)
+
+        self.manager.token_length.side_effect = count_tokens
+        peak = 0
+
+        async def complete(**kwargs):
+            nonlocal peak
+            peak = max(peak, stage.running_count())
+            return CompletionResult("true", "result", "stop")
+
+        coordinator = SimpleNamespace(execute=complete)
+        rows = [
+            SemContext(SemanticInput(str(i)), state=ExecutionState(coordinator=coordinator))
+            for i in range(260)
+        ]
+        results, _ = await executor.execute_tasks(rows, [stage])
+
+        self.assertTrue(token_threads - {threading.get_ident()})
+        self.assertEqual(peak, 250)
+        self.assertCountEqual(results, rows)
+        self.assertEqual(self.manager.try_allocate_stage.await_count, len(rows))
+        self.assertEqual(self.manager.release_stage.await_count, len(rows))
 
     async def test_query_blocking_default_and_override_keep_coordinator(self):
         with patch("vllm.kalypso.query_processor.KVMemoryManager.init"):

@@ -58,6 +58,61 @@ For the A100-40GB cell, add the override to each line:
 sbatch --gres=gpu:a100:3 --constraint=a100-40g kalypso_full.sbatch baseline
 ```
 
+### Worker layouts
+
+`WORKERS` sets the worker engines and `LEADER` the leader, one `GPUS:MEMORY`
+entry per engine: a comma list of GPUs and that engine's
+`--gpu-memory-utilization` on each. An engine on two or more GPUs runs
+tensor-parallel across them. The defaults, `WORKERS="0:0.9"` and
+`LEADER="2:0.9"`, are the paper layout. `ICP_GPU` moves ColBERT off GPU 1.
+Engines may share a GPU when their shares sum to at most 1. ColBERT's memory
+is not in that check, so the script only warns when an engine shares its GPU.
+
+Two engines on GPU 0 and one on GPU 3, with ColBERT on 1 and the leader on 2:
+
+```bash
+sbatch --gres=gpu:l40s:4 --export=ALL,WORKERS="0:0.45 0:0.45 3:0.9" \
+    kalypso_full.sbatch round_robin
+```
+
+One TP=2 worker and a TP=2 leader, ColBERT moved to GPU 2, five GPUs:
+
+```bash
+sbatch --gres=gpu:l40s:5 \
+    --export=ALL,WORKERS="0,1:0.9",LEADER="3,4:0.9",ICP_GPU=2 \
+    kalypso_full.sbatch round_robin
+sbatch --gres=gpu:l40s:3 \
+    --export=ALL,LEADER="1,2:0.9",ICP_GPU=0,LAYOUT_TAG="w0+1-0.9_l3+4-0.9" \
+    kalypso_full.sbatch baseline
+```
+
+The baseline needs only ColBERT and the leader, hence three GPUs and another
+`LEADER`. `LAYOUT_TAG` files it with the coordinators it belongs to.
+
+A larger model needs `MODEL`, its configs and the offline cache:
+
+```bash
+MODEL=Qwen/Qwen2.5-14B-Instruct bash fetch_model.sh      # login node, online
+MODEL=Qwen/Qwen2.5-14B-Instruct bash prep_configs.sh
+sbatch --gres=gpu:l40s:5 \
+    --export=ALL,MODEL=Qwen/Qwen2.5-14B-Instruct,WORKERS="0,1:0.9",LEADER="3,4:0.9",ICP_GPU=2 \
+    kalypso_full.sbatch round_robin
+```
+
+Engines that share a GPU start one after another, each after the earlier one
+is healthy, so vLLM's memory profiling never sees a neighbour still loading.
+The leader sums the KV budget each worker reports at `/v1/kalypso/kv_budget`,
+which already counts TP. A non-default model or layout files into
+`unity_<class>[_<model>][_<layout>]`, for example
+`unity_l40s_qwen2_5-14b-instruct_w0+1-0.9_l3+4-0.9`. The baseline starts no
+worker; give it the coordinators' `MODEL`, and their `LAYOUT_TAG` when its
+`LEADER` differs.
+
+vllm_bench takes one URL per service, so its `engines` rows cover the leader
+and the first worker only. `run_scenario.sh` therefore saves every engine's
+`/metrics` before and after each repeat, plus a `layout.txt` of GPUs, shares
+and ports, in each trial's `engine_metrics/`.
+
 ## Results and figures
 
 `vllm_bench run_only` writes one

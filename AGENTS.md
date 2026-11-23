@@ -36,7 +36,8 @@ Two tracks produced numbers:
 As of 2026-11-06: PR #64 (`fever/harness`) is merged into `main` as
 `2fcddd89e`. It brought remote retries, the FEVER index tools, the Modal CLI
 configs and the Unity scripts. The served-model fix was reverted before the
-merge (see below). The Modal harness (`modal_fever/`, `runpod.py`, the upload
+merge and relanded on 2026-11-09 in a cleaner form (see below), with the 0.5
+budget headroom dropped the same day. The Modal harness (`modal_fever/`, `runpod.py`, the upload
 server) and the Modal figure index were removed; no published number came from
 them. PR #68 added the November 4 graded milestone PDF.
 
@@ -63,8 +64,11 @@ row, A100 is 5 to 12 % slower (paper: 160.7 / 79.9 / 80.3 / 85.4) and L40S 2 to
 slowest on A100, within one standard deviation; Unity does not reproduce it.
 
 On Modal, layout was worth 2.0 % on L40S and 3.9 % on A100, and GPU class about
-20 %. Part of each cluster speedup is a doubled admission budget, because
-`api_server.py:1572` multiplies the per-GPU KV budget by the worker count. The
+20 %. Part of each cluster speedup is a doubled admission budget, because the
+leader multiplied the per-GPU KV budget by the worker count. All published
+numbers also carried a 0.5 headroom factor that `0789acfc9` removed, so runs on
+current code admit twice the budget and are not comparable to the table above;
+rerun the matching baseline and paper cell as a control. The
 Kalypso queue-wait metric is admission wait only and swings 0.5 s to 27 s
 between repeats; do not publish it. Four of 18 Modal A100 trials got an 80 GiB
 card under a 40 GiB request.
@@ -111,28 +115,31 @@ but was deleted here; it asked for two GPUs while the layout needs three.
 - The cluster gotchas in `unity_scripts/README.md` also apply, notably never
   running `docker/kalypso/prepare.py` against the 0.13.0rc4 wheel.
 
-## The served-model bug
+## The served-model bug (fixed)
 
-It only appears off Modal and blocked every Unity run. `api_server.py` sets
+It only appeared off Modal and blocked every Unity run. `api_server.py` sets
 `model_name` to the resolved cache path (`/work/.../snapshots/a09a354...`), and
 the local `VLLMExecutor` sent that as the model name. vLLM answered 404 at
 `serving_engine.py:825`, a name check, and `vllm_executor.py:109` then raised
 `KeyError: 'id'`, so the client saw a 500. "The model `<path>` does not exist"
 is that name check, not a missing cache.
 
-The fix (`83969a9`) used `served_model_names[0]` for the local executor and
-replaced the default `SingleWorkerCoordinator`, mirroring
-`docker/kalypso/init_api.py`. It was reverted on 2026-11-03 after review
-(PR #64, comment r4461480128), so `main`'s `api_server.py` has the pre-fix code
-and any run with `HF_HUB_OFFLINE=1` or a local-path `--model` hits the 404
-again. The Unity `src/` still carries the fix by hand, so do not redeploy
-`src/` from `main` until it is settled. A cleaner fix gives
-`QueryProcessor` a served-model argument, which also makes a regression test a
-plain unit test.
+`181d2aa4e` fixed it on `main`: `QueryProcessor` takes a `served_model`
+argument for the local executor, `api_server.py` and `init_api.py` pass
+`served_model_names[0]`, and `test_upstream_integration.py` covers it. The
+Unity `src/` predates it and carries the older hand fix (`83969a9`); a fresh
+`SRC=` tree from `main` or later no longer needs that patch.
 
-`init_api.py` omits the 0.5 factor that `api_server.py:1572` applies to the
-budget, and the report's "Memory budget" section shows the formula without it,
-so the report text does not match the code that produced the numbers.
+## KV admission budget
+
+`0789acfc9` dropped the 0.5 headroom, so `api_server.py` and `init_api.py`
+agree with the report's "Memory budget" formula. `feat/kalypso-worker-budget`
+then makes the budget the sum of each engine's own: the leader's per-GPU budget
+x TP x PP (`vllm/kalypso/startup.py:engine_kv_budget`) plus what each worker
+reports at `GET /v1/kalypso/kv_budget`, fetched at startup with retries until
+the workers are up. Workers with other TP sizes, memory shares or GPUs are
+counted as they are, not assumed to match the leader. Every worker must run
+this fork; a stock vLLM worker fails leader startup with an HTTP error.
 
 ## Modal paper path
 
@@ -188,23 +195,29 @@ and the bookkeeping. Routing hints never reach executors. Virtual pinning only.
 .venv/bin/python -m unittest discover -s tests/kalypso
 ```
 
-54 tests, unittest not pytest. Run them before pushing.
+67 tests, unittest not pytest. Run them before pushing.
 
 ## Next work
 
 1. Put `results-riddhimaan/unity_l40s/paper_figures/fever_l40s.pdf` into the
    report's FEVER section on page 9.
-2. Settle the 0.5 budget factor between the report, `api_server.py` and
-   `init_api.py`.
-3. In a separate PR: the served-model fix, as a `QueryProcessor` served-model
-   argument with a regression test. `POST /v1/semantic/query_ref` builds
-   `QueryProcessor()` without its required arguments, then calls a missing
-   `execute_ref`. `QueryProcessor.parse` and `plan` are dead stubs;
-   `_data_source` is dead and calls an undefined `self._csv_reader`.
+2. Run the Modal hardware and model matrix: `modal_full_fever_l40s` and its
+   baseline on current code as the control, then the 7B and 14B TP=2 L40S
+   cells (`.vllm_bench/README.md`). Draw each with
+   `unity_scripts/fever_figures.py --runs <cell run> <baseline run>`.
+3. `POST /v1/semantic/query_ref` builds `QueryProcessor()` without its
+   required arguments, then calls a missing `execute_ref`.
+   `QueryProcessor.parse` and `plan` are dead stubs; `_data_source` is dead
+   and calls an undefined `self._csv_reader`.
 4. Add a full-corpus `fever_with_cascade_model` run and record whether a run
    used the cascade. Half-set cascade thresholds silently delegate.
-5. Pin the A100 size on Modal or report the 80 GiB mix. Add repeats before
-   claiming small differences.
+5. Pin the A100 size on Modal; the figures now flag a mix of card sizes. Add
+   repeats before claiming small differences.
+6. Unity with several workers: vllm_bench scrapes only the leader and the
+   first worker there, so its `engines` rows and the figures undercount; the
+   full counts are in each trial's `engine_metrics/` snapshots, which nothing
+   reads yet. Modal scrapes every engine. GH200 (sm_9.0) and A100-80GB have no
+   GPU class in `run_scenario.sh` or `prep_configs.sh`.
 
 ## Gotchas
 

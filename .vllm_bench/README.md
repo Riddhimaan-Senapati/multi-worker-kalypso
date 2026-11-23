@@ -112,6 +112,47 @@ The index is already in the volume. To rebuild it, run
 `FEVER_ROOT=/fever/fever_icp bash tools/build_fever_icp.sh` on a GPU machine
 with the volume mounted. Results land under `results/modal-<name>/runNNN/`.
 
+### Workers on other GPU types
+
+A Modal container has one GPU type, and vllm_bench starts a whole trial in one
+sandbox, so its engines all share one type. `tools/modal_mixed_gpu.py` wraps
+the CLI (same commands and flags) and moves each replica of a service whose
+`service_args.modal_gpu` names a GPU into a sandbox of its own. That is one
+string for every replica, or a list with one entry per replica, where `null`
+keeps a replica in the main sandbox. `modal_cpu` and `modal_memory` (MiB, default 4 and
+32768) size it. It gets the project snapshot and the model cache, not the
+config's extra volumes. The leader stays in the main sandbox on `modal.gpu`
+and reaches the worker at the satellite's Modal tunnel, an HTTPS URL through
+Modal's edge rather than localhost; the client health-checks and scrapes
+it there too. `start_engine.py` refuses a `modal_gpu` replica that plain
+vllm_bench started beside the leader. Each engine's `layout.json` records
+the GPU model and memory it got, and `.provider/sandboxes.json` in each trial
+maps services to sandboxes, GPUs and URLs.
+
+| Config | Leader | Worker | Purpose |
+| --- | --- | --- | --- |
+| `modal_mixed_l40s_a100` | L40S | A100-40GB, own sandbox | Mixed cell |
+| `modal_mixed_a100_l40s` | A100-40GB | L40S, own sandbox | Mixed cell reversed |
+| `modal_mixed_l40s_l40s` | L40S | L40S, own sandbox | Tunnel control |
+| `modal_mixed_l40s_local` | L40S | L40S, same sandbox | In-sandbox control |
+
+All four use fp16 Qwen2.5-7B, three repeats and the same dataset percentages
+(MedEC 1, BioDEX 0.5, Contract-NLI 0.25; starting points, not tuned). The
+`baseline` scenario starts only the leader. The two controls separate the
+tunnel's cost from the GPU mix. Launch from WSL, Linux or macOS: on Windows
+vllm_bench's benchmark client sends servers dataset paths with backslashes,
+so the wrapper refuses `up`, `run_scenarios` and `run_only` there. Always stop
+through the wrapper; plain `vllm_bench down` does not know the satellites,
+which then run until `modal.timeout`.
+
+```bash
+# WSL; the venv has vllm-benchmark[modal] 0.1.4
+export MODAL_CONFIG_PATH=/mnt/c/Users/<you>/.modal.toml
+~/venvs/vllm-bench/bin/python tools/modal_mixed_gpu.py run_scenarios \
+  --config modal_mixed_l40s_a100 --benchmark medec \
+  --scenario baseline round_robin affinity_hash cost_aware
+```
+
 ## Build images
 
 The shared CPU/CUDA image is built with

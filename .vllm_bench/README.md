@@ -150,7 +150,7 @@ which then run until `modal.timeout`.
 export MODAL_CONFIG_PATH=/mnt/c/Users/<you>/.modal.toml
 ~/venvs/vllm-bench/bin/python tools/modal_mixed_gpu.py run_scenarios \
   --config modal_mixed_l40s_a100 --benchmark medec \
-  --scenario baseline round_robin affinity_hash cost_aware
+  --scenario baseline round_robin affinity_hash cost_aware lmetric
 ```
 
 ## Build images

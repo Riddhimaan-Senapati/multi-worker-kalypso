@@ -11,8 +11,8 @@ from vllm.kalypso.sem_ops import OpBehavior, ops
 
 class PlanExecutor:
 
-    def __init__(self):
-        self.pipeline_executor = AsyncPipelineExecutor()
+    def __init__(self, multi_worker=False):
+        self.pipeline_executor = AsyncPipelineExecutor(multi_worker)
         self.blocking_executor = BlockingExecutor()
 
     async def execute(self, ctxs, plan):
@@ -158,7 +158,12 @@ class AsyncPipelineExecutor:
     # unless the last stage has no free memory.
     RUNNING_K = 64
 
-    def __init__(self):
+    # With multi-worker admission control, each query runs at most 250 tasks
+    # across all stages at once. Queued tasks can start as active tasks finish.
+    MAX_ACTIVE_TASKS = 250
+
+    def __init__(self, multi_worker=False):
+        self.multi_worker = multi_worker
         self.manager = KVMemoryManager.get_instance()
 
     async def execute_tasks(self, ctxs, stages):
@@ -390,11 +395,24 @@ class AsyncPipelineExecutor:
                 }
             return details
 
+        cap_active_tasks = self.multi_worker and self.MEMORY_ADMISSION_CONTROL
+
         async def launch_ready_tasks():
             launched = False
 
             for stage in stages:
-                while stage.has_waiting_tasks():
+                count = stage.ready_count()
+                if cap_active_tasks:
+                    slots = self.MAX_ACTIVE_TASKS - len(active)
+                    if slots <= 0:
+                        break
+                    count = min(count, slots)
+                    try:
+                        await stage.prepare_admission(count)
+                    except BaseException:
+                        await cancel_active_tasks()
+                        raise
+                for _ in range(count):
                     task = stage.peek_task()
                     if task is None:
                         break
@@ -421,6 +439,8 @@ class AsyncPipelineExecutor:
             launched = False
 
             for stage in stages:
+                if cap_active_tasks and len(active) >= self.MAX_ACTIVE_TASKS:
+                    break
                 task = stage.peek_task()
                 if task is None:
                     continue

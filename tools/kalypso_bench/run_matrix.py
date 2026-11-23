@@ -49,6 +49,8 @@ CONFIGS = {
     "C4": ("C4_round_robin_2w", "round_robin", 2),
     "C5": ("C5_affinity_hash_2w", "affinity_hash", 2),
     "C6": ("C6_cost_aware_2w", "cost_aware", 2),
+    "C7": ("C7_lmetric_1w", "lmetric", 1),
+    "C8": ("C8_lmetric_2w", "lmetric", 2),
 }
 
 

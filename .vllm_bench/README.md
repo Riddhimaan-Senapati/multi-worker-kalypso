@@ -91,7 +91,7 @@ vllm_bench run_scenarios --config modal_full_fever_smoke \
   --benchmark fever_no_cascade_model --scenario baseline
 vllm_bench run_scenarios --config modal_full_fever_l40s \
   --benchmark fever_no_cascade_model \
-  --scenario baseline round_robin affinity_hash cost_aware
+  --scenario baseline round_robin affinity_hash cost_aware lmetric
 ```
 
 `modal_full_fever_tp2_smoke` is 20 claims on the 14B TP=2 L40S:5 layout, about
@@ -237,7 +237,8 @@ The benchmark is spelled `medec`; the baseline scenario is named `baseline`.
 
 The benchmarks are `medec`, `biodex`, `contract_nli`,
 `fever_with_cascade_model`, and `fever_no_cascade_model`. All reference the shared
-`baseline`, `round_robin`, `affinity_hash`, and `cost_aware` scenarios by name.
+`baseline`, `round_robin`, `affinity_hash`, `cost_aware`, and `lmetric` scenarios
+by name.
 Scenarios define the coordinator and engine services: leader for baseline,
 leader plus worker otherwise. Benchmark `services` add dependencies to each
 scenario: BioDEX adds `icp`, both FEVER benchmarks add `fever_icp`, and
@@ -274,7 +275,7 @@ Rebuild and publish the image before using the new FEVER startup.
 ```bash
 vllm_bench run_scenarios --config local_arm \
   --benchmarks fever_with_cascade_model fever_no_cascade_model \
-  --scenarios baseline round_robin affinity_hash cost_aware
+  --scenarios baseline round_robin affinity_hash cost_aware lmetric
 ```
 
 Each selected benchmark/scenario/repeat gets fresh services. Results stay under

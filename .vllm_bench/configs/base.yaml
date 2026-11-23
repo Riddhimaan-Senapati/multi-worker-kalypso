@@ -59,6 +59,10 @@ scenarios:
     args:
       coordinator: cost_aware
     services: [leader, worker]
+  lmetric:
+    args:
+      coordinator: lmetric
+    services: [leader, worker]
 # -- scenarios
 
 
@@ -67,29 +71,29 @@ benchmarks:
     script: .vllm_bench/scripts/benchmark.py
     script_args:
       dataset_percentage: 0.01
-    scenarios: [baseline, round_robin, affinity_hash, cost_aware]
+    scenarios: [baseline, round_robin, affinity_hash, cost_aware, lmetric]
   biodex:
     script: .vllm_bench/scripts/benchmark.py
     script_args:
       dataset_percentage: 0.01
-    scenarios: [baseline, round_robin, affinity_hash, cost_aware]
+    scenarios: [baseline, round_robin, affinity_hash, cost_aware, lmetric]
     services: [icp]
   contract_nli:
     script: .vllm_bench/scripts/benchmark.py
     script_args:
       dataset_percentage: 0.01
-    scenarios: [baseline, round_robin, affinity_hash, cost_aware]
+    scenarios: [baseline, round_robin, affinity_hash, cost_aware, lmetric]
   fever_with_cascade_model:
     script: .vllm_bench/scripts/benchmark.py
     script_args:
       dataset_percentage: 0.01
       cascade: true
     services: [fever_icp, cascade]
-    scenarios: [baseline, round_robin, affinity_hash, cost_aware]
+    scenarios: [baseline, round_robin, affinity_hash, cost_aware, lmetric]
   fever_no_cascade_model:
     script: .vllm_bench/scripts/benchmark.py
     script_args:
       dataset_percentage: 0.01
       cascade: false
     services: [fever_icp]
-    scenarios: [baseline, round_robin, affinity_hash, cost_aware]
+    scenarios: [baseline, round_robin, affinity_hash, cost_aware, lmetric]

@@ -68,9 +68,13 @@ class SemMap(BaseOp):
         data_prompt = ctx.input.data if 'system' in ctx.input.data[0]['role'] else get_system_prompt() + ctx.input.data
         return data_prompt, get_prompt(self.instruction, ctx.input.data, op=OpName.SEM_MAP)
 
-    def estimate_tokens(self, ctx):
-        data_prompt, prompt = self._build_prompt(ctx)
-        prompt_token_len = self.input_tokens(ctx, data_prompt)
+    def admission_input_tokens(self, ctx):
+        data_prompt, _ = self._build_prompt(ctx)
+        return self.input_tokens(ctx, data_prompt)
+
+    def estimate_tokens(self, ctx, prompt_token_len=None):
+        if prompt_token_len is None:
+            prompt_token_len = self.admission_input_tokens(ctx)
         self.max_tokens = self._planned_max_tokens(ctx, prompt_token_len)
         return prompt_token_len + self.max_tokens
     

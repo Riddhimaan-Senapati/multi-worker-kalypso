@@ -18,7 +18,9 @@ class SemanticPlan:
         blocking: bool = False,
     ):
         self.coordinator = coordinator
-        self.plan_executor = PlanExecutor()
+        self.plan_executor = PlanExecutor(
+            multi_worker=len(getattr(coordinator, "workers", ())) > 1
+        )
         self.virtual_pinning = virtual_pinning
         self.blocking = blocking
 

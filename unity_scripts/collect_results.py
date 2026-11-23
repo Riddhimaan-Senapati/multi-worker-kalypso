@@ -4,8 +4,8 @@
 """File one scenario's repeats into the GPU class's combined result directory.
 
 `vllm_bench run_only` writes every call to a fresh
-results/external-<config>/runNNN/ holding one trial, so a matrix of four
-scenarios x three repeats ends up in twelve directories that no report can
+results/external-<config>/runNNN/ holding one trial, so a matrix of five
+scenarios x three repeats ends up in fifteen directories that no report can
 compare. run_scenario.sh calls this after its repeats, and the trials land in
 one vllm_bench run directory per GPU class:
 
@@ -41,7 +41,7 @@ import sys
 from pathlib import Path
 
 BENCHMARK = "fever_no_cascade_model"
-ORDER = ["baseline", "round_robin", "affinity_hash", "cost_aware"]
+ORDER = ["baseline", "round_robin", "affinity_hash", "cost_aware", "lmetric"]
 REPEATS = 3
 
 
@@ -109,7 +109,7 @@ def main(argv: list[str]) -> None:
                 "tag, not a layout tag")
     else:
         jobs = [(argv[3], [Path(p) for p in argv[4:]])]
-    # Four scenario jobs of one class can finish at the same moment.
+    # Five scenario jobs of one class can finish at the same moment.
     with open(target / ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         for scenario, runs in jobs:

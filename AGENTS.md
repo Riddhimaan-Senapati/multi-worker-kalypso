@@ -17,12 +17,16 @@ Project 2.
 
 ## What the work is
 
-FEVER against the full 5.4M-document ColBERT index: 1,000 claims per run,
-three repeats per scenario, Qwen2.5-7B, no cascade. The claim is that
-multi-worker Kalypso roughly doubles FEVER throughput and that the four
-coordinators do not separate.
+The claim covers every benchmark dataset: MedEC, BioDEX, Contract-NLI and
+FEVER. FEVER is the one with unique parts (the full 5.4M-document ColBERT
+index in a Modal volume, retrieval on its own GPU), and so far the only one
+with published multi-worker numbers: 1,000 claims per run, three repeats per
+scenario, Qwen2.5-7B, no cascade, where multi-worker Kalypso roughly doubles
+throughput and the four coordinators do not separate. The open question is
+how it behaves when workers sit on different GPU types (see "Mixed GPU types
+on Modal").
 
-Two tracks produced numbers:
+Two tracks produced the FEVER numbers:
 
 1. The paper matrix on Modal, through the external `vllm_bench` CLI and the
    `.vllm_bench/configs/modal_full_fever*.yaml` configs: 1, 2 and 3 GPUs on
@@ -139,7 +143,23 @@ x TP x PP (`vllm/kalypso/startup.py:engine_kv_budget`) plus what each worker
 reports at `GET /v1/kalypso/kv_budget`, fetched at startup with retries until
 the workers are up. Workers with other TP sizes, memory shares or GPUs are
 counted as they are, not assumed to match the leader. Every worker must run
-this fork; a stock vLLM worker fails leader startup with an HTTP error.
+this fork; a stock vLLM worker fails leader startup with an HTTP error. The
+fetch also retries 502, 503 and 504, which a Modal tunnel answers until the
+worker behind it listens.
+
+## Mixed GPU types on Modal
+
+`feat/modal-mixed-gpu` adds `tools/modal_mixed_gpu.py`, a wrapper around the
+vllm_bench CLI that starts each `service_args.modal_gpu` replica in its own
+sandbox of that GPU type, reached by Modal tunnel; see
+`.vllm_bench/README.md` and the four `modal_mixed_*` configs. It reuses
+vllm_bench 0.1.4's `ModalProvider` internals and makes its container paths
+POSIX, since on Windows they come out with backslashes. Expect the
+coordinators to separate here: admission pools every worker's budget, and
+round robin and affinity hash split work evenly whatever a worker's speed,
+while cost-aware's outstanding cost drains faster on the faster worker.
+`tests/kalypso/test_modal_mixed_gpu.py` checks the wiring against a fake
+Modal SDK; it has not run on Modal yet.
 
 ## Modal paper path
 
@@ -226,6 +246,11 @@ and the bookkeeping. Routing hints never reach executors. Virtual pinning only.
   query for one wrong discount.
 - sem_agg and sem_topk get no affinity key by design.
 - Every server needs `--enable-prefix-caching`.
+- Launch Modal trials from WSL, Linux or macOS. vllm_bench builds container
+  paths with `pathlib.Path`, so from Windows the dataset paths it sends the
+  servers have backslashes.
+- The `siley` Modal workspace has no `kalypso-fever` volume, so the
+  `modal_full_fever*` configs fail there at startup.
 - `max_num_seqs` does not size the KV cache; `gpu_memory_utilization` does.
 - The results data is local and ignored; a fresh clone lacks it.
 - Read Unity results from `unity_<class>/`, never the per-scenario `runNNN`

@@ -1,10 +1,72 @@
-"""Configure Kalypso engines; the CLI utility handles the runtime setup."""
+"""Configure Kalypso engines; the CLI utility handles the runtime setup.
 
+vllm_bench pins each engine to one GPU: the leader takes the last, other
+replicas rotate from GPU 0. A service's ``gpu_devices`` overrides that with one
+CUDA_VISIBLE_DEVICES value per replica, e.g. ["0,1", "2,3"]; an engine on more
+than one GPU runs tensor-parallel across them. ``tensor_parallel_size``, if
+given, must match the number of GPUs listed.
+
+vllm_bench's startup.json records the GPU it pinned, not the override, so each
+engine also writes layout.json beside it with the GPUs and TP it really used.
+"""
+
+import json
 import os
 import sys
 from pathlib import Path
 
 from vllm_bench import bench_util, enviroment
+
+
+def replica_devices(service, args):
+    """Return this replica's CUDA_VISIBLE_DEVICES from gpu_devices, or None."""
+    devices = args.get("gpu_devices")
+    tp = args.get("tensor_parallel_size")
+    if devices is None:
+        if tp not in (None, 1):
+            raise ValueError(
+                f"{service.name}: tensor_parallel_size={tp} needs gpu_devices, "
+                "because vllm_bench pins each engine to a single GPU"
+            )
+        return None
+    if isinstance(devices, (str, int)):
+        devices = [devices]
+    if not isinstance(devices, list) or len(devices) < service.replica:
+        raise ValueError(
+            f"{service.name}: gpu_devices needs an entry for replica "
+            f"{service.replica}, got {devices!r}"
+        )
+    entry = str(devices[service.replica - 1]).replace(" ", "")
+    gpus = entry.split(",")
+    if not all(gpu.isdigit() for gpu in gpus) or len(set(gpus)) != len(gpus):
+        raise ValueError(f"{service.name}: invalid gpu_devices entry {entry!r}")
+    if tp is not None and tp != len(gpus):
+        raise ValueError(
+            f"{service.name}: tensor_parallel_size={tp} but gpu_devices "
+            f"lists {len(gpus)} GPUs ({entry})"
+        )
+    return entry
+
+
+def write_layout(service, options, devices, gpu_available):
+    """Record the engine's GPUs, TP and memory share in layout.json."""
+    if devices is None and gpu_available:
+        # The pin bench_util.start_engine applies when gpu_devices is unset.
+        count = bench_util.get_gpu_count()
+        devices = str(
+            count - 1 if service.role == "leader" else (service.replica - 1) % count
+        )
+    record = {
+        "service": service.name,
+        "role": service.role,
+        "model": options["model"],
+        "cuda_visible_devices": devices,
+        "tensor_parallel_size": options.get("tensor_parallel_size") or 1,
+        "gpu_memory_utilization": options.get("gpu_memory_utilization"),
+        "kv_cache_memory_bytes": options.get("kv_cache_memory_bytes"),
+    }
+    path = bench_util.get_output_dir() / "layout.json"
+    path.write_text(json.dumps(record, indent=2))
 
 
 def start_engine():
@@ -31,6 +93,7 @@ def start_engine():
         "max_num_seqs": args.get("max_num_seqs"),
         "max_num_batched_tokens": args.get("max_num_batched_tokens"),
         "gpu_memory_utilization": args.get("gpu_memory_utilization"),
+        "tensor_parallel_size": args.get("tensor_parallel_size"),
         "kv_cache_memory_bytes": args.get("kv_cache_memory_bytes"),
         "attention_backend": args.get("attention_backend"),
         "enforce_eager": args.get("enforce_eager", True),
@@ -41,6 +104,11 @@ def start_engine():
     }
     launcher = "serve_gpu.sh" if gpu_available else "serve_cpu.sh"
     command = ["bash", str(enviroment.project_dir / "tools" / launcher)]
+    devices = replica_devices(service, args)
+    if devices is not None:
+        options["tensor_parallel_size"] = len(devices.split(","))
+        command = ["env", f"CUDA_VISIBLE_DEVICES={devices}", *command]
+    write_layout(service, options, devices, gpu_available)
     workers = [worker.url for worker in enviroment.workers]
     if service.role == "leader" and workers:
         command.extend(["--workers", *workers])

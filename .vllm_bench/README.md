@@ -12,7 +12,7 @@ python -m pip install '.[modal]'
 ## Config files
 
 The configs live in `.vllm_bench/configs/`: `base.yaml`, three reduced-corpus
-environments, and the seven full-FEVER files below.
+environments, and the twelve full-FEVER files below.
 
 | File | Purpose |
 | --- | --- |
@@ -43,7 +43,48 @@ the GPU, app name, ColBERT device and memory share.
 All run 1,000 claims with Qwen2.5-7B, no cascade, 8192 context, 8 sequences and
 1024 batched tokens. `gpu_memory_utilization` is 0.9 with a dedicated GPU and
 0.5 when the leader shares one with ColBERT. Only the 3-GPU cells can run a
-worker. `modal_full_fever_smoke` is 20 claims on one A100-40GB, about $0.05:
+worker.
+
+Tensor-parallel cells put each engine on two L40S GPUs. vllm_bench pins every
+engine to one GPU, so `start_engine.py` reads `gpu_devices` from a service's
+`service_args`: one `CUDA_VISIBLE_DEVICES` value per replica, such as
+`["0,1", "2,3"]`, or single GPUs, such as `[0, 0, 3]`, to place replicas
+yourself. An engine on several GPUs runs with that many as
+`tensor_parallel_size`. Setting `tensor_parallel_size` above 1 without
+`gpu_devices` is an error.
+
+| Layout | 7B | 14B |
+| --- | --- | --- |
+| L40S:5, worker GPUs 0-1, ColBERT 2, leader 3-4 | `modal_full_fever_tp2_l40s` | `modal_full_fever_14b_tp2_l40s` |
+| L40S:3 baseline, ColBERT 0, leader 1-2 | `modal_full_fever_tp2_baseline_l40s` | `modal_full_fever_14b_tp2_baseline_l40s` |
+
+The 7B TP=2 cells measure tensor parallelism itself, and the 14B cells then
+change only the model. Compare them with `modal_full_fever_l40s` and
+`modal_full_fever_baseline_l40s` rerun on the same code, not with the paper
+rows: `main` dropped the 0.5 admission headroom (`0789acfc9`), so current code
+admits twice the KV budget the published runs did, and this branch sums each
+worker's reported budget instead of assuming every worker matches the leader. L40S has no NVLink, so TP traffic
+crosses PCIe. All engines in a Modal sandbox start at once, so engines that
+share a GPU should set `kv_cache_memory_bytes` rather than rely on
+`gpu_memory_utilization` profiling.
+
+Each engine writes `layout.json` beside its `startup.json` (in
+`data/<benchmark>/<scenario>/run_<n>/services/<engine>/`) with the GPUs, TP size
+and memory share it really ran with; `startup.json` shows vllm_bench's own
+single-GPU pin, which `gpu_devices` overrides.
+
+To draw the two-page report figures for a cell, pass its run directory and its
+baseline's (separate configs, so separate runs):
+
+```bash
+python unity_scripts/fever_figures.py --runs   results/modal-full_fever_tp2_l40s/run001   results/modal-full_fever_tp2_baseline_l40s/run001
+```
+
+Output goes to the first run's `paper_figures/`. The page flags trials that ran
+on mixed card sizes (the 40 vs 80 GiB A100 problem), stacks all workers, and
+marks the `kalypso_*` panels "not recorded", since those metrics are gone.
+
+`modal_full_fever_smoke` is 20 claims on one A100-40GB, about $0.05:
 
 ```bash
 vllm_bench run_scenarios --config modal_full_fever_smoke \
@@ -52,6 +93,20 @@ vllm_bench run_scenarios --config modal_full_fever_l40s \
   --benchmark fever_no_cascade_model \
   --scenario baseline round_robin affinity_hash cost_aware
 ```
+
+`modal_full_fever_tp2_smoke` is 20 claims on the 14B TP=2 L40S:5 layout, about
+$2. Run it once before the TP cells: one coordinator scenario covers
+`gpu_devices`, TP=2 startup and the leader's worker-budget fetch, and it leaves
+the 14B weights in the model-cache volume so the full cells do not download
+them inside the 1800 s startup timeout:
+
+```bash
+vllm_bench run_scenarios --config modal_full_fever_tp2_smoke \
+  --benchmark fever_no_cascade_model --scenario round_robin
+```
+
+A TP cell runs only the coordinator scenarios; its baseline config runs
+`baseline` alone, so the baseline does not pay for idle worker GPUs.
 
 The index is already in the volume. To rebuild it, run
 `FEVER_ROOT=/fever/fever_icp bash tools/build_fever_icp.sh` on a GPU machine

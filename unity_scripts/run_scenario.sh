@@ -163,6 +163,11 @@ wait_http() {
             tail -60 "$log" >&2 || true
             return 1
         fi
+        if [[ -f "$log" ]] && grep -qE "EngineCore failed to start|Engine core initialization failed" "$log"; then
+            echo "$name engine core failed" >&2
+            tail -60 "$log" >&2 || true
+            return 1
+        fi
         sleep 5
     done
     echo "$name did not become healthy" >&2

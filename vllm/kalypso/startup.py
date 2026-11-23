@@ -46,6 +46,8 @@ def parse_worker_urls(workers: list[str] | None) -> list[SplitResult] | None:
 
 
 KV_BUDGET_PATH = "/v1/kalypso/kv_budget"
+# Statuses a reverse proxy returns while the worker behind it is not up yet.
+PROXY_NOT_READY = frozenset({502, 503, 504})
 
 
 def engine_kv_budget(per_gpu_budget: int, parallel_config) -> int:
@@ -80,8 +82,11 @@ async def fetch_worker_kv_budgets(
     """Ask each remote worker for its KV budget, in the order given.
 
     Workers may still be loading when the leader starts, so connection errors
-    are retried until ``timeout`` seconds pass. An HTTP error or a malformed
-    answer fails at once: the worker is up but cannot report a budget.
+    are retried until ``timeout`` seconds pass, as are 502, 503 and 504: a
+    proxy in front of a worker, such as a Modal tunnel to another sandbox,
+    answers those until the worker listens. Any other HTTP error or a
+    malformed answer fails at once: the worker is up but cannot report a
+    budget.
     """
     owned = client is None
     if owned:
@@ -94,17 +99,20 @@ async def fetch_worker_kv_budgets(
         while True:
             try:
                 response = await client.get(endpoint)
-                break
+                if response.status_code not in PROXY_NOT_READY:
+                    break
+                reason: object = f"HTTP {response.status_code}"
             except httpx.TransportError as exc:
-                if time.monotonic() >= deadline:
-                    raise RuntimeError(
-                        f"Kalypso worker {url.geturl()} did not answer "
-                        f"{KV_BUDGET_PATH} within {timeout:.0f} s: {exc!r}"
-                    ) from exc
-                if not waiting:
-                    logger.info("Waiting for Kalypso worker %s", url.geturl())
-                    waiting = True
-                await asyncio.sleep(interval)
+                reason = exc
+            if time.monotonic() >= deadline:
+                raise RuntimeError(
+                    f"Kalypso worker {url.geturl()} did not answer "
+                    f"{KV_BUDGET_PATH} within {timeout:.0f} s: {reason!r}"
+                ) from (reason if isinstance(reason, Exception) else None)
+            if not waiting:
+                logger.info("Waiting for Kalypso worker %s", url.geturl())
+                waiting = True
+            await asyncio.sleep(interval)
         if response.status_code != 200:
             raise RuntimeError(
                 f"Kalypso worker {url.geturl()} answered {KV_BUDGET_PATH} with "

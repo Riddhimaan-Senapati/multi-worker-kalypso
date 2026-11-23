@@ -79,6 +79,30 @@ class FetchWorkerKVBudgetsTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(RuntimeError, "did not answer"):
             await self.fetch(["127.0.0.1:8001"], handle, timeout=0)
 
+    async def test_waits_through_proxy_errors_from_a_tunnel(self):
+        # A Modal tunnel to a worker in another sandbox answers 502-504 until
+        # the worker's server listens.
+        statuses = [502, 503, 504, 200]
+
+        def handle(request):
+            status = statuses.pop(0)
+            if status != 200:
+                return httpx.Response(status)
+            return httpx.Response(200, json={"kv_budget_bytes": GIB})
+
+        result = await self.fetch(["https://worker.modal.host"], handle)
+
+        self.assertEqual(result, [GIB])
+        self.assertEqual(statuses, [])
+
+    async def test_gives_up_on_proxy_errors_after_the_timeout(self):
+        with self.assertRaisesRegex(RuntimeError, "did not answer.*HTTP 503"):
+            await self.fetch(
+                ["https://worker.modal.host"],
+                lambda request: httpx.Response(503),
+                timeout=0,
+            )
+
     async def test_fails_at_once_on_an_http_error(self):
         attempts = []
 

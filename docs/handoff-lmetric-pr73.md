@@ -1,11 +1,11 @@
 # Handoff: lmetric and PR #73 FEVER reruns
 
-Snapshot: 2026-11-23. Read the live queue first; the state below moves.
+Snapshot: 2026-11-24. The runs have finished or failed; see Outcome.
 
 ## Goal
 
 Rerun the L40S FEVER matrix on current main after PR #73, which fixed the
-multi-worker admission and tokenization bug. Two layouts are in flight:
+multi-worker admission and tokenization bug. Two layouts were in flight:
 
 - The original 3-GPU cell, so the pre-#73 table can be compared directly.
 - PR #73's 4-GPU, 3-worker layout, for the coordinator separation the PR
@@ -18,9 +18,10 @@ The `lmetric` coordinator is in the reruns. The old results stay untouched.
 - `main` is `8c092c325`. PR #73 (`MAX_ACTIVE_TASKS` + CPU-parallel
   tokenization) is merged. PR #70 (lmetric coordinator and harness wiring)
   is merged. The served-model fix from PR #71 is on main.
-- Local branch `feat/unity-4w-layout`, two commits:
+- Local branch `feat/unity-4w-layout`:
   - `06730f581` adds the 4-GPU/3-worker Unity layout.
   - `c5b026b8a` makes the smoke health wait fail fast on an engine-core error.
+  - `3ae5fd083` adds this handoff.
 - Draft PR #74: https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/pull/74
 - The lmetric code itself is unchanged on main. The 4w change is harness only.
 
@@ -78,86 +79,112 @@ after its engine core died. `wait_http` now checks the engine log for
 `EngineCore failed to start` or `Engine core initialization failed` and
 returns early. That is commit `c5b026b8a`.
 
-## Relaunched jobs
+## Relaunched jobs and outcome
 
-All smokes and cells use `--exclude=gpu031`.
+All smokes and cells used `--exclude=gpu031`.
 
-| Cell | 4-GPU layout | 3-GPU rerun |
-|---|---|---|
-| smoke | `2141131` | `2141132` |
-| baseline | `2141133` | `2141138` |
-| round_robin | `2141134` | `2141139` |
-| affinity_hash | `2141135` | `2141140` |
-| cost_aware | `2141136` | `2141141` |
-| lmetric | `2141137` | `2141142` |
+| Cell | 4-GPU layout | State | 3-GPU rerun | State |
+|---|---|---|---|---|
+| smoke | `2141131` | completed 14:30, but see below | `2141132` | completed 15:08, pass |
+| baseline | `2141133` | failed 36:04 | `2141138` | failed 22:12 |
+| round_robin | `2141134` | failed 1:25 | `2141139` | completed 7:33 |
+| affinity_hash | `2141135` | failed 1:24 | `2141140` | completed 7:09 |
+| cost_aware | `2141136` | failed 1:20 | `2141141` | completed 7:23 |
+| lmetric | `2141137` | failed 1:20 | `2141142` | completed 7:21 |
 
-At the snapshot:
+### 3-GPU coordinators on current main
 
-- `2141132` (3-GPU smoke) completed on `gpu030` in 15:08, `SMOKE PASS`, 20
-  claims, 9.297 s, 0 rows kept. The 3-GPU cells are eligible and pending at
-  `Priority`.
-- `2141131` (4-GPU smoke) is pending at `Priority`. It needs a node with
-  four free L40S GPUs. The 4-GPU cells are pending on `afterok:2141131`.
-- No result directories exist yet: `src_pr73/results/unity_l40s` and
-  `src_pr73/results/unity_l40s_4w` are absent.
+| Scenario | Trials (s) | Mean | Rows |
+|---|---:|---:|---:|
+| round_robin | 88.611, 88.788, 90.044 | 89.148 | 50 |
+| affinity_hash | 85.298, 85.206, 85.140 | 85.215 | 50 |
+| cost_aware | 87.430, 87.492, 88.785 | 87.902 | 51 |
+| lmetric | 87.262, 88.098, 88.385 | 87.915 | 49-51 |
 
-## Next steps
+All trials are `ok`. The coordinator spread is 4.4 percent (85.215 to
+89.148), up from 1.8 percent in the pre-#73 table. Affinity hash is best.
+Cost aware and lmetric are tied within 0.013 s. Round robin is last. The PR
+#73 claim of larger coordinator differences holds in this cell.
 
-1. Check the live queue and accounting:
+The new coordinator times are about 10 percent lower than the old 97-99 s.
+The 3-GPU baseline is missing, so there is no current speedup number. The old
+187.74 baseline is old-code data and must not be used for a new speedup.
 
-```bash
-ssh unity
-cd /project/pi_dagarwal_umass_edu/project_4/kalypso
-squeue -u rsenapati_umass_edu -o "%.12i %.18j %.8T %.10M %.22R"
-sacct -j 2141131,2141132,2141133,2141134,2141135,2141136,2141137,2141138,2141139,2141140,2141141,2141142
+The 3-GPU `src_pr73/results/unity_l40s` has 12 trials, the four coordinators
+times three repeats. There is no baseline trial. `fever_figures.py` expects
+all five scenarios and will raise on this directory.
+
+### 3-GPU baseline failure
+
+Job `2141138` failed after 22:12. The benchmark trial ran 39.68 s and the
+client got a 500. The leader log has
+
+```
+ValueError: 'max_tokens' or 'max_completion_tokens' is too large: 8192.
+This model's maximum context length is 8192 tokens and your request has 255
+input tokens (8192 > 8192 - 255).
 ```
 
-2. Tail the smoke and cell logs:
+The baseline is the only path that uses the leader's in-process
+`VLLMExecutor`; the coordinators send the map calls to remote workers. The map
+request is built with `max_tokens=8192` on a 255-token prompt. The map
+estimator or the executor must cap it to the remaining context. This is a
+current-main regression for the single-worker path, not a Unity or lmetric
+issue. The 4-GPU baseline fails the same way.
 
-```bash
-tail -f logs/slurm-smoke-2141131.out
-tail -f logs/slurm-smoke-2141132.out
-tail -f logs/slurm-kalypso-full-4w-<id>.out
-tail -f logs/slurm-kalypso-full-<id>.out
+### 4-GPU cells
+
+- The 4-GPU smoke `2141131` completed, but it did **not** run the 4w layout.
+  Its result directory is `external-slurm_smoke_lmetric`, with one worker, so
+  `LAYOUT=4w` did not reach `run_scenario.sh`. The smoke passed as a 3-GPU
+  run and did not test the 3-worker wiring.
+- The 4-GPU full coordinators `2141134`-`2141137` started three workers and
+  the leader, then failed at about 1:20 with
+
+```
+Error: Repeated service URL: worker
 ```
 
-If a smoke fails, its five cells stay pending. Cancel them with
-`scancel <id> ...`. If the smoke fails on a different node with the same CUDA
-error, exclude that node as well. The fail-fast log names the failing worker.
+from the external `vllm_bench` 0.1.1 (`vllm_bench_src/vllm_bench/external.py:23`).
+`run_scenario.sh` passes `--service-url worker=...` three times; the CLI
+rejects the repeated name. There is no `unity_l40s_4w` result directory. Only
+`external-slurm_full_baseline_l40s_4w/run001` exists.
+- The 4-GPU baseline `2141133` ran 36:04 and failed with the same
+  `max_tokens` 500. The 36 minutes against 22 for the 3-GPU baseline is
+  consistent with the full ColBERT index on CPU.
 
-3. When a cell finishes, `run_scenario.sh` calls `collect_results.py` and
-files its three repeats into:
+## What to fix before rerunning
 
-- `src_pr73/results/unity_l40s/` for the new 3-GPU run.
-- `src_pr73/results/unity_l40s_4w/` for the 4w run.
+1. Baseline `max_tokens`. The in-process executor sends 8192 on a 255-token
+   prompt. Cap the map request to the remaining model context, or to
+   `SemMap.MAX_TOKEN_LIMIT`, and add a test where input tokens plus max_tokens
+   exceed `max_model_len`. The coordinators avoid the error; check why their
+   map `max_tokens` differs.
+2. 4w service URLs. `vllm_bench` 0.1.1 rejects repeated `worker` URLs. The
+   `install_cli.sh` pins v0.1.4, but the Unity venv still has 0.1.1. Check
+   whether 0.1.4 supports multiple replicas for `run_only`, or add a supported
+   service URL list. A single `worker` URL would collect metrics for only one
+   worker.
+3. 4w smoke layout. Add a dedicated 4w smoke sbatch that exports `LAYOUT=4w`
+   inside the script, the way `kalypso_full_4w.sbatch` does. Do not rely on
+   `LAYOUT` surviving `sbatch` from the submitting shell.
+4. 4w retrieval. The full ColBERT index runs on CPU in the 4w layout, and the
+   baseline job is 14 minutes slower than the 3-GPU baseline. Confirm the
+   layout is worth keeping, or give ColBERT a GPU in a 5-GPU layout.
+5. Figure input. `fever_figures.py` expects all five scenarios. With the
+   baseline missing it raises. Rerun the baseline, or make the figure handle a
+   missing scenario if only the coordinator table is needed.
 
-The old pre-#73 data remains in `src/results/unity_l40s` and locally in
-`results-riddhimaan/unity_l40s`.
+## Rerun plan
 
-4. Draw the new figures on the machine with matplotlib:
-
-```bash
-python fever_figures.py src_pr73/results l40s
-python fever_figures.py src_pr73/results l40s_4w
-```
-
-`fever_figures.py` supports the `l40s_4w` class, stacks workers 1-3, and
-labels the four-GPU layout. The 3-GPU figure is a regression-checked layout.
-
-5. Download the new results without overwriting the old local copy. Use a
-new local root, for example:
-
-```bash
-mkdir -p results-riddhimaan/pr73
-rsync -a unity:/project/pi_dagarwal_umass_edu/project_4/kalypso/src_pr73/results/unity_l40s/ \
-  results-riddhimaan/pr73/unity_l40s/
-rsync -a unity:/project/pi_dagarwal_umass_edu/project_4/kalypso/src_pr73/results/unity_l40s_4w/ \
-  results-riddhimaan/pr73/unity_l40s_4w/
-python fever_figures.py results-riddhimaan/pr73 l40s
-python fever_figures.py results-riddhimaan/pr73 l40s_4w
-```
-
-The old figures stay at `results-riddhimaan/unity_l40s/paper_figures/`.
+- Fix the baseline `max_tokens` first. Rerun the 3-GPU five cells after the
+  fix. The current coordinator numbers are a preview; the map path is shared,
+  so the fix can move them.
+- Install or verify `vllm_bench` 0.1.4, fix the 4w smoke layout, then rerun the
+  4w smoke and five cells. The 4w results need all three worker metrics for
+  the figure.
+- Keep `src_pr73/results/unity_l40s` and `_4w` separate from the old
+  `src/results` and `results-riddhimaan`.
 
 ## Old pre-#73 numbers, for comparison
 
@@ -172,22 +199,23 @@ The old figures stay at `results-riddhimaan/unity_l40s/paper_figures/`.
 | lmetric | 98.58 | 1.90x | 8.98% |
 
 All lmetric trials were `ok`, 50 rows kept, zero retries, zero failed tasks.
-It did not separate from the other four. The new 3-GPU run tests whether PR
-#73 changes that. The PR body claims the coordinator differences become
-larger after the tokenization fix.
+It did not separate from the other four. The new 3-GPU coordinators do
+separate, but the baseline is missing.
 
 ## Caveats for the write-up
 
 - The new 3-GPU run has the same topology as the old table, so the delta is
-  the code from PR #71 and PR #73. The new 4w run is a different topology and
-  a different retrieval placement.
+  the code from PR #71 and PR #73, provided the baseline is rerun on the
+  current code. Do not mix the old baseline with the new coordinator times.
 - `MAX_ACTIVE_TASKS` and parallel tokenization are gated on `multi_worker`.
   The single-worker baseline does not get them. A new speedup-vs-baseline
   number includes that admission-policy difference, not only GPU count.
-- The 4w layout runs ColBERT on CPU. Retrieval may become the bottleneck.
+- The 4w layout runs ColBERT on CPU. The 4w baseline job is 14 minutes slower
+  than the 3-GPU baseline. The 4w coordinators never reached the benchmark.
 - `src_pr73` uses the old 0.13.0rc4 compiled extensions. The 3-GPU smoke
-  passed, so the compatibility is proven for the 3-GPU path. The 4w smoke is
-  still the proof for the 4w fan-out.
+  passed, so the compatibility is proven for the 3-GPU path. The 4-GPU smoke
+  was a 3-GPU run by mistake, so the 4w fan-out is unproven at the benchmark
+  level.
 - No A100 runs are in scope.
 - `AGENTS.md` is stale. The served-model fix is now on main, `op_usage.py`
   records usage, and there are five coordinators. Update it separately.

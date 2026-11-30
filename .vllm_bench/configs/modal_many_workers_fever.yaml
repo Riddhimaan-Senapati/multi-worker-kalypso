@@ -46,4 +46,4 @@ benchmarks:
       dataset_percentage: 1
       cascade: false
 
-runs: 1
+runs: 3

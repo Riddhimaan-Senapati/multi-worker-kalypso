@@ -48,10 +48,17 @@ COLORS = {
     "cost_aware": "#B78037",
     "lmetric": "#8C5A9E",
 }
-ENGINES = {"leader-1": ("Leader engine", "#4C78A8"),
-           "worker-1": ("Worker engine", "#24968D")}
+THREE_GPU_ENGINES = {"leader-1": ("Leader engine", "#4C78A8"),
+                     "worker-1": ("Worker engine", "#24968D")}
+FOUR_GPU_ENGINES = {"leader-1": ("Leader engine", "#4C78A8"),
+                    "worker-1": ("Worker 1", "#24968D"),
+                    "worker-2": ("Worker 2", "#5FB3AC"),
+                    "worker-3": ("Worker 3", "#9CCFC9")}
+ENGINES = THREE_GPU_ENGINES
 QUEUE_COLORS = ("#4C78A8", "#A9C4DE")
-GPU_NAMES = {"l40s": "L40S", "a100-40g": "A100-40GB"}
+GPU_NAMES = {"l40s": "L40S", "a100-40g": "A100-40GB", "l40s_4w": "L40S"}
+GPU_HEADERS = {"l40s": "L40S", "a100-40g": "A100-40GB", "l40s_4w": "L40S 4-GPU"}
+GPU_COUNTS = {"l40s": 3, "a100-40g": 3, "l40s_4w": 4}
 
 
 def weighted(engines, key):
@@ -235,19 +242,24 @@ def page(header, number, title, subtitle, setup, headline, notes):
 
 
 def draw(results, gpu_class):
+    global ENGINES
+    ENGINES = FOUR_GPU_ENGINES if gpu_class.endswith("_4w") else THREE_GPU_ENGINES
     combined = results / f"unity_{gpu_class}"
     groups, claims, config = load(combined)
     out = combined / "paper_figures"
     out.mkdir(parents=True, exist_ok=True)
     gpu = GPU_NAMES.get(gpu_class, gpu_class)
+    header_gpu = GPU_HEADERS.get(gpu_class, gpu)
+    gpu_count = GPU_COUNTS.get(gpu_class, 3)
     model = config["model"].split("/")[-1]
     trials = {s: len(ok(groups[s])) for s in SCENARIOS}
     n = min(trials.values())
-    header = f"KALYPSO / UNITY {gpu.upper()} / FEVER"
+    header = f"KALYPSO / UNITY {header_gpu.upper()} / FEVER"
     subtitle = (f"FEVER: {claims:,} claims, full 5.4M-document ColBERT index "
                 f"| {model}")
-    setup = (f"Unity (Slurm): 3 reserved {gpu} GPUs | {n} trials per policy | "
-             "Prefix caching enabled | No cascade")
+    layout_note = " | 3 workers" if gpu_class.endswith("_4w") else ""
+    setup = (f"Unity (Slurm): {gpu_count} reserved {gpu} GPUs{layout_note} | "
+             f"{n} trials per policy | Prefix caching enabled | No cascade")
 
     latency = {s: avg(groups[s], "latency_sec") for s in SCENARIOS}
     coordinators = SCENARIOS[1:]
@@ -276,7 +288,7 @@ def draw(results, gpu_class):
                 "Request means are weighted by request counts; cache rates are "
                 "weighted by queried tokens.",
                 f"Bars: mean of n = {n} trials; dots: individual trials. "
-                "Baseline uses 1 LLM engine; other policies use 2.",
+                f"Baseline uses 1 LLM engine; other policies use {len(ENGINES)}.",
                 "Input processing rate counts claims, not useful output. Each "
                 "claim makes 2 LLM calls (map, filter).",
             ])

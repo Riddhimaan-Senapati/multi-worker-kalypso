@@ -8,7 +8,13 @@ src="${SRC:-$root/src}"
 configs="$src/.vllm_bench/configs"
 
 write_config() {
-    local name="$1" share="$2"
+    local name="$1" share="$2" replicas="${3:-1}"
+    local services=""
+    if [[ "$replicas" != 1 ]]; then
+        services="services:
+  worker:
+    replicas: $replicas"
+    fi
     cat > "$configs/$name.yaml" <<EOF
 name: $name
 provider: external
@@ -20,6 +26,7 @@ global_args:
   max_num_batched_tokens: 1024
   gpu_memory_utilization: 0.9
   dtype: float16
+$services
 benchmarks:
   fever_no_cascade_model:
     script_args:
@@ -32,9 +39,11 @@ for scenario in baseline round_robin affinity_hash cost_aware lmetric; do
     for gpu_class in l40s a100-40g; do
         write_config "slurm_full_${scenario}_${gpu_class}" 1
     done
+    write_config "slurm_full_${scenario}_l40s_4w" 1 3
 done
-for scenario in baseline round_robin affinity_hash cost_aware; do
+for scenario in baseline round_robin affinity_hash cost_aware lmetric; do
     write_config "slurm_smoke_${scenario}" 0.02
+    write_config "slurm_smoke_${scenario}_4w" 0.02 3
 done
 
 echo "configs written:"

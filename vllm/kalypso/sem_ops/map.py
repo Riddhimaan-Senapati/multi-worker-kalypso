@@ -18,6 +18,7 @@ from vllm.kalypso.context import (
     SemContext,
     SemanticInput,
 )
+from vllm.kalypso import op_usage
 from vllm.kalypso.budget import KVMemoryManager
 from vllm.kalypso.controller.map_estimator import MapRatioEstimator
 from vllm.kalypso.execution.pipeline_execution import BlockingExecutor
@@ -36,14 +37,29 @@ class SemMap(BaseOp):
         unpin=False,
         position=-1,
         predicate=False,
+        max_output_tokens=None,
     ):
         super().__init__(
             behavior=OpBehavior.TUPLE_INDEPENDENT,
             position=position,
             predicate=predicate,
         )
+        if max_output_tokens is not None and (
+            isinstance(max_output_tokens, bool)
+            or not isinstance(max_output_tokens, int)
+            or max_output_tokens <= 0
+        ):
+            raise ValueError(
+                "sem_map max_tokens must be a positive integer, "
+                f"got {max_output_tokens!r}"
+            )
         self.instruction = instruction
         self.max_tokens = max_tokens
+        # Hard output bound: the estimator's plan never exceeds it, and a
+        # length-truncated answer is retried at most up to it.
+        self.output_limit = min(
+            max_output_tokens or SemMap.MAX_TOKEN_LIMIT, SemMap.MAX_TOKEN_LIMIT
+        )
         self.expand = expand
         self.pin = pin
         self.unpin = unpin
@@ -62,7 +78,7 @@ class SemMap(BaseOp):
 
         ratio = MapRatioEstimator.instance().get_ratio(self.position)
         planned = int(ratio * prompt_token_len) if ratio else int(prompt_token_len)
-        return min(planned, SemMap.MAX_TOKEN_LIMIT)
+        return min(planned, self.output_limit)
 
     def _build_prompt(self, ctx):
         data_prompt = ctx.input.data if 'system' in ctx.input.data[0]['role'] else get_system_prompt() + ctx.input.data
@@ -111,7 +127,8 @@ class SemMap(BaseOp):
                 input_tokens=self.input_tokens(ctx, prompt),
             )
         
-            if output.finish_reason == "length" and max_tokens < SemMap.MAX_TOKEN_LIMIT:
+            if output.finish_reason == "length" and max_tokens < self.output_limit:
+                op_usage.count("map_retries")
                 if self.pin:
                     await coordinator.unpin(raw_request, data_pin_req_id)
                     if (
@@ -121,7 +138,7 @@ class SemMap(BaseOp):
                         await coordinator.unpin(raw_request, previous_pin_req_id)
                     ctx.state.pin_req_id = None
                 ctx.state.retry_op_position = self.position
-                ctx.state.retry_max_tokens = SemMap.MAX_TOKEN_LIMIT
+                ctx.state.retry_max_tokens = self.output_limit
                 if self.LOG_RETRY_TRACE:
                     print(
                         "[sem-map] "
@@ -140,9 +157,23 @@ class SemMap(BaseOp):
                         f"position={self.position} "
                         f"request_id={output.request_id} "
                         f"from_max_tokens={max_tokens} "
-                        f"to_max_tokens={SemMap.MAX_TOKEN_LIMIT}"
+                        f"to_max_tokens={self.output_limit}"
                     )
                 return RETRY_TASK
+
+            if output.finish_reason == "length":
+                # Truncated at the hard limit: keep the partial answer rather
+                # than retry, so one run-on row cannot set the query's latency.
+                op_usage.count("map_cap_hits")
+                if self.LOG_RETRY_TRACE:
+                    print(
+                        "[sem-map] "
+                        f"cap-hit stage={ctx.state.stage_id} "
+                        f"position={self.position} "
+                        f"request_id={output.request_id} "
+                        f"max_tokens={max_tokens} "
+                        f"input_tokens={input_token_len}"
+                    )
 
             if ctx.state.retry_op_position == self.position:
                 ctx.state.retry_op_position = -1

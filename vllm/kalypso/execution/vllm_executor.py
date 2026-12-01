@@ -16,6 +16,11 @@ class VLLMExecutor(LLMExecutor):
 
     UNPIN_FUNCTION = 'unpin_request'
     LOG = False
+    # Output tokens only, so the stop token is never penalized (unlike
+    # repetition_penalty, which also counts prompt tokens such as the chat
+    # template's <|im_end|>). Light enough to leave short answers alone while
+    # still breaking long greedy loops.
+    FREQUENCY_PENALTY = 0.1
 
     @classmethod
     def _log(cls, message: str):
@@ -37,8 +42,7 @@ class VLLMExecutor(LLMExecutor):
             temperature=0.0,
             seed=42,
             top_p=1.0,
-            frequency_penalty=0.5,
-            repetition_penalty=1.3,
+            frequency_penalty=self.FREQUENCY_PENALTY,
             priority=priority,
             vllm_xargs={"pinned": pin},
             chat_template_kwargs={"enable_thinking": False},
@@ -53,8 +57,7 @@ class VLLMExecutor(LLMExecutor):
             temperature=0.0,
             seed=42,
             top_p=1.0,
-            frequency_penalty=0.5,
-            repetition_penalty=1.3,
+            frequency_penalty=self.FREQUENCY_PENALTY,
             priority=priority,
             vllm_xargs={"pinned": pin},
         )

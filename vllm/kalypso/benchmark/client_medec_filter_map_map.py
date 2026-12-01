@@ -20,6 +20,13 @@ DEFAULT_CASCADE_API_BASE = "http://localhost:8006/v1"
 DEFAULT_CASCADE_LOW_THRESHOLD = 0.5
 DEFAULT_CASCADE_HIGH_THRESHOLD = 1.0
 TIMER_INTERVAL_SECONDS = int(os.environ.get("QLLM_TIMER_INTERVAL_SECONDS", "60"))
+# Output bounds for the two maps. A sentence ID is a few tokens and a
+# corrected sentence well under 256; without a bound, a run-on answer retries
+# up to SemMap's 8192-token limit and decides the whole query's latency.
+ID_MAP_MAX_TOKENS = int(os.environ.get("MEDEC_ID_MAP_MAX_TOKENS", "16"))
+CORRECTION_MAP_MAX_TOKENS = int(
+    os.environ.get("MEDEC_CORRECTION_MAP_MAX_TOKENS", "256")
+)
 
 
 def _response_summary(result: dict) -> dict:
@@ -114,13 +121,14 @@ class SemanticQueryBuilder:
         )
         return self
 
-    def sem_map(self, prompt: str):
+    def sem_map(self, prompt: str, *, max_tokens: int | None = None):
+        args = {"prompt": prompt}
+        if max_tokens is not None:
+            args["max_tokens"] = max_tokens
         self.plan.append(
             {
                 "op": "sem_map",
-                "args": {
-                    "prompt": prompt,
-                },
+                "args": args,
             }
         )
         return self
@@ -164,8 +172,14 @@ def main(*, blocking: bool = False):
         .sem_filter(
             scenarios.MEDEC_ERROR_FILTER,
         )
-        .sem_map(scenarios.MEDEC_ERROR_SENTENCE_ID_MAP)
-        .sem_map(scenarios.MEDEC_CORRECTED_SENTENCE_MAP)
+        .sem_map(
+            scenarios.MEDEC_ERROR_SENTENCE_ID_MAP,
+            max_tokens=ID_MAP_MAX_TOKENS,
+        )
+        .sem_map(
+            scenarios.MEDEC_CORRECTED_SENTENCE_MAP,
+            max_tokens=CORRECTION_MAP_MAX_TOKENS,
+        )
     )
 
     result, latency = query.execute(endpoint)

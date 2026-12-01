@@ -38,6 +38,11 @@ def record(usage: dict | None) -> None:
     t["materialized_tokens"] += prompt - cached + generated
 
 
+def count(event: str, n: int = 1) -> None:
+    """Count an operator event, such as a length retry, next to its tokens."""
+    _totals[current_op.get()][event] += n
+
+
 def snapshot_and_reset() -> dict:
     out = {op: dict(v) for op, v in _totals.items()}
     _totals.clear()

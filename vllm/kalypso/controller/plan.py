@@ -321,7 +321,8 @@ class SemanticPlan:
                 physical.append(
                     ops.SemMap(
                         instruction=args["prompt"],
-                        position=idx
+                        position=idx,
+                        max_output_tokens=args.get("max_tokens"),
                     )
                 )
 

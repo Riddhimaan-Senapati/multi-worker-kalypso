@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "cli_version": "0.1.1",
+  "provider": "local",
+  "image": "viniciuscsreis/kalypso-bench:arm",
+  "trials": [
+    {
+      "benchmark": "contract_nli",
+      "scenario": "baseline",
+      "repeat": 1
+    },
+    {
+      "benchmark": "contract_nli",
+      "scenario": "baseline",
+      "repeat": 2
+    },
+    {
+      "benchmark": "contract_nli",
+      "scenario": "baseline",
+      "repeat": 3
+    },
+    {
+      "benchmark": "contract_nli",
+      "scenario": "round_robin",
+      "repeat": 1
+    },
+    {
+      "benchmark": "contract_nli",
+      "scenario": "round_robin",
+      "repeat": 2
+    },
+    {
+      "benchmark": "contract_nli",
+      "scenario": "round_robin",
+      "repeat": 3
+    },
+    {
+      "benchmark": "contract_nli",
+      "scenario": "affinity_hash",
+      "repeat": 1
+    },
+    {
+      "benchmark": "contract_nli",
+      "scenario": "affinity_hash",
+      "repeat": 2
+    },
+    {
+      "benchmark": "contract_nli",
+      "scenario": "affinity_hash",
+      "repeat": 3
+    },
+    {
+      "benchmark": "contract_nli",
+      "scenario": "cost_aware",
+      "repeat": 1
+    },
+    {
+      "benchmark": "contract_nli",
+      "scenario": "cost_aware",
+      "repeat": 2
+    },
+    {
+      "benchmark": "contract_nli",
+      "scenario": "cost_aware",
+      "repeat": 3
+    }
+  ]
+}

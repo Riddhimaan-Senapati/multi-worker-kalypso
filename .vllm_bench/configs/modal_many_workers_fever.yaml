@@ -1,0 +1,49 @@
+# PR #72's many-workers cell (eight Qwen2.5-0.5B engines, 500 MiB of KV
+# cache each) on full FEVER. A100-80GB:2: ColBERT on GPU 0 with the
+# kalypso-fever index, the leader and all seven workers on GPU 1 (the leader
+# takes the last GPU; gpu_devices pins the workers there).
+name: many_workers_fever
+provider: modal
+modal:
+  app: vllm-bench-many-workers-fever
+  gpu: A100-80GB:2
+  cpu: 16
+  memory: 131072
+  timeout: 14400
+  cache_volume: vllm-bench-model-cache
+  volumes:
+    /fever: kalypso-fever
+global_args:
+  model: Qwen/Qwen2.5-0.5B-Instruct
+  attention_backend: TRITON_ATTN
+  max_model_len: 16384
+  max_num_seqs: 1
+  max_num_batched_tokens: 512
+  gpu_memory_utilization: 0.1
+  kv_cache_memory_bytes: 524288000  # 500 MiB per engine
+  dtype: float16
+
+services:
+  worker:
+    replicas: 7
+    service_args:
+      gpu_devices: ["1", "1", "1", "1", "1", "1", "1"]
+  fever_icp:
+    service_args:
+      icl_gpu: true
+    environment:
+      CUDA_VISIBLE_DEVICES: "0"
+      FEVER_COLBERT_WIKI_PATH: /workspace/project/vllm/kalypso/icp/colbert_wiki
+      FEVER_COLBERT_EXPERIMENT_ROOT: /fever/fever_icp/indexes
+      FEVER_COLBERT_COLLECTION: /fever/fever_icp/collections/wikipedia.tsv
+      FEVER_COLBERT_ROOT: /fever/fever_icp
+      FEVER_COLBERT_INDEX_NAME: fever_factool_wikipedia_colbert
+      FEVER_COLBERT_EXPERIMENT: wikipedia
+
+benchmarks:
+  fever_no_cascade_model:
+    script_args:
+      dataset_percentage: 1
+      cascade: false
+
+runs: 3

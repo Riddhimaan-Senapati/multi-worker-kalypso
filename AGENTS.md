@@ -173,6 +173,42 @@ them.
   once per pair. sem_agg and sem_topk call per chunk or comparison.
 - `vllm/kalypso/data/data.py`: SemContexts and per-row affinity keys.
 
+## Sampling and sem_map output limits
+
+Executors send temperature 0, seed 42 and `frequency_penalty=0.1`
+(`VLLMExecutor.FREQUENCY_PENALTY`), which counts output tokens only. Until
+2026-11-30 they sent `repetition_penalty=1.3` and `frequency_penalty=0.5`,
+set by the original Kalypso author in May 2026 (`08d300595d`, `901d5668db`,
+"Update params", no stated reason; added together with the 8192-token cap,
+so probably against greedy loops). vLLM applies
+the repetition penalty to prompt tokens too, which includes the chat
+template's `<|im_end|>`, so the model had trouble stopping. In the MedEC
+run004/run005 merge, 11 to 20 of about 1,950 map outputs turned into word
+salad, made up 64 to 76 % of generated text, and were retried to 8192 tokens.
+Each one took about two minutes to decode, so total query latency depended on
+which rows ran on (batch nondeterminism) and where they landed. Results from
+before this change are not comparable to new ones; rerun the baseline.
+
+A sem_map op takes an optional `max_tokens` arg, a hard output limit
+(capped at 8192). Planned max_tokens never exceed it, a length-truncated
+answer is retried at most up to it, and truncation at the limit is kept
+rather than retried. The MedEC client sets 16 for the sentence-ID map and 256
+for the correction map (`MEDEC_ID_MAP_MAX_TOKENS`,
+`MEDEC_CORRECTION_MAP_MAX_TOKENS`). Each query's `OP_TOKEN_STATS` log line
+counts `map_retries` and `map_cap_hits` per operator; report them next to
+latency.
+
+## Modal capacity retries and merging runs
+
+L40S:4 sandboxes are often unavailable ("Insufficient capacity to create
+sandbox.", not billed). `tools/modal_capacity_retry.py` runs
+`vllm_bench run_scenarios` and reruns only the capacity-failed scenarios after
+a 20-minute cool-down; each launch makes its own `runNNN`.
+`tools/merge_modal_runs.py run006 run007` combines them into
+`merged_run006_run007` (best trial per scenario, same project snapshot
+required) and regenerates the reports. From WSL, point Modal at the Windows
+credentials with `MODAL_CONFIG_PATH=/mnt/c/Users/<you>/.modal.toml`.
+
 ## Cost-aware routing
 
 cost(r, w) = A * uncached_input_tokens(r, w) + B * max_tokens(r), A = 1,
@@ -188,7 +224,7 @@ and the bookkeeping. Routing hints never reach executors. Virtual pinning only.
 .venv/bin/python -m unittest discover -s tests/kalypso
 ```
 
-54 tests, unittest not pytest. Run them before pushing.
+79 tests, unittest not pytest. Run them before pushing.
 
 ## Next work
 

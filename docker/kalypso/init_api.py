@@ -1,7 +1,11 @@
 async def init_kalypso(engine_client, state, args):
     from vllm.kalypso.execution.remote_executor import RemoteExecutor
     from vllm.kalypso.execution.vllm_executor import VLLMExecutor
-    from vllm.kalypso.startup import parse_worker_urls
+    from vllm.kalypso.startup import (
+        engine_kv_budget,
+        fetch_worker_kv_budgets,
+        parse_worker_urls,
+    )
     from vllm.kalypso.worker import Worker
 
     worker_urls = parse_worker_urls(getattr(args, "workers", None))
@@ -19,8 +23,9 @@ async def init_kalypso(engine_client, state, args):
     if not config.cache_config.enable_prefix_caching:
         raise ValueError("Kalypso requires --enable-prefix-caching")
     per_gpu = await engine_client.engine_core.call_utility_async("get_kv_cache_budget")
-    if per_gpu <= 0:
-        raise ValueError("Kalypso requires a positive GPU KV-cache budget")
+    budget = engine_kv_budget(per_gpu, config.parallel_config)
+    if worker_urls is not None:
+        budget += sum(await fetch_worker_kv_budgets(worker_urls))
     # Tokenization uses the model path; API requests use the name the server
     # answers to. Take it from the CLI args, as the API does: offline, vLLM
     # rewrites model_config (and its served_model_name) to the snapshot path.
@@ -31,11 +36,9 @@ async def init_kalypso(engine_client, state, args):
         workers = [Worker(VLLMExecutor(model=model))] + [
             Worker(RemoteExecutor(model=model, url=url)) for url in worker_urls
         ]
-    worker_count = len(worker_urls) + 1 if worker_urls is not None else 1
     state.query_processor = query_processor.QueryProcessor(
         model_name=config.model_config.model,
-        budget=(per_gpu * config.parallel_config.tensor_parallel_size
-                * config.parallel_config.pipeline_parallel_size * worker_count),
+        budget=budget,
         workers=workers,
         coordinator=getattr(args, "kalypso_coordinator", "round_robin"),
         served_model=model,

@@ -1,0 +1,13 @@
+# Baseline for the TP=2 L40S cell: ColBERT on GPU 0, the leader on 1-2.
+extends: modal_full_fever.yaml
+name: full_fever_tp2_baseline_l40s
+modal:
+  app: vllm-bench-full-tp2-baseline-l40s
+  gpu: L40S:3
+services:
+  leader:
+    service_args:
+      gpu_devices: ["1,2"]
+  fever_icp:
+    environment:
+      CUDA_VISIBLE_DEVICES: "0"

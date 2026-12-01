@@ -1,0 +1,8 @@
+# The TP=2 L40S:5 cell with Qwen2.5-14B (about 28 GiB of fp16 weights, half
+# per GPU). Compare against the 7B TP=2 cell for the model's effect alone.
+extends: modal_full_fever_tp2_l40s.yaml
+name: full_fever_14b_tp2_l40s
+modal:
+  app: vllm-bench-full-14b-tp2-l40s
+global_args:
+  model: Qwen/Qwen2.5-14B-Instruct

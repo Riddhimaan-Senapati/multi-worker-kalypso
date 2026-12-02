@@ -1,10 +1,11 @@
-\documentclass[10pt,letterpaper]{article}
+\documentclass[10pt,letterpaper,twocolumn]{article}
 \usepackage[margin=0.68in]{geometry}
 \usepackage{fontspec}
 \usepackage{microtype}
 \usepackage{parskip}
 \usepackage{graphicx}
-\usepackage{array,longtable}
+\usepackage{listings}
+\graphicspath{{images/}}
 \usepackage{titlesec}
 \usepackage{xcolor}
 \usepackage{hyperref}
@@ -21,16 +22,25 @@
 \titlespacing*{\subsubsection}{0pt}{1.2ex plus .3ex}{.4ex}
 \setlength{\emergencystretch}{3em}
 \setlength{\parskip}{.32em plus .10em minus .06em}
-\setlength{\LTpre}{3pt}
-\setlength{\LTpost}{3pt}
+\setlength{\columnsep}{.25in}
+\setcounter{dbltopnumber}{3}
+\renewcommand{\dbltopfraction}{.87}
+\renewcommand{\dblfloatpagefraction}{.85}
+\lstset{
+  basicstyle=\small\ttfamily,
+  captionpos=t,
+  columns=fullflexible,
+  frame=tb,
+  keepspaces=true,
+  showstringspaces=false
+}
 \linespread{0.95}
 \raggedbottom
 \clubpenalty=10000
 \widowpenalty=10000
 \newcommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
-\newcommand{\pandocbounded}[1]{#1}
 \newcommand{\abstractheading}[1]{\begin{center}\color{heading}\bfseries #1\end{center}}
-\renewcommand{\maketitle}{%
+\newcommand{\reporttitle}{%
   \begin{center}
     {\LARGE\bfseries\color{heading} Multi-Worker Kalypso\par}
     \vspace{.65em}
@@ -39,7 +49,7 @@
 }
 \begin{document}
 
-\maketitle
+\twocolumn[\reporttitle
 
 \abstractheading{Abstract}\begin{quote}\small
 
@@ -49,7 +59,7 @@
 
 {Our experiments also identify CPU-side scheduling and tokenization as potential scalability bottlenecks. These findings highlight the importance of balancing cache locality, workload distribution, and CPU-side overhead when scaling relational LLM serving systems.}
 
-\end{quote}
+\end{quote}\vspace{.75em}]
 
 \section{1. Introduction}
 
@@ -99,12 +109,15 @@
 
 \subsection{Architecture Changes}
 
-{Previously, semantic operators called one executor connected to the local engine. We inserted the coordinator interface between the operators and their executors:}
+{Previously, semantic operators called one executor connected to the local engine. Figure~\ref{fig:architecture} shows where we inserted the coordinator between the operators and their executors.}
 
-\begin{longtable}{@{}*{2}{>{\centering\arraybackslash}p{0.48\linewidth}}@{}}
-{\pandocbounded{\includegraphics[width=\linewidth,keepaspectratio]{images/image5.png}}} & {\pandocbounded{\includegraphics[width=\linewidth,keepaspectratio]{images/image21.png}}} \\
-{Semantic operator -\textgreater{} Executor -\textgreater{} local vLLM engine} & {Operator -\textgreater{} Coordinator -\textgreater{} selected executor -\textgreater{} vLLM engine} \\
-\end{longtable}
+\begin{figure*}[tbp]
+\centering
+\includegraphics[width=.49\linewidth]{kalypso-single-engine-architecture}\hfill
+\includegraphics[width=.49\linewidth]{kalypso-multi-engine-architecture}
+\caption{Single-engine (left) and multi-engine (right) Kalypso architecture. The coordinator selects the executor for each LLM call.}
+\label{fig:architecture}
+\end{figure*}
 
 {The coordinator holds the available workers and applies the selected policy whenever an operator submits a prompt. The leader\textquotesingle s engine uses a local executor; the other engines use remote executors. Operators continue processing the returned results on the leader.}
 
@@ -132,35 +145,43 @@
 
 {During the initialization of the leader, we update the budget calculation, scaling the memory capacity by the number of engines (including the leader).}
 
-{Original Budget Formula}{: budget = per\_gpu\_budget * num\_gpus\_per\_model }
-
-{Updated Formula: budget = per\_gpu\_budget * num\_gpus\_per\_model * worker\_count}
+\begin{lstlisting}[caption={Single- and multi-worker KV-cache budgets}]
+original_budget = (per_gpu_budget
+                   * num_gpus_per_model)
+budget = original_budget * worker_count
+\end{lstlisting}
 
 {This formula assumes every engine has the same KV budget. For the heterogeneous GPU experiments, each worker instead reports its own budget and the leader sums them.}
 
-\section{\texorpdfstring{{Coordinator }{Algorithms}}{Coordinator Algorithms}}\label{h.g1qsevz0ep28}
+\subsection{Coordinator Algorithms}\label{h.g1qsevz0ep28}
 
-\subsection{Single Worker}
+\subsubsection{Single Worker}
 
 {In order to have a solid baseline to compare between single-worker and multi-worker performance, we needed to make sure our new structure could still support the way Kalypso previously worked with only the leader.}
 
-\subsection{Round Robin}
+\subsubsection{Round Robin}
 
 {For }{each LLM call, }{\href{https://www.google.com/url?q=https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/blob/main/vllm/kalypso/coordinator/round_robin_coordinator.py&sa=D&source=editors&ust=1796173653916761&usg=AOvVaw20fzQpg7h5Vy0hbry2SLiQ}{RoundRobinCoordinator}}{~cycles through a static list of workers to select which worker to send it to. This establishes a simple baseline for distributing work to multiple workers. It does not consider request size, load, or cache locality, so successive calls for a row (Task) may use different engines.}
 
-\subsection{Affinity Hash}
+\subsubsection{Affinity Hash}
 
 {To support locality-aware policies, we added an \textasciigrave{}affinity\_key\textasciigrave{} to each tuple\textquotesingle s execution state. The }{\href{https://www.google.com/url?q=https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/blob/main/vllm/kalypso/data/data.py\%23L44&sa=D&source=editors&ust=1796173653917170&usg=AOvVaw23EiOL4481yG08Oz1Xd5vV}{data readers}}{~assign:}
 
-{affinity\_key = (id(raw\_request), row\_index)}
+\begin{lstlisting}[caption={Per-row affinity key}]
+affinity_key = (id(raw_request), row_index)
+\end{lstlisting}
 
 {The request identity scopes the row index to its query. Filters, maps, and classification pass this key to the coordinator. Join descendants inherit the left row\textquotesingle s key, and map retries retain it. This connects related LLM calls across the execution plan without changing the scheduler\textquotesingle s tasks.}
 
-\subsection{Cost-aware}
+\subsubsection{Cost-aware}
 
 {The cost-aware }{\href{https://www.google.com/url?q=https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/blob/main/vllm/kalypso/coordinator/cost_aware_coordinator.py&sa=D&source=editors&ust=1796173653917706&usg=AOvVaw2p0JmAsYCiZ4itppLbxkvp}{coordinator}}{~balances estimated outstanding work against the potential benefit of reusing a prompt prefix. It uses the same affinity keys, together with prompt lengths and the operator\textquotesingle s maximum token limit:}
 
-{Cost(request,worker) = A * uncached\_input\_tokens(request, worker) + B * max\_tokens}
+\begin{lstlisting}[caption={Cost-aware request cost}]
+cost(request, worker) =
+    A * uncached_input_tokens(request, worker)
+    + B * max_tokens
+\end{lstlisting}
 
 {The default weights are A = 1.0 and B = 40.0. max\_tokens supplies the output estimate, including the learned bound used by maps. Maps also pass the prompt length they already calculated through the optional input\_tokens argument; otherwise, the coordinator calculates it.}
 
@@ -168,13 +189,16 @@
 
 {Before dispatching a request, the coordinator adds its estimated cost to the selected worker\textquotesingle s outstanding cost. It removes that cost when the call finishes, including on failure or cancellation. Concurrent requests can therefore account for work already sent to each worker.}
 
-\subsection{LMetric}
+\subsubsection{LMetric}
 
 {The LMetric}{\href{https://www.google.com/url?q=https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/blob/main/vllm/kalypso/coordinator/lmetric_coordinator.py&sa=D&source=editors&ust=1796173653918475&usg=AOvVaw0uN4f2myC6gJq9pCczZoC0}{~}}{\href{https://www.google.com/url?q=https://github.com/Riddhimaan-Senapati/multi-worker-kalypso/blob/main/vllm/kalypso/coordinator/lmetric_coordinator.py&sa=D&source=editors&ust=1796173653918583&usg=AOvVaw2RdwRXbpx1h1Zjks55fQky}{coordinator}}{~builds on}{\href{https://www.google.com/url?q=https://www.usenix.org/system/files/osdi26-zhang-dingyan.pdf&sa=D&source=editors&ust=1796173653918664&usg=AOvVaw2rwZM6_7C4XF49mWwx6P4n}{~}}{\href{https://www.google.com/url?q=https://www.usenix.org/system/files/osdi26-zhang-dingyan.pdf&sa=D&source=editors&ust=1796173653918760&usg=AOvVaw3XAZw7jG0AJeu4gEqKv-vM}{Simple is Better: Multiplication May Be All You Need for LLM Request Scheduling}}{. Instead of a weighted sum of uncached input tokens and output tokens, as in our cost-aware coordinator, it scores each worker by p\_tokens × (batch\_size + 1), where p\_tokens is the request\textquotesingle s uncached input tokens plus the prefill tokens already queued on that worker. The product needs no tuned weights. The + 1 counts the incoming request, as the paper does; without it every idle worker would score 0. We also floor uncached tokens at 1, because a fully cached prefix would otherwise score 0 and pull every request that shares it, such as a join\textquotesingle s fan-out, onto one worker. Kalypso exposes no scheduler metrics, so the coordinator tracks in-flight requests and queued tokens itself. It keeps a request\textquotesingle s tokens queued until the call returns, which makes our p\_tokens a looser signal than the paper\textquotesingle s.}
 
-{p\_tokens(r, w) = uncached\_input\_tokens(r, w) + queued\_prefill\_tokens(w)}
-
-{score(r, w) ~ ~= p\_tokens(r, w) * (batch\_size(w) + 1)}
+\begin{lstlisting}[caption={LMetric routing score}]
+p_tokens(r, w) =
+    uncached_input_tokens(r, w)
+    + queued_prefill_tokens(w)
+score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
+\end{lstlisting}
 
 \subsection{Improvements to Tokenization}
 
@@ -184,13 +208,23 @@
 
 \section{4. Experiment Design}
 
-{\centering\includegraphics[width=.73\linewidth,height=.32\textheight,keepaspectratio]{images/image1.png}\par}
+\begin{figure*}[tbp]
+\centering
+\includegraphics[width=\linewidth]{benchmark-query-plans}
+\caption{Benchmark query plans showing the execution order and fan-out of semantic operators.}
+\label{fig:query-plans}
+\end{figure*}
 
-{\centering\includegraphics[width=.73\linewidth,height=.32\textheight,keepaspectratio]{images/image6.png}\par}
+\begin{figure*}[tbp]
+\centering
+\includegraphics[width=\linewidth]{benchmark-request-and-token-counts}
+\caption{LLM request counts and per-request input and output token statistics from a baseline trace for each benchmark.}
+\label{fig:workload-tokens}
+\end{figure*}
 
 {We evaluated our changes on four benchmarks (BioDEX, MEDEC, ContractNLI, and FEVER) using }{\href{https://www.google.com/url?q=http://vllm_benchmark&sa=D&source=editors&ust=1796173653920443&usg=AOvVaw2lkw17a6qgvsjdqpWccCgH}{vllm\_benchmark}}{, a command-line tool for benchmarking vLLM created to help improve developer experience, and the Modal cloud platform.}
 
-{We ran a subset of these benchmarks. As shown in the figure, the first operator issued approximately 1,000 LLM requests for FEVER, 600 for ContractNLI, 500 for BioDEX, and 1,000 for MEDEC. The number of subsequent requests depended on the workload. MEDEC issued only 28 additional requests, while the BioDEX join produced more than 5,000 requests for the next operator. ContractNLI had long input prompts and issued nearly 18,000 LLM requests. In FEVER, the two LLM operators issued nearly identical numbers of requests.}
+{We ran a subset of these benchmarks. Figure~\ref{fig:query-plans} shows the operator order and fan-out. In Figure~\ref{fig:workload-tokens}, the first LLM operator issued approximately 1,000 LLM requests for FEVER, 600 for ContractNLI, 500 for BioDEX, and 1,000 for MEDEC. The number of subsequent requests depended on the workload. MEDEC issued only 28 additional requests, while the BioDEX join produced more than 5,000 requests for the next operator. ContractNLI had long input prompts and issued nearly 18,000 LLM requests. In FEVER, the two LLM operators issued nearly identical numbers of requests.}
 
 \section{5. Results}
 
@@ -210,57 +244,77 @@
 
 {We evaluated FEVER on A100-80GB GPUs and MEDEC on H100 GPUs, both using Qwen2.5-0.5B-Instruct. For FEVER, we tested 8 engines, while for MEDEC, we tested 2, 4, and 8 engines. Each engine was limited to 500 MiB of KV cache. More details}{: }{\href{https://www.google.com/url?q=https://drive.google.com/drive/u/0/folders/1o8eAzNLZH7Jz4fDx4-JY5hPfPqpIxN8x&sa=D&source=editors&ust=1796173653921561&usg=AOvVaw003ppzxucm3Dc_bmw3Eb50}{Fever}}{, }{\href{https://www.google.com/url?q=https://drive.google.com/drive/folders/1iNDfu-MMQA9mfZCggZNEWV2tfJhpNzkR?dmr\%3D1\%26ec\%3Dwgc-drive-\%255Bmodule\%255D-goto&sa=D&source=editors&ust=1796173653921683&usg=AOvVaw20m5OVw3CseFgAOeFuojGJ}{Medec}}
 
-\begin{longtable}{@{}*{2}{>{\centering\arraybackslash}p{0.48\linewidth}}@{}}
-{\pandocbounded{\includegraphics[width=\linewidth,keepaspectratio]{images/image13.png}}} & {\pandocbounded{\includegraphics[width=\linewidth,keepaspectratio]{images/image11.png}}} \\
-\end{longtable}
+\begin{figure*}[tbp]
+\centering
+\includegraphics[width=.49\linewidth]{fever-single-gpu-query-latency}\hfill
+\includegraphics[width=.49\linewidth]{fever-single-gpu-cache-hit-rate}
+\caption{FEVER complete-query latency (left) and prefix-cache hit rate (right) with eight engines sharing one GPU.}
+\label{fig:fever-single-gpu}
+\end{figure*}
 
-\begin{longtable}{@{}>{\centering\arraybackslash}p{\linewidth}@{}}
-{\pandocbounded{\includegraphics[width=.88\linewidth,keepaspectratio]{images/image20.png}}} \\
-\end{longtable}
+\begin{figure*}[tbp]
+\centering
+\includegraphics[width=\linewidth]{medec-single-gpu-worker-scaling}
+\caption{MEDEC complete-query latency and prefix-cache hit rate with two, four, or eight engines sharing one GPU.}
+\label{fig:medec-single-gpu}
+\end{figure*}
 
 \subsubsection{Insights:}
 
-{All distributed coordination strategies substantially reduced end-to-end query latency compared to the baseline. In FEVER, every coordinator was more than three times faster than the baseline, and LMetric was the fastest overall, finishing about 10\% sooner than the others in two of three trials due to lower mean queue time for requests. In MEDEC, the differences between coordinators were marginal, and increasing the number of engines from 4 to 8 yielded no further improvement. This suggests a scalability limitation of the single-GPU configuration, as subsequent multi-GPU experiments continued to show performance gains with 8 engines.}
+{All distributed coordination strategies substantially reduced end-to-end query latency compared to the baseline. In FEVER (Figure~\ref{fig:fever-single-gpu}), every coordinator was more than three times faster than the baseline, and LMetric was the fastest overall, finishing about 10\% sooner than the others in two of three trials due to lower mean queue time for requests. In MEDEC (Figure~\ref{fig:medec-single-gpu}), the differences between coordinators were marginal, and increasing the number of engines from 4 to 8 yielded no further improvement. This suggests a scalability limitation of the single-GPU configuration, as subsequent multi-GPU experiments continued to show performance gains with 8 engines.}
 
 {Although these initial experiments demonstrate the benefits of distributed execution, the single-GPU configuration has one major limitation: the need to use a relatively small 0.5B-parameter model to accommodate multiple engines on one GPU. Therefore, subsequent experiments focused on multi-GPU configurations, enabling the evaluation of larger 7B-parameter models in a setup closer to real deployments, with one GPU per engine.}
 
 \subsection{\texorpdfstring{{Multi-GPU evaluation}}{Multi-GPU evaluation}}\label{h.tggrts99u1pz}
 
-\subsection{FEVER: }
+\subsubsection{FEVER: }
 
 {We evaluated FEVER with Qwen2.5-7B-Instruct on two multi-GPU layouts, each with one leader and one worker. In the all-L40S layout, a single Modal sandbox with 3 L40S GPUs ran the worker, the ColBERT retrieval service and the leader on one GPU each. In the heterogeneous layout, we moved the worker to an A100-40GB in its own Modal sandbox, reached over a Modal tunnel, while the leader and ColBERT stayed on 2 L40S GPUs. The two layouts also differ in context length (8,192 tokens for all-L40S, 32,768 for L40S + A100). The baseline runs only the leader. Experimental details: }{\href{https://www.google.com/url?q=https://drive.google.com/drive/u/0/folders/1o8eAzNLZH7Jz4fDx4-JY5hPfPqpIxN8x&sa=D&source=editors&ust=1796173653923095&usg=AOvVaw0oGkvA5a2XMiUEWeXfb80E}{FEVER runs}}
 
-\subsection{3 GPUs with 1 for the ICP vector service }
+\begin{figure*}[tbp]
+\centering
+\includegraphics[width=.49\linewidth]{fever-l40s-query-latency}\hfill
+\includegraphics[width=.49\linewidth]{fever-l40s-cache-hit-rate}
+\caption{FEVER complete-query latency (left) and prefix-cache hit rate (right) on L40S GPUs.}
+\label{fig:fever-l40s}
+\end{figure*}
 
-\begin{longtable}{@{}*{2}{>{\centering\arraybackslash}p{0.48\linewidth}}@{}}
-{\pandocbounded{\includegraphics[width=\linewidth,keepaspectratio]{images/image19.png}}} & {\pandocbounded{\includegraphics[width=\linewidth,keepaspectratio]{images/image14.png}}} \\
-\end{longtable}
+\begin{figure*}[tbp]
+\centering
+\includegraphics[width=.49\linewidth]{fever-heterogeneous-query-latency}\hfill
+\includegraphics[width=.49\linewidth]{fever-heterogeneous-cache-hit-rate}
+\caption{FEVER complete-query latency (left) and prefix-cache hit rate (right) on homogeneous L40S and mixed L40S/A100 layouts.}
+\label{fig:fever-heterogeneous}
+\end{figure*}
 
-\subsection{Heterogeneous GPUs}
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{fever-heterogeneous-requests-by-gpu}
+\caption{FEVER requests completed by the L40S leader and A100 worker for each coordination policy.}
+\label{fig:fever-request-split}
+\end{figure}
 
-\begin{longtable}{@{}*{2}{>{\centering\arraybackslash}p{0.48\linewidth}}@{}}
-{\pandocbounded{\includegraphics[width=\linewidth,keepaspectratio]{images/image7.png}}} & {\pandocbounded{\includegraphics[width=\linewidth,keepaspectratio]{images/image17.png}}} \\
-\end{longtable}
+{On all-L40S GPUs (Figure~\ref{fig:fever-l40s}), every coordinator cut query latency by more than half against the baseline, and the four coordinators finished within 6\% of each other. Affinity hash was slightly faster and kept the highest cache hit rate.}
 
-{\centering\includegraphics[width=.73\linewidth,height=.32\textheight,keepaspectratio]{images/image2.png}\par}
+{Figure~\ref{fig:fever-heterogeneous} shows that moving the worker to an A100 made every coordinator faster and separated them more clearly. Kalypso needed one change for mixed GPUs: each worker reports its own KV budget and the leader sums them. Routing needed none, since the coordinator treats every worker as a vLLM endpoint. LMetric and cost-aware were fastest, ahead of affinity hash and round robin. Affinity hash and round robin ignore load, so they split requests evenly between the slower L40S and the faster A100. Cost-aware and LMetric send each request to the least-loaded worker; the A100 clears its queue sooner, so it receives more requests. Figure~\ref{fig:fever-request-split} shows how many requests each GPU completed. Under round robin and affinity hash, the A100 finishes its share early and sits idle while the L40S catches up, whereas under cost-aware and LMetric both GPUs stay busy until the end.}
 
-{On all-L40S GPUs, every coordinator cut query latency by more than half against the baseline, and the four coordinators finished within 6\% of each other. Affinity hash was slightly faster and kept the highest cache hit rate.}
-
-{Moving the worker to an A100 made every coordinator faster and separated them more clearly. Kalypso needed one change for mixed GPUs: each worker reports its own KV budget and the leader sums them. Routing needed none, since the coordinator treats every worker as a vLLM endpoint. LMetric and cost-aware were fastest, ahead of affinity hash and round robin. Affinity hash and round robin ignore load, so they split requests evenly between the slower L40S and the faster A100. Cost-aware and LMetric send each request to the least-loaded worker; the A100 clears its queue sooner, so it receives more requests. The last figure shows the effect: under round robin and affinity hash, the A100 finishes its share early and sits idle while the L40S catches up, whereas under cost-aware and LMetric both GPUs stay busy until the end.}
-
-\subsection{Contract-NLI}
+\subsubsection{Contract-NLI}
 
 {For Contract-NLI, we used the Qwen2.5-7B-Instruct-AWQ model on Modal with L40S GPUs. We evaluated four coordination strategies (Round Robin, Affinity Hash, Cost-Aware, and LMetric) using two engines, with one GPU per engine, and compared them with a single-engine baseline on one GPU. Each configuration processed the first 20\% of contracts (122 of 607) with all 17 hypotheses. We report results from two selected runs, with one trial per configuration in each run.}
 
-\begin{longtable}{@{}*{2}{>{\centering\arraybackslash}p{0.48\linewidth}}@{}}
-{\pandocbounded{\includegraphics[width=\linewidth,keepaspectratio]{images/image4.png}}} & {\pandocbounded{\includegraphics[width=\linewidth,keepaspectratio]{images/image8.png}}} \\
-\end{longtable}
+\begin{figure*}[tbp]
+\centering
+\includegraphics[width=.49\linewidth]{contract-nli-query-latency}\hfill
+\includegraphics[width=.49\linewidth]{contract-nli-output-token-volume}
+\caption{ContractNLI complete-query latency (left) and generated token volume by engine (right) across two selected runs.}
+\label{fig:contract-nli}
+\end{figure*}
 
-{Latency improvement over baseline: }{In these two selected runs, every two-GPU coordinator had lower complete-query latency than the one-GPU baseline from the same run. In run001, latency fell from 267.8 s for baseline to 69.3--107.7 s for the coordinators, a speedup of 2.49--3.87x. In run005, it fell from 226.5 s to 74.7--218.6 s, a speedup of 1.04--3.03x. The size of the improvement varied widely: cost-aware was 2.49x faster than baseline in run001 but only 1.04x faster in run005. These speedups compare complete system configurations and should not be attributed only to the second GPU or the routing policy. Long outputs also affected latency, as discussed below.}
+{Latency improvement over baseline: }{Figure~\ref{fig:contract-nli} shows latency and generated token volume for both selected runs. In each run, every two-GPU coordinator had lower complete-query latency than the one-GPU baseline from the same run. In run001, latency fell from 267.8 s for baseline to 69.3--107.7 s for the coordinators, a speedup of 2.49--3.87x. In run005, it fell from 226.5 s to 74.7--218.6 s, a speedup of 1.04--3.03x. The size of the improvement varied widely: cost-aware was 2.49x faster than baseline in run001 but only 1.04x faster in run005. These speedups compare complete system configurations and should not be attributed only to the second GPU or the routing policy. Long outputs also affected latency, as discussed below.}
 
 {Output variation limits the comparison:}{~}{Cost-aware and LMetric had the largest latency increases between the two selected runs. From run001 to run005, cost-aware latency increased from 107.7 to 218.6 s (+103\%), and LMetric latency increased from 86.8 to 193.4 s (+123\%). The main reason was that one long-running request continued after all the others had finished. The time with only one request remaining increased from about 37 to 141 s for cost-aware and from about 16 to 115 s for LMetric, accounting for about 93\% of each coordinator\textquotesingle s latency increase. In run005, this request ran on the leader for cost-aware and on the worker for LMetric. Its additional output also made the final leader/worker output-token split more uneven (57.1/42.9\% for cost-aware and 44.1/55.9\% for LMetric). A query finishes only after its last request is complete, and a second GPU cannot split the sequential token generation of a single request. One long output can therefore dominate complete-query latency, making these results unreliable for ranking the coordinators.}
 
-\subsection{MedEC:}
+\subsubsection{MedEC:}
 
 {MedEC is our smallest benchmark, and was used at various stages of our development process alongside the other benchmarks. For }{\href{https://www.google.com/url?q=https://drive.google.com/drive/u/0/folders/1MWFfUo4E0vSNt0AQNXanJH7FKV2ejVEI&sa=D&source=editors&ust=1796173653926073&usg=AOvVaw3QFcr2WiQffdYY7pzRhssy}{our final set of experiments}}{, we utilized it to test some preliminary fixes to high-variability behavior with higher response MAX\_TOKEN\_LIMIT due to the models sometimes struggling to emit turn-end tokens and thus devolving into endless repetition or drifting into incoherent word salad until hitting the token cap, prompting restarts until reaching the maximum number of retries (Discussed below in the ``MedEC Issues'' section). Before our fix, MedEC had 37 retries in which each retry hit the token response cap until hitting the retry limit, whereas after the fixes that number dropped to only 5 retries.}
 
@@ -268,39 +322,59 @@
 
 {Updated sampling and output limits: temperature 0, seed 42, frequency\_penalty 0.1, no repetition penalty; sentence-ID map capped at 16 tokens, correction map at 256}
 
-\begin{longtable}{@{}p{0.12\linewidth}*{2}{>{\centering\arraybackslash}p{0.40\linewidth}}@{}}
-{Before Fix} & {\pandocbounded{\includegraphics[width=\linewidth,keepaspectratio]{images/image9.png}}} & {\pandocbounded{\includegraphics[width=\linewidth,keepaspectratio]{images/image18.png}}} \\
-{After Fix} & {\pandocbounded{\includegraphics[width=\linewidth,keepaspectratio]{images/image10.png}}} & {\pandocbounded{\includegraphics[width=\linewidth,keepaspectratio]{images/image15.png}}} \\
-\end{longtable}
+\begin{figure*}[tbp]
+\centering
+\includegraphics[width=.49\linewidth]{medec-latency-before-fix}\hfill
+\includegraphics[width=.49\linewidth]{medec-cache-hit-rate-before-fix}
+\par\smallskip
+\includegraphics[width=.49\linewidth]{medec-latency-after-fix}\hfill
+\includegraphics[width=.49\linewidth]{medec-cache-hit-rate-after-fix}
+\caption{MEDEC complete-query latency (left) and prefix-cache hit rate (right) before (top) and after (bottom) the output-length fix.}
+\label{fig:medec-output-fix}
+\end{figure*}
 
-{In the figure above, we show that before adding our fix, running the MEDEC benchmark took more than 2-3 times as long across all coordinator algorithms. A simple Round Robin implementation also performed significantly better than the other approaches for no apparent reason. The prefix-cache hit rate barely changed between before and after the fix. Meanwhile, after the fix, round robin still shows significant improvement over the benchmark, but the other multi-worker approaches outperform it as expected, and the multi-worker approaches retain a much smaller variance in complete-query latency, which is more consistent with expected behavior from our other benchmark results.}
+{Figure~\ref{fig:medec-output-fix} shows that before the fix, running the MEDEC benchmark took more than 2-3 times as long across all coordinator algorithms. A simple Round Robin implementation also performed significantly better than the other approaches for no apparent reason. The prefix-cache hit rate barely changed between before and after the fix. Meanwhile, after the fix, round robin still shows significant improvement over the benchmark, but the other multi-worker approaches outperform it as expected, and the multi-worker approaches retain a much smaller variance in complete-query latency, which is more consistent with expected behavior from our other benchmark results.}
 
-\subsection{Biodex: }\label{h.k8qnrqp0gdk5}
+\subsubsection{Biodex: }\label{h.k8qnrqp0gdk5}
 
 {Our initial BioDEX experiment on four GPUs showed poor performance across multi-worker configurations. After addressing these issues, we evaluated all coordination strategies using two and four engines on two and four L40S GPUs, respectively. We also evaluated the scalability of Affinity Hash across two, four, and eight GPUs.}
 
 {Since BioDEX uses in-context learning (ICL), we reduced GPU memory utilization from 0.9 to 0.8, reserving 0.1 for the ICL component running on the first worker\textquotesingle s GPU. Experimental details: ~}{\href{https://www.google.com/url?q=https://drive.google.com/drive/folders/1iNDfu-MMQA9mfZCggZNEWV2tfJhpNzkR&sa=D&source=editors&ust=1796173653927733&usg=AOvVaw1o8LAOLwqLNehEoV8Mj1VX}{Biodex Runs}}
 
-\begin{longtable}{@{}>{\centering\arraybackslash}p{\linewidth}@{}}
-{\pandocbounded{\includegraphics[width=.88\linewidth,keepaspectratio]{images/image12.png}}} \\
-{\pandocbounded{\includegraphics[width=.88\linewidth,keepaspectratio]{images/image3.png}}} \\
-{\pandocbounded{\includegraphics[width=.88\linewidth,keepaspectratio]{images/image16.png}}} \\
-\end{longtable}
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{biodex-admission-query-latency}
+\caption{BioDEX query latency across admission and tokenization implementations.}
+\label{fig:biodex-admission}
+\end{figure}
 
-{BioDEX Admission Improvements.}{~Our initial four-GPU experiments (orange bars) increased query latency by 2.5--3.7× compared to the baseline. Limiting each query to 250 in-flight tasks (blue bars) substantially reduced latency, but performance remained similar across coordinators (175--186 seconds). Introducing precomputed token counts (green bars) revealed clearer performance differences, suggesting that CPU-side tokenization on the leader was a bottleneck.}
+\begin{figure*}[tbp]
+\centering
+\includegraphics[width=\linewidth]{biodex-coordinator-comparison}
+\caption{BioDEX query latency and prefix-cache hit rate by coordinator on two and four GPUs.}
+\label{fig:biodex-coordinators}
+\end{figure*}
 
-{BioDEX Coordinator Comparison.}{~Affinity Hash achieved the lowest query latency, providing 1.83× and 2.65× speedups over the baseline with two and four GPUs, respectively. It also maintained the highest prefix-cache hit rate among distributed strategies, decreasing only from 93.8\% to 92.7\% when scaling from two to four GPUs.}
+\begin{figure*}[tbp]
+\centering
+\includegraphics[width=\linewidth]{biodex-affinity-hash-scaling}
+\caption{BioDEX query latency, prefix-cache hit rate, and time to first token for Affinity Hash on two, four, and eight GPUs.}
+\label{fig:biodex-scaling}
+\end{figure*}
 
-{BioDEX Scalability Analysis}{. Scaling Affinity Hash from two to four GPUs yielded a 1.67× speedup, while scaling from four to eight GPUs yielded only 1.14×. Nevertheless, the prefix-cache hit rate remained stable at approximately 94\%, and mean TTFT improved by 3× (1.47 to 0.49 seconds). These diminishing returns suggest potential CPU-side bottlenecks, motivating further investigation into leader-side scheduling and tokenization overhead.}
+{BioDEX Admission Improvements.}{~The initial four-GPU experiments (orange bars in Figure~\ref{fig:biodex-admission}) increased query latency by 2.5--3.7× compared to the baseline. Limiting each query to 250 in-flight tasks (blue bars) substantially reduced latency, but performance remained similar across coordinators (175--186 seconds). Introducing precomputed token counts (green bars) revealed clearer performance differences, suggesting that CPU-side tokenization on the leader was a bottleneck.}
 
-\clearpage
+{BioDEX Coordinator Comparison.}{~In Figure~\ref{fig:biodex-coordinators}, Affinity Hash achieved the lowest query latency, providing 1.83× and 2.65× speedups over the baseline with two and four GPUs, respectively. It also maintained the highest prefix-cache hit rate among distributed strategies, decreasing only from 93.8\% to 92.7\% when scaling from two to four GPUs.}
+
+{BioDEX Scalability Analysis}{. Figure~\ref{fig:biodex-scaling} shows that scaling Affinity Hash from two to four GPUs yielded a 1.67× speedup, while scaling from four to eight GPUs yielded only 1.14×. Nevertheless, the prefix-cache hit rate remained stable at approximately 94\%, and mean TTFT improved by 3× (1.47 to 0.49 seconds). These diminishing returns suggest potential CPU-side bottlenecks, motivating further investigation into leader-side scheduling and tokenization overhead.}
+
 \subsection{\texorpdfstring{{Lessons Learned}}{Lessons Learned}}\label{h.7t2p5ryi1j}
 
-\subsection{FEVER issues.}
+\subsubsection{FEVER issues.}
 
 {FEVER would not run on the full 5.4M-document Wikipedia index without several fixes. We built and served the ColBERT index and made the search wrapper accept both index layouts. The container also needed a pinned transformers version, plus faiss-gpu and nvcc for ColBERT\textquotesingle s CUDA extension. Remote calls retry connect and read errors on the same worker. Local requests use the served model name, because vLLM answered requests that named the cache path with a 404. The cascade helper got a 32k context. The last fix capped SemMap\textquotesingle s output at 512 tokens. Its length-cutoff retry asked for 8,192 tokens, which is the model\textquotesingle s whole context, so vLLM rejected the single-worker baseline every time.}
 
-\subsection{MedEC Issues}
+\subsubsection{MedEC Issues}
 
 {One of our more recent MEDEC runs initially showed an unexpected result, with round robin performing significantly better than the other approaches. However, upon review, we learned that there was an issue with the frequency and repetition penalty penalizing the end of prompt tag in semantic-map tasks, leading to run-on responses requiring constant retries, resulting in much more random end latency, which led to the full-query latency being dominated by retry time rather than the initial generation. }
 

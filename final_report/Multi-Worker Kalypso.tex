@@ -288,7 +288,7 @@ score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
 
 {Our initial BioDEX experiment on four GPUs showed poor performance across multi-worker configurations. After addressing these issues, we evaluated all coordination strategies using two and four engines on two and four L40S GPUs, respectively. We also evaluated the scalability of Affinity Hash across two, four, and eight GPUs.}
 
-{Since BioDEX uses in-context learning (ICL), we reduced GPU memory utilization from 0.9 to 0.8, reserving 0.1 for the ICL component running on the first worker\textquotesingle s GPU. Experimental details: ~}{\href{https://drive.google.com/drive/folders/1iNDfu-MMQA9mfZCggZNEWV2tfJhpNzkR}{Biodex Runs}}
+{Since BioDEX uses an ICP service, we reduced GPU memory utilization from 0.9 to 0.8, reserving 0.1 for the ICP service running on the first worker\textquotesingle s GPU. Experimental details: ~}{\href{https://drive.google.com/drive/folders/1iNDfu-MMQA9mfZCggZNEWV2tfJhpNzkR}{Biodex Runs}}
 
 {\centering\includegraphics[width=.95\linewidth,height=.3\textheight,keepaspectratio]{biodex-coordinator-comparison}\par\nopagebreak\captionof{figure}{BioDEX query latency and prefix-cache hit rate by coordinator on two and four GPUs.}\label{fig:biodex-coordinators}}
 

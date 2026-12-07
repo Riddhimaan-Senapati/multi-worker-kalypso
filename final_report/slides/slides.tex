@@ -187,7 +187,7 @@
     Round robin   & the next worker in a fixed order & -- & -- \\
     Affinity hash & the worker pinned to the call's row & -- & \checkmark \\
     Cost-aware    & lowest outstanding cost plus estimated cost after the prefix discount & \checkmark & \checkmark \\
-    LMetric       & lowest queued prefill tokens $\times$ (batch size $+ 1$) & \checkmark & \checkmark \\
+    LMetric       & lowest (uncached + queued prefill tokens) $\times$ (batch size $+ 1$) & \checkmark & \checkmark \\
     \bottomrule
   \end{tabularx}
   \vspace{.8em}
@@ -224,9 +224,9 @@ score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
       \par\medskip
       \benchbox{BioDEX [6]}{Extract adverse drug reactions from biomedical articles.}{Join fans out to $>$5,000 requests}
     \column{.485\textwidth}
-      \benchbox{ContractNLI [8]}{Decide whether each of 17 hypotheses is entailed by a contract.}{Contract $\times$ hypothesis join; long prompts}
+      \benchbox{ContractNLI [8]}{Label each of 17 hypotheses as entailed, contradicted or not mentioned by a contract.}{Contract $\times$ hypothesis join; long prompts}
       \par\medskip
-      \benchbox{MEDEC [7]}{Detect and correct medical errors in clinical notes.}{Smallest workload; three LLM operators per note}
+      \benchbox{MEDEC [7]}{Detect and correct medical errors in clinical notes.}{Smallest workload; a filter, then two maps on flagged notes}
   \end{columns}
   \slidecite{All four come from Kalypso's evaluation [1]}
 \end{frame}
@@ -238,8 +238,8 @@ score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
     \toprule
     \textbf{Benchmark} & \textbf{Operators} & \textbf{LLM requests} & \textbf{GPUs}\\
     \midrule
-    FEVER       & SemMap $\rightarrow$ retrieval $\rightarrow$ SemFilter & $\approx$2,000 & 1 (8 engines); 2--3 \\
-    ContractNLI & join $\rightarrow$ SemFilter $\rightarrow$ SemMap & $\approx$18,000 & 1 vs.\ 2 \\
+    FEVER       & SemMap $\rightarrow$ retrieval $\rightarrow$ SemFilter & $\approx$2,000 & 1 (8 engines); 3$^{*}$ \\
+    ContractNLI & join $\rightarrow$ SemFilter $\rightarrow$ SemFilter $\rightarrow$ SemMap & $\approx$18,000 & 1 vs.\ 2 \\
     BioDEX      & indexed join $\rightarrow$ SemMap $\rightarrow$ ICP filter & $>$5,500 & 2, 4, 8 \\
     MEDEC       & SemFilter $\rightarrow$ SemMap $\rightarrow$ SemMap & $\approx$1,000 & 1 (2--8 engines); 4 \\
     \bottomrule
@@ -248,7 +248,8 @@ score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
 
   \raggedright
   \begin{itemize}
-    \item Baseline: one engine on one GPU \quad·\quad Runs on Modal, vllm\_benchmark CLI
+    \item Baseline: one engine on one GPU \quad·\quad Modal and RunPod
+    \item[$^{*}$] Two GPUs serve the LLM; the third runs ColBERT retrieval
   \end{itemize}
   \slidecite{BioDEX [6], MEDEC [7], ContractNLI [8], FEVER [9]. Token statistics: Appendix B}
 \end{frame}
@@ -313,7 +314,7 @@ score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
   \end{minipage}
 \end{frame}
 
-\begin{frame}{Going from four to eight GPUs adds only 1.14×: the leader's CPU becomes the bottleneck}
+\begin{frame}{Going from four to eight GPUs adds only 1.14×, pointing to the leader's CPU}
   \centering
   \includegraphics[width=.9\linewidth,height=.6\textheight,keepaspectratio]{biodex-affinity-hash-scaling}
   \par\medskip
@@ -322,7 +323,7 @@ score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
   \end{minipage}
 \end{frame}
 
-\begin{frame}{Capping in-flight tasks and precomputing token counts removed that CPU bottleneck}
+\begin{frame}{Capping in-flight tasks and precomputing token counts made the policies separate}
   \begin{columns}[c,onlytextwidth]
     \column{.6\textwidth}
       \centering
@@ -333,7 +334,7 @@ score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
       \begin{itemize}\setlength{\itemsep}{.45em}
         \item 250-task cap: 175--186 s, policies alike
         \item Background token counting: policies separate
-        \item Tokenization on the leader was the limit
+        \item Tokenization on the leader looks like the limit
       \end{itemize}
   \end{columns}
 \end{frame}
@@ -354,7 +355,7 @@ score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
   \end{columns}
 \end{frame}
 
-\begin{frame}{Truncating run-on outputs cut MEDEC latency 2--3×}
+\begin{frame}{Truncating run-on outputs cut MEDEC latency 2.4--5×}
   \begin{columns}[T,onlytextwidth]
     \column{.31\textwidth}
       \centering{\color{muted}\bfseries Before fix}\par\smallskip
@@ -384,7 +385,7 @@ score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
       \begin{itemize}\setlength{\itemsep}{.5em}
         \item Biggest gain: parallel GPUs and leader CPU cores
         \item Affinity hash leads with a few identical GPUs
-        \item LMetric, cost-aware lead with eight engines on one GPU or mixed GPUs
+        \item LMetric leads with eight engines on one GPU; LMetric and cost-aware on mixed GPUs
       \end{itemize}
     \column{.48\textwidth}
       \sidehead{Limitations}
@@ -407,10 +408,10 @@ score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
   {\color{accent}\rule{\textwidth}{1.2pt}\par}
   \vspace{.7em}
   \color{white}
-  \noindent\makebox[1.6em][l]{\textcolor{boxbg}{1.}}\begin{minipage}[t]{.9\textwidth}\raggedright\textcolor{white}{\textbf{Multi-engine Kalypso cuts query latency:} up to 2.65× on BioDEX with four GPUs.}\end{minipage}\par\vspace{.8em}
-  \noindent\makebox[1.6em][l]{\textcolor{boxbg}{2.}}\begin{minipage}[t]{.9\textwidth}\raggedright\textcolor{white}{\textbf{Affinity hash wins on identical GPUs,} keeping cache hit rates near 93\%.}\end{minipage}\par\vspace{.8em}
+  \noindent\makebox[1.6em][l]{\textcolor{boxbg}{1.}}\begin{minipage}[t]{.9\textwidth}\raggedright\textcolor{white}{\textbf{Multi-engine Kalypso cuts query latency:} 2--3.9× across workloads; 2.65× on BioDEX with four GPUs.}\end{minipage}\par\vspace{.8em}
+  \noindent\makebox[1.6em][l]{\textcolor{boxbg}{2.}}\begin{minipage}[t]{.9\textwidth}\raggedright\textcolor{white}{\textbf{Affinity hash wins on identical GPUs,} keeping the highest prefix-cache hit rate.}\end{minipage}\par\vspace{.8em}
   \noindent\makebox[1.6em][l]{\textcolor{boxbg}{3.}}\begin{minipage}[t]{.9\textwidth}\raggedright\textcolor{white}{\textbf{Load-aware routing wins on mixed GPUs,} keeping the faster GPU busy.}\end{minipage}\par\vspace{.8em}
-  \noindent\makebox[1.6em][l]{\textcolor{boxbg}{4.}}\begin{minipage}[t]{.9\textwidth}\raggedright\textcolor{white}{\textbf{Next bottleneck is the leader's CPU:} tokenization and scheduling.}\end{minipage}\par\vspace{.8em}
+  \noindent\makebox[1.6em][l]{\textcolor{boxbg}{4.}}\begin{minipage}[t]{.9\textwidth}\raggedright\textcolor{white}{\textbf{Likely next bottleneck is the leader's CPU:} tokenization and scheduling.}\end{minipage}\par\vspace{.8em}
   \vfill
   {\color{boxbg}\fontsize{9}{11}\selectfont github.com/Riddhimaan-Senapati/multi-worker-kalypso\par}
   \vspace*{.35cm}
@@ -448,7 +449,7 @@ score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Appendix B: Workloads differ by an order of magnitude in requests and prompt length}
+\begin{frame}{Appendix B: Workloads differ by an order of magnitude in requests, $\approx$4× in prompt length}
   \centering
   \includegraphics[width=\linewidth,height=.76\textheight,keepaspectratio]{benchmark-request-and-token-counts}
 \end{frame}

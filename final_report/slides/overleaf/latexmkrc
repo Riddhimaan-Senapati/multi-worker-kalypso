@@ -1,2 +1,0 @@
-# Build with XeLaTeX: the deck loads fonts through fontspec.
-$pdf_mode = 5;

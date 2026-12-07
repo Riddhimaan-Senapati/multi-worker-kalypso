@@ -69,6 +69,15 @@
           text width=\linewidth-12pt,font=\bfseries\color{bodytext}]{#1};
   \end{tikzpicture}}
 \newcommand{\sidehead}[1]{{\color{accent}\bfseries #1}\par\smallskip}
+% Benchmark description box.
+\newcommand{\benchbox}[3]{%
+  \begin{tikzpicture}
+    \node[fill=boxbg,draw=accent!45,rounded corners=3pt,inner sep=7pt,
+          text width=\linewidth-14pt,minimum height=2.75cm,anchor=north west,align=left]
+      {\hyphenpenalty=10000\exhyphenpenalty=10000{\color{navy}\bfseries #1}\par\smallskip
+       {\fontsize{10}{12.5}\selectfont #2\par\smallskip
+        {\color{muted}#3}}};
+  \end{tikzpicture}}
 % Dark slide background for the title and conclusions ("sandwich").
 \newcommand{\darkslide}{\setbeamercolor{background canvas}{bg=navy}\setbeamercolor{normal text}{fg=white,bg=navy}}
 
@@ -185,7 +194,41 @@
 
   \raggedright
   Affinity hash, cost-aware and LMetric share a per-row \texttt{affinity\_key}.
-  \slidecite{LMetric scoring rule: Zhang et al., OSDI 2026 [5]. Pseudocode: Appendix A}
+  \slidecite{LMetric scoring rule: Zhang et al., OSDI 2026 [5]. Pseudocode: next slide}
+\end{frame}
+
+\begin{frame}[fragile]{The scheduler scales its KV budget by the engine count, and two scores rank the workers}
+\vspace{-.4em}
+\lstset{basicstyle=\fontsize{7.6}{9.2}\selectfont\ttfamily,aboveskip=.15em,belowskip=.15em,xleftmargin=4pt,xrightmargin=4pt}
+\begin{lstlisting}[title={\footnotesize\bfseries KV-cache budget}]
+original_budget = (per_gpu_budget * num_gpus_per_model)
+budget = original_budget * worker_count
+\end{lstlisting}
+\begin{lstlisting}[title={\footnotesize\bfseries Per-row affinity key}]
+affinity_key = (id(raw_request), row_index)
+\end{lstlisting}
+\begin{lstlisting}[title={\footnotesize\bfseries Cost-aware request cost (A = 1, B = 40)}]
+cost(request, worker) = A * uncached_input_tokens(request, worker) + B * max_tokens
+\end{lstlisting}
+\begin{lstlisting}[title={\footnotesize\bfseries LMetric routing score}]
+p_tokens(r, w) = uncached_input_tokens(r, w) + queued_prefill_tokens(w)
+score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
+\end{lstlisting}
+  \slidecite{Mixed GPUs: each worker reports its own budget and the leader sums them. LMetric [5]}
+\end{frame}
+
+\begin{frame}{Four benchmarks span extraction, error correction, inference and fact checking}
+  \begin{columns}[T,onlytextwidth]
+    \column{.485\textwidth}
+      \benchbox{FEVER [9]}{Verify claims against Wikipedia: an LLM map, retrieval from a 5.4M-document index, then an LLM filter.}{Retrieval between two LLM operators}
+      \par\medskip
+      \benchbox{BioDEX [6]}{Extract adverse drug reactions from biomedical articles.}{Join fans out to $>$5,000 requests}
+    \column{.485\textwidth}
+      \benchbox{ContractNLI [8]}{Decide whether each of 17 hypotheses is entailed by a contract.}{Contract $\times$ hypothesis join; long prompts}
+      \par\medskip
+      \benchbox{MEDEC [7]}{Detect and correct medical errors in clinical notes.}{Smallest workload; three LLM operators per note}
+  \end{columns}
+  \slidecite{All four come from Kalypso's evaluation [1]}
 \end{frame}
 
 \begin{frame}{We test four benchmarks on up to eight GPUs}
@@ -207,7 +250,7 @@
   \begin{itemize}
     \item Baseline: one engine on one GPU \quad·\quad Runs on Modal, vllm\_benchmark CLI
   \end{itemize}
-  \slidecite{BioDEX [6], MEDEC [7], ContractNLI [8], FEVER [9]. Token statistics: Appendix C}
+  \slidecite{BioDEX [6], MEDEC [7], ContractNLI [8], FEVER [9]. Token statistics: Appendix B}
 \end{frame}
 
 % =============================================================================
@@ -395,25 +438,7 @@
 % =============================================================================
 % Appendix
 % =============================================================================
-\begin{frame}[fragile]{Appendix A: Memory budget and routing pseudocode}
-\lstset{basicstyle=\fontsize{7.6}{9.2}\selectfont\ttfamily,aboveskip=.3em,belowskip=.3em,xleftmargin=4pt,xrightmargin=4pt}
-\begin{lstlisting}[title={\footnotesize\bfseries KV-cache budget}]
-original_budget = (per_gpu_budget * num_gpus_per_model)
-budget = original_budget * worker_count
-\end{lstlisting}
-\begin{lstlisting}[title={\footnotesize\bfseries Per-row affinity key}]
-affinity_key = (id(raw_request), row_index)
-\end{lstlisting}
-\begin{lstlisting}[title={\footnotesize\bfseries Cost-aware request cost (A = 1, B = 40)}]
-cost(request, worker) = A * uncached_input_tokens(request, worker) + B * max_tokens
-\end{lstlisting}
-\begin{lstlisting}[title={\footnotesize\bfseries LMetric routing score}]
-p_tokens(r, w) = uncached_input_tokens(r, w) + queued_prefill_tokens(w)
-score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
-\end{lstlisting}
-\end{frame}
-
-\begin{frame}{Appendix B: FEVER needed several fixes to run on the full 5.4M-document index}
+\begin{frame}{Appendix A: FEVER needed several fixes to run on the full 5.4M-document index}
   \begin{itemize}\setlength{\itemsep}{.45em}
     \item Built and served the ColBERT index; search accepts both index layouts
     \item Container: pinned transformers, faiss-gpu, nvcc for ColBERT's CUDA extension
@@ -423,7 +448,7 @@ score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Appendix C: Workloads differ by an order of magnitude in requests and prompt length}
+\begin{frame}{Appendix B: Workloads differ by an order of magnitude in requests and prompt length}
   \centering
   \includegraphics[width=\linewidth,height=.76\textheight,keepaspectratio]{benchmark-request-and-token-counts}
 \end{frame}

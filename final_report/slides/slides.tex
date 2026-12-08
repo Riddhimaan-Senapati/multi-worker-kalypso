@@ -1,0 +1,603 @@
+% Multi-Worker Kalypso: final-report slides.
+% Build: tools/generate_final_report_slides (Tectonic or latexmk + XeLaTeX).
+% Content follows final_report/Multi-Worker Kalypso.tex on main.
+\documentclass[aspectratio=169,12pt]{beamer}
+
+\usepackage{fontspec}
+\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{lmmono10}[Extension=.otf,UprightFont=*-regular,Scale=MatchLowercase]
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{listings}
+\usepackage{tikz}
+\graphicspath{{../images/}}
+
+% ---- Palette: navy primary, mid-blue accent, one highlight -----------------
+\definecolor{navy}{HTML}{1F4E79}
+\definecolor{accent}{HTML}{2E75B6}
+\definecolor{bodytext}{HTML}{2D2D2D}
+\definecolor{muted}{HTML}{777777}
+\definecolor{rulegray}{HTML}{CCCCCC}
+\definecolor{callout}{HTML}{FFF2CC}
+\definecolor{calloutrule}{HTML}{E6C800}
+\definecolor{boxbg}{HTML}{EBF3FA}
+\definecolor{codebg}{HTML}{F5F7FA}
+
+% ---- Theme: plain, white content slides --------------------------------------
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=bodytext,bg=white}
+\setbeamercolor{frametitle}{fg=navy}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{alerted text}{fg=accent}
+\setbeamerfont{frametitle}{size=\fontsize{15}{18}\selectfont,series=\bfseries}
+\setbeamertemplate{frametitle}{%
+  \vspace*{.55em}\begin{minipage}{\textwidth}\raggedright
+  \usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle
+  \end{minipage}\par\vspace{.2em}}
+\setbeamersize{text margin left=.55cm,text margin right=.55cm}
+\setbeamertemplate{itemize items}{\color{accent}\raisebox{.15ex}{\scriptsize$\blacktriangleright$}}
+\setbeamertemplate{itemize subitem}{\color{muted}--}
+\setlength{\leftmargini}{1.1em}
+\setbeamertemplate{footline}{%
+  \hfill\usebeamercolor[fg]{muted}\fontsize{7}{8}\selectfont
+  \insertframenumber\hspace*{.55cm}\vspace*{.3cm}}
+
+\lstset{
+  basicstyle=\small\ttfamily,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{rulegray},
+  framesep=5pt,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false
+}
+
+% ---- Helpers -------------------------------------------------------------------
+% On-slide citation, bottom-left, small and muted.
+\newcommand{\slidecite}[1]{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=south west,inner sep=0pt,text=muted,font=\fontsize{7.5}{9}\selectfont]
+      at ([xshift=.55cm,yshift=.32cm]current page.south west) {#1};
+  \end{tikzpicture}}
+% Key-finding callout.
+\newcommand{\keyfinding}[1]{%
+  \begin{tikzpicture}
+    \node[fill=callout,draw=calloutrule,rounded corners=2pt,inner sep=5pt,
+          text width=\linewidth-12pt,font=\bfseries\color{bodytext}]{#1};
+  \end{tikzpicture}}
+\newcommand{\sidehead}[1]{{\color{accent}\bfseries #1}\par\smallskip}
+% Benchmark description box.
+\newcommand{\benchbox}[3]{%
+  \begin{tikzpicture}
+    \node[fill=boxbg,draw=accent!45,rounded corners=3pt,inner sep=7pt,
+          text width=\linewidth-15pt,minimum height=2.75cm,anchor=north west,align=left]
+      {\hyphenpenalty=10000\exhyphenpenalty=10000{\color{navy}\bfseries #1}\par\smallskip
+       {\fontsize{10}{12.5}\selectfont #2\par\smallskip
+        {\color{muted}#3}}};
+  \end{tikzpicture}}
+% Dark slide background for the title and conclusions ("sandwich").
+\newcommand{\darkslide}{\setbeamercolor{background canvas}{bg=navy}\setbeamercolor{normal text}{fg=white,bg=navy}}
+
+\title{Multi-Worker Kalypso}
+\date{December 2026}
+
+\begin{document}
+
+% =============================================================================
+% 1. Title
+% =============================================================================
+{\darkslide
+\begin{frame}[plain]
+  \vspace*{1.2cm}
+  \begin{minipage}{.86\textwidth}\raggedright
+    {\color{white}\bfseries\fontsize{24}{29}\selectfont Multi-Worker Kalypso\par}
+    \vspace{.35em}
+    {\color{white}\fontsize{15}{19}\selectfont Serving one semantic query across many LLM engines\par}
+    \vspace{.9em}
+    {\color{accent}\rule{3.2cm}{1.2pt}\par}
+    \vspace{.7em}
+    {\color{boxbg}\fontsize{11}{14}\selectfont
+      Vinicius Clemente de Sousa Reis \enspace·\enspace Skye Iley\par
+      Diego Chiang \enspace·\enspace Riddhimaan Senapati\par
+      \vspace{.25em}
+      University of Massachusetts Amherst\par}
+    \vspace{.6em}
+    {\color{white!65!navy}\fontsize{10}{13}\selectfont CS 692S Final Project \enspace·\enspace December 2026\par}
+  \end{minipage}
+\end{frame}
+}
+
+% =============================================================================
+% 2–4. Motivation, complication, research question
+% =============================================================================
+\begin{frame}{Semantic queries issue thousands of LLM calls; Kalypso keeps them cheap by reusing each row's prompt prefix}
+  \begin{itemize}\setlength{\itemsep}{.7em}
+    \item \textbf{Semantic operators} (filter, map, join) run an LLM per row
+    \item One query can generate thousands of LLM requests
+    \item \textbf{Kalypso} runs a row's operators back to back, so each call reuses the previous call's prompt prefix in the KV cache
+  \end{itemize}
+  \slidecite{Kalypso: Son et al., 2026 [1]; semantic operators (LOTUS): Patel et al., 2024 [2]}
+\end{frame}
+
+\begin{frame}{But Kalypso runs every call on one engine, and spreading calls across engines breaks that prefix reuse}
+  \begin{columns}[T,onlytextwidth]
+    \column{.48\textwidth}
+      \sidehead{Situation}
+      \begin{itemize}\setlength{\itemsep}{.5em}
+        \item One vLLM engine per query
+        \item Latency capped by one engine's throughput
+        \item A second GPU sits unused
+      \end{itemize}
+    \column{.48\textwidth}
+      \sidehead{Complication}
+      \begin{itemize}\setlength{\itemsep}{.5em}
+        \item Prefix cache is \textbf{local to each engine}
+        \item Even spreading breaks prefix reuse
+        \item Keeping a row together can overload one engine when a join fans out
+      \end{itemize}
+  \end{columns}
+  \slidecite{Prefix caching in vLLM: Kwon et al., 2023 [3]; SGLang: Zheng et al., 2024 [4]}
+\end{frame}
+
+% =============================================================================
+% Design and setup
+% =============================================================================
+\begin{frame}{How we implemented it}
+  \centering
+  We forked Kalypso and reused its architecture.\par
+  We added two components: {\color{red!75!black}\bfseries the coordinator} and the \textbf{worker}.
+  \par\medskip
+  \begin{columns}[T,onlytextwidth]
+    \column{.485\textwidth}
+      \centering
+      {\small\bfseries\color{navy} Original Kalypso}\par\medskip
+      \includegraphics[width=\linewidth,trim=10 8 27 32,clip]
+        {kalypso-single-engine-architecture}
+    \column{.485\textwidth}
+      \centering
+      {\small\bfseries\color{navy} Multi-worker Kalypso}\par\medskip
+      \includegraphics[width=\linewidth]{kalypso-multi-engine-architecture}
+  \end{columns}
+  \par\smallskip
+  \keyfinding{The coordinator is responsible for selecting the best worker.}
+\end{frame}
+
+\begin{frame}{We reuse Kalypso's memory-aware scheduler}
+  \centering
+  \begin{tikzpicture}[
+    y=.94cm,label/.style={anchor=east,font=\small\bfseries,text=navy},
+    span/.style={rounded corners=2pt,align=left,minimum height=.53cm,
+      inner xsep=6pt,font=\footnotesize,anchor=west},
+    lane/.style={font=\scriptsize,text=bodytext}]
+    \fill[accent!5,rounded corners=4pt] (2.6,.53) rectangle (14.46,-4.54);
+    \foreach \x in {3,5,7,9,11,13,14.4} {
+      \draw[rulegray!45] (\x,.47) -- (\x,-4.48);
+    }
+    \node[label] at (2.36,0) {Query API};
+    \node[span,fill=navy,text=white,minimum width=11.4cm] at (3,0)
+      {\texttt{POST /v1/semantic/query}};
+    \node[label] at (2.36,-.72) {Planner};
+    \node[span,fill=boxbg,draw=accent!45] at (3.12,-.72)
+      {Build two stages; queue 500 Stage 1 tasks};
+    \node[label] at (2.36,-1.44) {Scheduler};
+    \node[span,fill=boxbg,draw=accent!45] at (7.3,-1.44)
+      {Admit tasks within KV cache budget};
+
+    \foreach \stage/\id/\y/\ready/\start/\finish in {
+      1/A/-2.00/7.15/7.5/9.75,1/B/-2.43/7.15/7.85/12.5,
+      1/C/-2.86/7.15/8.45/13.1,2/D/-3.48/9.75/10.35/13.55,
+      2/E/-3.91/9.75/11.1/14.25} {
+      \node[label,font=\footnotesize] at (2.36,\y) {Stage \stage\enspace Task \id};
+      \fill[rulegray!55,rounded corners=1pt]
+        (\ready,\y-.14) rectangle (\start,\y+.14);
+      \fill[accent,rounded corners=1pt]
+        (\start,\y-.14) rectangle (\finish,\y+.14);
+    }
+    \draw[->,muted,densely dashed] (9.75,-2.00) -- (9.75,-3.48);
+    \node[font=\scriptsize,text=bodytext,anchor=east,align=right]
+      at (9.58,-3.61) {Task A finishes\\and creates D and E};
+
+    \draw[->,muted] (3,-4.77) -- (14.4,-4.77)
+      node[above left,font=\scriptsize] {Time};
+    \fill[rulegray!55] (3,-5.18) rectangle (3.35,-5.01);
+    \node[lane,anchor=west] at (3.45,-5.095) {Waiting};
+    \fill[accent] (5.05,-5.18) rectangle (5.4,-5.01);
+    \node[lane,anchor=west] at (5.5,-5.095) {Running};
+    \node[lane,anchor=east,text=muted] at (14.4,-5.095) {Illustrative trace};
+  \end{tikzpicture}
+  \par\medskip
+  \keyfinding{Startup budget $=$ single-engine budget $\times$ number of engines}
+\end{frame}
+
+\begin{frame}{More tasks can run across four engines}
+  \centering
+  \begin{tikzpicture}[
+    taskbox/.style={draw=accent!45,fill=boxbg,rounded corners=3pt,
+      minimum width=3cm,minimum height=.88cm,align=center,font=\small},
+    engine/.style={taskbox,minimum width=3.85cm,minimum height=.65cm,font=\footnotesize,inner ysep=2pt},
+    flow/.style={->,thick,draw=navy}]
+    \tikzset{task/.style={taskbox,minimum width=.69cm,minimum height=.48cm,
+      inner sep=2pt,font=\footnotesize,draw=accent!55}}
+    \node[anchor=west,font=\small\bfseries,text=navy] at (0,1.05)
+      {Original Kalypso};
+    \node[anchor=west,font=\small\bfseries] at (4.2,1.05) {3 running tasks};
+    \node[engine] (single) at (12.52,.28) {Local executor};
+    \foreach \id in {1,2,3} {
+      \node[task] at ({.40+.83*(\id-1)},.28) {\id};
+    }
+    \draw[flow] (2.63,.28) -- node[above,font=\small] {LLM calls} (single);
+    \draw[draw=rulegray] (0,-.32) -- (14.44,-.32);
+
+    \node[anchor=west,font=\small\bfseries,text=navy] at (0,-.68)
+      {Multi-worker Kalypso};
+    \node[anchor=west,font=\small\bfseries] at (4.2,-.68)
+      {12 running tasks ($4\times$)};
+    \node[taskbox,fill=navy,text=white,minimum width=3.55cm] (coord) at (6.12,-2.79)
+      {\textbf{Coordinator}\\Selects a worker per call};
+    \foreach \row in {0,1,2,3} {
+      \foreach \col in {0,1,2} {
+        \pgfmathtruncatemacro{\id}{3*\row+\col+1}
+        \node[task,fill=accent!12] at ({.40+.83*\col},{-1.89-.60*\row}) {\id};
+      }
+      \draw[thick,navy] (2.63,{-1.89-.60*\row}) -- (3.4,{-1.89-.60*\row});
+    }
+    \draw[thick,navy] (3.4,-1.89) -- (3.4,-3.69);
+    \draw[flow] (3.4,-2.79) -- (coord);
+    \node[engine] (local) at (12.52,-1.64) {Worker 1 (leader)\\Local executor};
+    \node[engine] (remote1) at (12.52,-2.52) {Worker 2\\Remote executor};
+    \node[engine] (remote2) at (12.52,-3.40) {Worker 3\\Remote executor};
+    \node[engine] (remote3) at (12.52,-4.28) {Worker 4\\Remote executor};
+    \draw[thick,draw=navy] (coord.east) -- (9.3,-2.79);
+    \draw[thick,draw=navy] (9.3,-1.64) -- (9.3,-4.28);
+    \foreach \y/\target in {-1.64/local,-2.52/remote1,-3.40/remote2,-4.28/remote3} {
+      \draw[flow] (9.3,\y) -- (\target.west);
+    }
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{A worker wraps a local or remote executor}
+  \centering
+  The leader has no automatic worker discovery.
+  \par\smallskip
+  {\small At startup, pass the remote worker URLs to the leader with \texttt{--workers}.}
+  \par\bigskip
+  \begin{tikzpicture}[
+    component/.style={draw=accent!45,fill=boxbg,rounded corners=3pt,
+      minimum height=1.05cm,minimum width=3.25cm,align=center,font=\small},
+    flow/.style={->,thick,draw=navy}]
+    \fill[accent!6,rounded corners=5pt]
+      (0,.95) -- (14.86,.95) -- (14.86,-.94) -- (8.92,-.94)
+      -- (8.92,-2.67) -- (0,-2.67) -- cycle;
+    \node[anchor=west,font=\small\bfseries,text=navy] at (.23,.65) {Kalypso leader};
+    \node[component,fill=navy,text=white] (coord) at (1.98,-1)
+      {\textbf{Coordinator}};
+    \node[component] (lex) at (6.85,-.28)
+      {\textbf{Local worker}\\\texttt{VLLMExecutor}};
+    \node[component] (rex) at (6.85,-1.78)
+      {\textbf{Remote worker}\\\texttt{RemoteExecutor}};
+    \node[component] (localengine) at (12.67,-.28)
+      {Leader's vLLM engine};
+    \node[component] (worker) at (12.67,-1.78)
+      {Another Kalypso server\\vLLM completion API};
+    \draw[flow] (coord.east) -- (4.38,-1) |- (lex.west);
+    \draw[flow] (coord.east) -- (4.38,-1) |- (rex.west);
+    \draw[flow] (lex.east) -- node[above,font=\scriptsize] {In process} (localengine.west);
+    \draw[flow] (rex.east) -- node[above,font=\scriptsize] {HTTP} (worker.west);
+  \end{tikzpicture}
+  \par\medskip
+  \keyfinding{The Worker interface exposes an executor. RemoteExecutor sends completion requests over HTTP.}
+\end{frame}
+
+\begin{frame}{Four policies trade load balance against cache locality}
+  \centering
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\textwidth}{@{}l X c c@{}}
+    \toprule
+    \textbf{Policy} & \textbf{Routes each call to} & \textbf{Load} & \textbf{Locality}\\
+    \midrule
+    Round robin   & the next worker in a fixed order & -- & -- \\
+    Affinity hash & the worker pinned to the call's row & -- & \checkmark \\
+    Cost-aware    & lowest outstanding cost plus estimated cost after the prefix discount & \checkmark & \checkmark \\
+    LMetric       & lowest (uncached + queued prefill tokens) $\times$ (batch size $+ 1$) & \checkmark & \checkmark \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{.8em}
+
+  \raggedright
+  Affinity hash, cost-aware and LMetric share a per-row \texttt{affinity\_key}.
+  \slidecite{LMetric scoring rule: Zhang et al., OSDI 2026 [5]. Pseudocode: next slide}
+\end{frame}
+
+\begin{frame}[fragile]{How the routing policies score workers}
+\vspace{-.4em}
+\lstset{basicstyle=\fontsize{7.6}{9.2}\selectfont\ttfamily,aboveskip=.15em,belowskip=.15em,xleftmargin=4pt,xrightmargin=4pt}
+\begin{lstlisting}[title={\footnotesize\bfseries Per-row affinity key}]
+affinity_key = (id(raw_request), row_index)
+\end{lstlisting}
+\begin{lstlisting}[title={\footnotesize\bfseries Cost-aware request cost (A = 1, B = 40)}]
+cost(request, worker) = A * uncached_input_tokens(request, worker) + B * max_tokens
+\end{lstlisting}
+\begin{lstlisting}[title={\footnotesize\bfseries LMetric routing score}]
+p_tokens(r, w) = uncached_input_tokens(r, w) + queued_prefill_tokens(w)
+score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
+\end{lstlisting}
+  \slidecite{LMetric scoring rule [5]}
+\end{frame}
+
+{
+\darkslide
+\begin{frame}[plain]
+  \centering
+  {\color{white}\fontsize{36}{42}\selectfont\bfseries Benchmark results}
+\end{frame}
+}
+
+\begin{frame}{FEVER verifies claims against Wikipedia}
+  Verify claims using evidence from a 5.4-million-document Wikipedia index.
+  \par\medskip
+  \begin{center}
+    \includegraphics[width=.82\linewidth,trim=1002 715 53 128,clip]
+      {benchmark-query-plans}
+  \end{center}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}l X@{}}
+    \toprule
+    \textbf{LLM requests} & Approximately 2,000 \\
+    \textbf{Baseline} & One engine on one GPU \\
+    \textbf{Single-GPU test} & Up to eight engines on one GPU \\
+    \textbf{Multi-GPU test} & Two GPUs for LLM serving, plus one for ColBERT retrieval \\
+    \bottomrule
+  \end{tabularx}
+  \slidecite{FEVER [9]. Token statistics in Appendix B.}
+\end{frame}
+
+\begin{frame}{Eight engines on one GPU cut FEVER latency more than 3×; LMetric is fastest}
+  \begin{columns}[c,onlytextwidth]
+    \column{.6\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=.74\textheight,keepaspectratio]{fever-single-gpu-query-latency}
+    \column{.37\textwidth}
+      \keyfinding{Every coordinator $>$3× faster than the baseline}
+      \medskip
+      \begin{itemize}\setlength{\itemsep}{.45em}
+        \item LMetric $\approx$10\% faster than the others in 2 of 3 trials
+        \item Reason: lower mean queue time
+        \item Qwen2.5-0.5B, A100-80GB, 500 MiB KV per engine
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{On two L40S GPUs, every coordinator more than halves FEVER latency}
+  \begin{columns}[c,onlytextwidth]
+    \column{.6\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=.74\textheight,keepaspectratio]{fever-l40s-query-latency}
+    \column{.37\textwidth}
+      \keyfinding{All four coordinators within 6\% of each other}
+      \medskip
+      \begin{itemize}\setlength{\itemsep}{.45em}
+        \item Affinity hash slightly fastest
+        \item and keeps the best cache hit rate
+        \item Qwen2.5-7B, full 5.4M-document index
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{With an L40S plus an A100, load-aware routing wins by sending more work to the A100}
+  \begin{columns}[c,onlytextwidth]
+    \column{.6\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=.74\textheight,keepaspectratio]{fever-heterogeneous-requests-by-gpu}
+    \column{.37\textwidth}
+      \keyfinding{Cost-aware and LMetric fastest on mixed GPUs}
+      \medskip
+      \begin{itemize}\setlength{\itemsep}{.45em}
+        \item Round robin, affinity hash split evenly; A100 idles at the end
+        \item Load-aware policies keep both GPUs busy
+        \item Only change: each worker reports its own KV budget
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{BioDEX extracts adverse drug reactions}
+  Extract adverse drug reactions from biomedical articles.
+  \par\smallskip
+  \begin{center}
+    \includegraphics[width=.9\linewidth,height=.26\textheight,keepaspectratio,
+      trim=412 263 695 459,clip]{benchmark-query-plans}
+  \end{center}
+  {\small ICPFilter calls the LLM when the helper score falls between its thresholds.}\par\medskip
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}l X@{}}
+    \toprule
+    \textbf{Query plan} & SemMap $\rightarrow$ IndexedCartesianProduct $\rightarrow$ ICPFilter \\
+    \textbf{LLM requests} & More than 5,500 \\
+    \textbf{Baseline} & One engine on one GPU \\
+    \textbf{GPU configurations} & 2, 4, and 8 GPUs \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{Affinity hash is fastest on BioDEX: 1.83× on two GPUs, 2.65× on four}
+  \centering
+  \includegraphics[width=.9\linewidth,height=.6\textheight,keepaspectratio]{biodex-coordinator-comparison}
+  \par\medskip
+  \begin{minipage}{.9\linewidth}
+    \keyfinding{Highest cache hit rate of the distributed policies: 93.8\% $\rightarrow$ 92.7\% from two to four GPUs}
+  \end{minipage}
+\end{frame}
+
+\begin{frame}{Going from four to eight GPUs adds only 1.14×, pointing to the leader's CPU}
+  \centering
+  \includegraphics[width=.9\linewidth,height=.6\textheight,keepaspectratio]{biodex-affinity-hash-scaling}
+  \par\medskip
+  \begin{minipage}{.9\linewidth}
+    \keyfinding{Cache hit rate steady at $\approx$94\% and TTFT falls 3×, yet latency barely moves}
+  \end{minipage}
+\end{frame}
+
+\begin{frame}{BioDEX admission fixes}
+  \centering
+  \includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]
+    {biodex-admission-query-latency}
+  \par\medskip
+  {\color{blue!70!black}\textbf{Fix 1} Limit to 250 in-flight tasks}
+  \qquad
+  {\color{green!45!black}\textbf{Fix 2} Improve tokenization}
+\end{frame}
+
+\begin{frame}{ContractNLI tests what a contract implies}
+  Classify each of 17 hypotheses as entailed, contradicted, or not mentioned by a contract.
+  \par\smallskip
+  \begin{center}
+    \includegraphics[width=.9\linewidth,height=.26\textheight,keepaspectratio,
+      trim=412 490 375 235,clip]{benchmark-query-plans}
+  \end{center}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}l X@{}}
+    \toprule
+    \textbf{Query plan} & SemFilter $\rightarrow$ CartesianProduct $\rightarrow$ SemFilter $\rightarrow$ SemMap \\
+    \textbf{LLM requests} & Approximately 18,000 \\
+    \textbf{Baseline} & One engine on one GPU \\
+    \textbf{GPU configuration} & 2 NVIDIA L40S GPUs \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{ContractNLI: two GPUs beat one by 1.04--3.87×}
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=.55\textheight,keepaspectratio]
+        {contract-nli-query-latency}
+    \column{.49\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=.55\textheight,keepaspectratio]
+        {contract-nli-output-token-volume}
+  \end{columns}
+  \par\medskip
+  Cost-aware sped up run001 by 2.49× and run005 by 1.04×. One long output
+  dominated the slower trial, making the routing policies hard to rank.
+\end{frame}
+
+\begin{frame}{MEDEC detects and corrects errors in clinical notes}
+  Detect medical errors in clinical notes and correct flagged notes.
+  \par\smallskip
+  \begin{center}
+    \includegraphics[width=.9\linewidth,height=.26\textheight,keepaspectratio,
+      trim=1002 159 53 687,clip]{benchmark-query-plans}
+  \end{center}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}l X@{}}
+    \toprule
+    \textbf{Query plan} & SemFilter $\rightarrow$ SemMap $\rightarrow$ SemMap \\
+    \textbf{LLM requests} & Approximately 1,000 \\
+    \textbf{Baseline} & One engine on one GPU \\
+    \textbf{GPU configuration} & 4 NVIDIA L40S GPUs \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{MEDEC: Truncating run-on outputs cut latency 2.4--5×}
+  \begin{columns}[T,onlytextwidth]
+    \column{.31\textwidth}
+      \centering{\color{muted}\bfseries Before fix}\par\smallskip
+      \includegraphics[width=\linewidth,height=.58\textheight,keepaspectratio]{medec-latency-before-fix}
+    \column{.31\textwidth}
+      \centering{\color{muted}\bfseries After fix}\par\smallskip
+      \includegraphics[width=\linewidth,height=.58\textheight,keepaspectratio]{medec-latency-after-fix}
+    \column{.33\textwidth}
+      \vspace{1.2em}
+      \keyfinding{Retries fell from 37 to 5}
+      \medskip
+      \begin{itemize}\setlength{\itemsep}{.45em}
+        \item Penalties suppressed end-of-turn tags
+        \item After the fix, the expected policy order returns
+        \item Lower variance across runs
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 16. Discussion
+% =============================================================================
+\begin{frame}{Locality wins on identical GPUs; load awareness wins when engines differ}
+  \begin{columns}[T,onlytextwidth]
+    \column{.48\textwidth}
+      \sidehead{Interpretation}
+      \begin{itemize}\setlength{\itemsep}{.5em}
+        \item Biggest gain: parallel GPUs and leader CPU cores
+        \item Affinity hash leads with a few identical GPUs
+        \item LMetric leads with eight engines on one GPU; LMetric and cost-aware on mixed GPUs
+      \end{itemize}
+    \column{.48\textwidth}
+      \sidehead{Limitations}
+      \begin{itemize}\setlength{\itemsep}{.5em}
+        \item GPU budget: not every setup on every benchmark
+        \item Small models; ContractNLI runs varied
+        \item Accuracy not measured
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% 17. Conclusions (stays up for Q&A)
+% =============================================================================
+{\darkslide
+\begin{frame}[plain]
+  \vspace*{.6cm}
+  {\color{boxbg}\fontsize{13}{16}\selectfont Conclusions\par}
+  \vspace{.25em}
+  {\color{accent}\rule{\textwidth}{1.2pt}\par}
+  \vspace{.7em}
+  \color{white}
+  \noindent\makebox[1.6em][l]{\textcolor{boxbg}{1.}}\begin{minipage}[t]{.9\textwidth}\raggedright\textcolor{white}{\textbf{Multi-engine Kalypso cuts query latency:} 2--3.9× across workloads; 2.65× on BioDEX with four GPUs.}\end{minipage}\par\vspace{.8em}
+  \noindent\makebox[1.6em][l]{\textcolor{boxbg}{2.}}\begin{minipage}[t]{.9\textwidth}\raggedright\textcolor{white}{\textbf{Affinity hash wins on identical GPUs,} keeping the highest prefix-cache hit rate.}\end{minipage}\par\vspace{.8em}
+  \noindent\makebox[1.6em][l]{\textcolor{boxbg}{3.}}\begin{minipage}[t]{.9\textwidth}\raggedright\textcolor{white}{\textbf{Load-aware routing wins on mixed GPUs,} keeping the faster GPU busy.}\end{minipage}\par\vspace{.8em}
+  \noindent\makebox[1.6em][l]{\textcolor{boxbg}{4.}}\begin{minipage}[t]{.9\textwidth}\raggedright\textcolor{white}{\textbf{Likely next bottleneck is the leader's CPU:} tokenization and scheduling.}\end{minipage}\par\vspace{.8em}
+  \vfill
+  {\color{boxbg}\fontsize{9}{11}\selectfont github.com/Riddhimaan-Senapati/multi-worker-kalypso\par}
+  \vspace*{.35cm}
+\end{frame}
+}
+
+% =============================================================================
+% 18. References
+% =============================================================================
+\begin{frame}{References}
+  \fontsize{8.5}{10.5}\selectfont
+  \begin{enumerate}\setlength{\itemsep}{.15em}
+    \item[{[1]}] H.~Son, M.~A.~Islam, H.~G.~Cao, H.~Guan, and M.~Serafini. Kalypso: Relational LLM serving. \emph{arXiv:2607.23815}, 2026.
+    \item[{[2]}] L.~Patel, S.~Jha, M.~Pan, et~al. Semantic operators: A declarative model for rich, AI-based data processing. \emph{arXiv:2407.11418}, 2024.
+    \item[{[3]}] W.~Kwon, Z.~Li, S.~Zhuang, et~al. Efficient memory management for large language model serving with PagedAttention. In \emph{Proc.\ SOSP}, 2023.
+    \item[{[4]}] L.~Zheng, L.~Yin, Z.~Xie, et~al. SGLang: Efficient execution of structured language model programs. In \emph{Proc.\ NeurIPS}, 2024.
+    \item[{[5]}] D.~Zhang, J.~Han, K.~Zhang, X.~Wei, S.~Shen, C.~Fang, W.~Yu, J.~Zhou, and R.~Chen. Simple is better: Multiplication may be all you need for LLM request scheduling. In \emph{Proc.\ OSDI}, 2026.
+    \item[{[6]}] K.~D'Oosterlinck et~al. BioDEX: Large-scale biomedical adverse drug event extraction for real-world pharmacovigilance. In \emph{Findings of EMNLP}, 2023.
+    \item[{[7]}] A.~Ben Abacha et~al. MEDEC: A benchmark for medical error detection and correction in clinical notes. In \emph{Findings of ACL}, 2025.
+    \item[{[8]}] Y.~Koreeda and C.~D.~Manning. ContractNLI: A dataset for document-level natural language inference for contracts. In \emph{Findings of EMNLP}, 2021.
+    \item[{[9]}] J.~Thorne, A.~Vlachos, C.~Christodoulopoulos, and A.~Mittal. FEVER: A large-scale dataset for fact extraction and VERification. In \emph{Proc.\ NAACL-HLT}, 2018.
+  \end{enumerate}
+\end{frame}
+
+% =============================================================================
+% Appendix
+% =============================================================================
+\begin{frame}{Appendix A: FEVER needed several fixes to run on the full 5.4M-document index}
+  \begin{itemize}\setlength{\itemsep}{.45em}
+    \item Built and served the ColBERT index; search accepts both index layouts
+    \item Container: pinned transformers, faiss-gpu, nvcc for ColBERT's CUDA extension
+    \item Remote calls retry connect and read errors on the same worker
+    \item Local requests use the served model name (cache path gave a 404)
+    \item SemMap output capped at 512 tokens: its 8,192-token retry filled the whole context
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Appendix B: Workloads differ by an order of magnitude in requests, $\approx$4× in prompt length}
+  \centering
+  \includegraphics[width=\linewidth,height=.76\textheight,keepaspectratio]{benchmark-request-and-token-counts}
+\end{frame}
+
+\end{document}

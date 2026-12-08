@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+set -euo pipefail
+
+repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cd -- "$repo_root/final_report/slides"
+source_file='slides.tex'
+build_dir="$(mktemp -d)"
+trap 'rm -rf -- "$build_dir"' EXIT
+
+if command -v tectonic >/dev/null 2>&1; then
+    tectonic --outdir "$build_dir" "$source_file"
+elif command -v latexmk >/dev/null 2>&1 && command -v xelatex >/dev/null 2>&1; then
+    latexmk -xelatex -interaction=nonstopmode -halt-on-error \
+        -outdir="$build_dir" "$source_file"
+else
+    echo 'Install Tectonic or latexmk with XeLaTeX to build the slides.' >&2
+    exit 1
+fi
+
+pdf_file="${source_file%.tex}.pdf"
+mv -f -- "$build_dir/$pdf_file" "$pdf_file"
+printf 'Generated %s\n' "$PWD/$pdf_file"

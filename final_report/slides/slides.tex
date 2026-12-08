@@ -113,25 +113,26 @@
 % =============================================================================
 % 2–4. Motivation, complication, research question
 % =============================================================================
-\begin{frame}{A semantic query makes thousands of LLM calls, and Kalypso saves work by reusing each row's prompt prefix}
+\begin{frame}{A semantic query makes large numbers of LLM calls, and Kalypso saves work by reusing each row's prompt prefix}
   \begin{itemize}\setlength{\itemsep}{.7em}
-    \item \textbf{Semantic operators} (filter, map, join) run an LLM per row
+    \item \textbf{Semantic operators}: filters and maps call the LLM once per row; a join calls it once per row pair
+    \item A join fans each row out into pairs that keep the row's cache affinity
     \item \textbf{Kalypso} runs a row's operators back to back, so each call reuses the previous call's prompt prefix in the KV cache
   \end{itemize}
   \slidecite{Kalypso: Son et al., 2026 [1]; semantic operators (LOTUS): Patel et al., 2024 [2]}
 \end{frame}
 
-\begin{frame}{But Kalypso runs every call on one engine, and spreading calls across engines breaks that prefix reuse}
+\begin{frame}{Scaling Kalypso to multiple engines is not straightforward}
   \begin{columns}[T,onlytextwidth]
     \column{.48\textwidth}
-      \sidehead{Today}
+      \sidehead{Limitation today}
       \begin{itemize}\setlength{\itemsep}{.5em}
         \item One vLLM engine per query
-        \item Latency capped by one engine's throughput
         \item A second GPU sits unused
+        \item Latency capped by one engine's throughput
       \end{itemize}
     \column{.48\textwidth}
-      \sidehead{The problem}
+      \sidehead{Challenge}
       \begin{itemize}\setlength{\itemsep}{.5em}
         \item Prefix cache is \textbf{local to each engine}
         \item Even spreading breaks prefix reuse
@@ -296,7 +297,7 @@
     \midrule
     Round robin   & the next worker in a fixed order & -- & -- \\
     Affinity hash & the worker pinned to the call's row & -- & \checkmark \\
-    Cost-aware    & lowest outstanding cost plus estimated cost after the prefix discount & \checkmark & \checkmark \\
+    Cost-aware    & lowest (outstanding cost plus estimated cost after the prefix discount) & \checkmark & \checkmark \\
     LMetric       & lowest (uncached + queued prefill tokens) $\times$ (batch size $+ 1$) & \checkmark & \checkmark \\
     \bottomrule
   \end{tabularx}
@@ -312,6 +313,11 @@
 \lstset{basicstyle=\fontsize{7.6}{9.2}\selectfont\ttfamily,aboveskip=.15em,belowskip=.15em,xleftmargin=4pt,xrightmargin=4pt}
 \begin{lstlisting}[title={\footnotesize\bfseries Per-row affinity key}]
 affinity_key = (id(raw_request), row_index)
+\end{lstlisting}
+\begin{lstlisting}[title={\footnotesize\bfseries Uncached input tokens (from the last call with the same key)}]
+cached(r, w) = min(last_input_tokens(key), input_tokens(r))  if w == last_worker(key)
+             = 0                                             otherwise
+uncached_input_tokens(r, w) = input_tokens(r) - cached(r, w)
 \end{lstlisting}
 \begin{lstlisting}[title={\footnotesize\bfseries Cost-aware request cost (A = 1, B = 40)}]
 cost(request, worker) = A * uncached_input_tokens(request, worker) + B * max_tokens
@@ -349,18 +355,18 @@ score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
 \end{frame}
 
 \begin{frame}{Eight engines on one GPU cut FEVER latency more than 3×; LMetric is fastest}
-  \begin{columns}[c,onlytextwidth]
-    \column{.6\textwidth}
+  \begin{columns}[T,onlytextwidth]
+    \column{.49\textwidth}
       \centering
-      \includegraphics[width=\linewidth,height=.74\textheight,keepaspectratio]{fever-single-gpu-query-latency}
-    \column{.37\textwidth}
-      \keyfinding{Every coordinator $>$3× faster than the baseline}
-      \medskip
-      \begin{itemize}\setlength{\itemsep}{.45em}
-        \item LMetric was $\approx$10\% faster in 2 of 3 trials because its requests queued less
-        \item Qwen2.5-0.5B, A100-80GB, 500 MiB KV per engine
-      \end{itemize}
+      \includegraphics[width=\linewidth,height=.52\textheight,keepaspectratio]{fever-single-gpu-query-latency}
+    \column{.49\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=.52\textheight,keepaspectratio]{fever-single-gpu-queue-time}
   \end{columns}
+  \par\smallskip
+  LMetric was $\approx$10\% faster in 2 of 3 trials, and its requests queued least (11.5 s).
+  \par\smallskip
+  \keyfinding{Qwen2.5-0.5B, eight engines on one A100-80GB, 500 MiB KV each}
 \end{frame}
 
 \begin{frame}{On two L40S GPUs, every coordinator more than halves FEVER latency}
@@ -433,7 +439,7 @@ score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
   \par\medskip
   {\color{blue!70!black}\textbf{Fix 1} Limit to 250 in-flight tasks}
   \qquad
-  {\color{green!45!black}\textbf{Fix 2} Count tokens ahead of time}
+  {\color{green!45!black}\textbf{Fix 2} Add prepare admission stage}
 \end{frame}
 
 \begin{frame}{ContractNLI labels 17 hypotheses per contract}

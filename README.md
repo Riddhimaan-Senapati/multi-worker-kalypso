@@ -1,3 +1,26 @@
+# Multi-worker Kalypso
+
+Private repository for the CS 692S group project on extending Kalypso with multi-worker support.
+
+## Project documents
+
+| Document | Date |
+| --- | --- |
+| [Project proposal](./CS%20692S%20Project%20proposal.pdf) | 2026-09-26 |
+| [Graded milestone](./CS%20692S%20November%204%20grade%20milestone.pdf) | 2026-11-04 |
+| [Final report](./final_report/Multi-Worker%20Kalypso.pdf) | 2026-12-01 |
+| [Final presentation slides](./final_report/slides/slides.pdf) | 2026-12-08 |
+
+## Project team
+
+| Name | Email | Group | Project |
+| --- | --- | --- | --- |
+| Vinicius Clemente de Sousa Reis | vclementedes@umass.edu | 1 | Multi-worker |
+| Skye Iley | siley@umass.edu | 1 | Multi-worker |
+| Diego Chiang | yuchungchian@umass.edu | 1 | Multi-worker |
+| Riddhimaan Senapati | rsenapati@umass.edu | 1 | Multi-worker |
+
+# Upstream Kalypso README
 
 <p align="center">
   <img src="icon.png" alt="Kalypso logo" width="300">
@@ -92,9 +115,25 @@ The example clients live in the benchmark directory[`vllm/kalypso/benchmark`](./
 
 For detailed information on the experiment setup, please refer to the paper.
 
-Full benchmark datasets are available as zip files on
+The bundled `sample_data/` files contain sample records. The full
+datasets are vendored as zips in [`data/full`](./data/full) and are also
+available on
 [Google Drive](https://drive.google.com/drive/u/0/folders/1N2UvdBGyHPgq5FjdA_FDtCegItCdC8pd).
 
+To run against the full data, set `FINAL_BENCHMARK=1`. The needed archive is
+extracted into `data/full/` on first use. Extracted files stay untracked;
+only the zips are committed.
+
+```bash
+FINAL_BENCHMARK=1 python client_medec_filter_map_map.py \
+    --model-name Qwen/Qwen2.5-0.5B-Instruct --port 8000
+```
+
+Each dataset's path can still be overridden directly with `MEDEC_CSV`,
+`CONTRACT_NLI_CONTRACT_DIR`, `CONTRACT_NLI_HYPOTHESIS_DIR`,
+`BIODEX_ARTICLE_DIR`, `BIODEX_REACTION_DIR`, and `FEVER_CLAIMS_CSV`.
+The full datasets are sized for GPU servers; on a CPU-only machine expect
+minutes per 10 records (see `docs/getting_started/kalypso_cpu.md`).
 
 ## Citation
 
@@ -120,3 +159,11 @@ If you use Kalypso, please cite our [paper](https://arxiv.org/abs/2607.23815):
 - Huy Gia Cao <hcao@umass.edu>
 - Hui Guan <huiguan@cs.umass.edu>
 - Marco Serafini <marco@cs.umass.edu>
+
+## Kalypso benchmark CLI
+
+Run Compose-based benchmark scenarios using the standalone `vllm_bench` package.
+See [the integration guide](.vllm_bench/README.md) and
+[base.yaml](.vllm_bench/configs/base.yaml) for setup, scripts, model settings, and scenarios.
+
+For upstream history and update instructions, see [Updating from upstream Kalypso](docs/getting_started/upstream_sync.md).

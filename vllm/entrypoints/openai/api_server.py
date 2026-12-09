@@ -1257,6 +1257,9 @@ async def init_app_state(
     state: State,
     args: Namespace,
 ) -> None:
+    from vllm.kalypso.startup import parse_worker_urls
+
+    worker_urls = parse_worker_urls(getattr(args, "workers", None))
     vllm_config = engine_client.vllm_config
 
     if args.served_model_name is not None:
@@ -1496,21 +1499,41 @@ async def init_app_state(
     per_gpu_budget = await state.engine_client.engine_core.call_utility_async(
         "get_kv_cache_budget"
     )
-    # Each GPU holds the KV cache of its layers (pipeline) and heads (tensor), so the total
-    # budget is the per-GPU budget times the number of GPUs (tensor x pipeline parallel size).
+    # Each GPU holds the KV cache of its layers (pipeline) and heads (tensor),
+    # so one engine's budget is the per-GPU budget times TP x PP. Every
+    # worker (the leader plus each remote URL) is assumed to match the leader.
     pc = state.engine_client.vllm_config.parallel_config
-    tp_size = pc.tensor_parallel_size * pc.pipeline_parallel_size
-    budget = per_gpu_budget * tp_size
+    gpus_per_worker = pc.tensor_parallel_size * pc.pipeline_parallel_size
+    worker_count = len(worker_urls) + 1 if worker_urls is not None else 1
+    budget = per_gpu_budget * gpus_per_worker * worker_count
     gib = 1024**3
     logger.info(
-        "Semantic Query processor KV budget: per_gpu=%.2f GiB tp_size=%s total=%.2f GiB",
+        "Semantic Query processor KV budget: per_gpu=%.2f GiB "
+        "gpus_per_worker=%s workers=%s total=%.2f GiB",
         per_gpu_budget / gib,
-        tp_size,
+        gpus_per_worker,
+        worker_count,
         budget / gib,
     )
 
     # Query processor currently doesn't reflect other requests' budget usage
-    state.query_processor = query_processor.QueryProcessor(model_name=model_name, budget=budget)
+    workers = None
+    if worker_urls is not None:
+        from vllm.kalypso.execution.remote_executor import RemoteExecutor
+        from vllm.kalypso.execution.vllm_executor import VLLMExecutor
+        from vllm.kalypso.worker import Worker
+
+        workers = [Worker(VLLMExecutor(model=served_model_names[0]))] + [
+            Worker(RemoteExecutor(model=served_model_names[0], url=url))
+            for url in worker_urls
+        ]
+    state.query_processor = query_processor.QueryProcessor(
+        model_name=model_name,
+        budget=budget,
+        workers=workers,
+        coordinator=getattr(args, "kalypso_coordinator", "round_robin"),
+        served_model=served_model_names[0],
+    )
     state.query_processor.start_stuck_monitor(state.engine_client)
     
 

@@ -9,6 +9,7 @@ Private repository for the CS 692S group project on extending Kalypso with multi
 | [Project proposal](./CS%20692S%20Project%20proposal.pdf) | 2026-09-26 |
 | [Graded milestone](./CS%20692S%20November%204%20grade%20milestone.pdf) | 2026-11-04 |
 | [Final report](./final_report/Multi-Worker%20Kalypso.pdf) | 2026-12-01 |
+| [Final presentation slides](./final_report/slides/slides.pdf) | 2026-12-08 |
 
 ## Project team
 

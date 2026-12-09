@@ -31,6 +31,7 @@ def start_engine():
         "max_num_seqs": args.get("max_num_seqs"),
         "max_num_batched_tokens": args.get("max_num_batched_tokens"),
         "gpu_memory_utilization": args.get("gpu_memory_utilization"),
+        "kv_cache_memory_bytes": args.get("kv_cache_memory_bytes"),
         "attention_backend": args.get("attention_backend"),
         "enforce_eager": args.get("enforce_eager", True),
         "enable_prefix_caching": args.get("enable_prefix_caching", True),

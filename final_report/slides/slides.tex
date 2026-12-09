@@ -12,6 +12,7 @@
 \usepackage{listings}
 \usepackage{tikz}
 \graphicspath{{../images/}}
+%\graphicspath{{images/}}
 
 % ---- Palette: navy primary, mid-blue accent, one highlight -----------------
 \definecolor{navy}{HTML}{1F4E79}
@@ -548,6 +549,14 @@ score(r, w) = p_tokens(r, w) * (batch_size(w) + 1)
   \noindent\makebox[1.6em][l]{\textcolor{boxbg}{2.}}\begin{minipage}[t]{.9\textwidth}\raggedright\textcolor{white}{On identical GPUs, affinity hash wins because it keeps the highest prefix-cache hit rate.}\end{minipage}\par\vspace{.8em}
   \noindent\makebox[1.6em][l]{\textcolor{boxbg}{3.}}\begin{minipage}[t]{.9\textwidth}\raggedright\textcolor{white}{On mixed GPUs, load-aware routing wins because it gives the faster GPU more work.}\end{minipage}\par\vspace{.8em}
   \noindent\makebox[1.6em][l]{\textcolor{boxbg}{4.}}\begin{minipage}[t]{.9\textwidth}\raggedright\textcolor{white}{The leader's CPU looks like the next bottleneck, mainly tokenization and scheduling.}\end{minipage}\par\vspace{.8em}
+  \noindent\makebox[1.6em][l]{\textcolor{boxbg}{5.}}
+\begin{minipage}[t]{.9\textwidth}
+  \raggedright\textcolor{white}{
+    All experimental artifacts, including logs, metrics, requests,
+    and responses, are available on
+    \href{https://drive.google.com/drive/folders/1i8mbGPGMj9QCHvY_XKYdqReus8eaF1uL?usp=sharing}{\textcolor{red!60!white}{\underline{Google Drive}}}.
+  }
+\end{minipage}\par\vspace{.8em}
   \vfill
   {\color{boxbg}\fontsize{9}{11}\selectfont github.com/Riddhimaan-Senapati/multi-worker-kalypso\par}
   \vspace*{.35cm}

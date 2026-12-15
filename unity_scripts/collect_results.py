@@ -25,6 +25,12 @@ To backfill a class from the per-scenario directories already on disk, taking
 the last three complete runs of each scenario:
 
     collect_results.py <results dir> <class> --all
+
+<class> is the label run_scenario.sh files under: the GPU class, then the
+model tag for a non-default MODEL (l40s_qwen2_5-14b-instruct). --all finds the
+runs by config name, which carries the model but not the WORKERS/LEADER
+layout, so it cannot backfill a layout-tagged label: runs of every layout share
+one external-<config> directory. File those per job instead.
 """
 
 import fcntl
@@ -96,6 +102,11 @@ def main(argv: list[str]) -> None:
                     if (trial_dir(r, scenario) / "result.json").is_file()]
             if runs:
                 jobs.append((scenario, runs[-REPEATS:]))
+        if not jobs:
+            raise SystemExit(
+                f"no external-slurm_full_<scenario>_{gpu_class}/ runs in "
+                f"{results}; --all takes a GPU class with an optional model "
+                "tag, not a layout tag")
     else:
         jobs = [(argv[3], [Path(p) for p in argv[4:]])]
     # Five scenario jobs of one class can finish at the same moment.

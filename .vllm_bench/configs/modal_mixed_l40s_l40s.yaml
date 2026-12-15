@@ -1,0 +1,13 @@
+# Tunnel control: the mixed-cell harness with matched GPUs, an L40S leader and
+# an L40S worker in its own sandbox. Against modal_mixed_l40s_local it shows
+# what reaching the worker through a Modal tunnel costs; against
+# modal_mixed_l40s_a100 it isolates the GPU mix. Run through
+# tools/modal_mixed_gpu.py.
+extends: modal_mixed_l40s_a100.yaml
+name: mixed_l40s_l40s
+modal:
+  app: vllm-bench-mixed-l40s-l40s
+services:
+  worker:
+    service_args:
+      modal_gpu: L40S

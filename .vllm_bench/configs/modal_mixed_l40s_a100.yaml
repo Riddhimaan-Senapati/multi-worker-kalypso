@@ -1,0 +1,55 @@
+# Mixed-GPU cell: the leader on one L40S in vllm_bench's sandbox, the worker
+# on one A100-40GB in a sandbox of its own, reached through its Modal tunnel.
+# Run it through tools/modal_mixed_gpu.py, not vllm_bench: plain vllm_bench
+# ignores modal_gpu and would put the worker on the leader's sandbox, which
+# has a single GPU. The other modal_mixed_* configs extend this one.
+#
+# Baseline runs the leader alone on its L40S. Compare the coordinators here
+# with modal_mixed_l40s_l40s (same harness, matched GPUs: what the tunnel
+# costs) and modal_mixed_l40s_local (both engines in one L40S:2 sandbox).
+#
+# The dataset percentages are starting points: tune them so a coordinator
+# trial runs well past the ~2 minutes of startup.
+runs: 3
+name: mixed_l40s_a100
+provider: modal
+modal:
+  app: vllm-bench-mixed-l40s-a100
+  gpu: L40S:1
+  cpu: 8
+  memory: 32768
+  timeout: 14400
+  cache_volume: vllm-bench-model-cache
+global_args:
+  model: Qwen/Qwen2.5-7B-Instruct
+  # As modal_7b on main. A sem_map cut off at its length limit retries with
+  # max_tokens = SemMap.MAX_TOKEN_LIMIT (8192), which an 8192 context rejects
+  # for any input ("'max_tokens' ... is too large: 8192"). The KV cache size
+  # comes from gpu_memory_utilization, not from this.
+  max_model_len: 32768
+  max_num_seqs: 8
+  max_num_batched_tokens: 1024
+  gpu_memory_utilization: 0.9
+  dtype: float16
+services:
+  worker:
+    service_args:
+      modal_gpu: A100-40GB
+      modal_cpu: 4
+      modal_memory: 32768
+benchmarks:
+  medec:
+    script_args:
+      dataset_percentage: 1
+  biodex:
+    script_args:
+      dataset_percentage: 0.5
+    overwrite_global_args:
+      # BioDEX's ICP embeddings share the leader's GPU. The override is global,
+      # so the worker also keeps 0.8.
+      gpu_memory_utilization: 0.8
+      icl_gpu: true
+  contract_nli:
+    script_args:
+      # 607 contracts x 17 hypotheses at 1.0; 0.25 is ~152 contracts.
+      dataset_percentage: 0.25

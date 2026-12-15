@@ -1,0 +1,19 @@
+# Tensor-parallel L40S:5 cell: each engine spans two GPUs. Worker on GPUs 0-1,
+# ColBERT on 2, leader on 3-4. The 7B model matches the paper cells, so this
+# measures what TP=2 costs or gains at a fixed model; the _14b config extends
+# it with a model that no longer fits as comfortably on one card.
+extends: modal_full_fever.yaml
+name: full_fever_tp2_l40s
+modal:
+  app: vllm-bench-full-tp2-l40s
+  gpu: L40S:5
+services:
+  worker:
+    service_args:
+      gpu_devices: ["0,1"]
+  leader:
+    service_args:
+      gpu_devices: ["3,4"]
+  fever_icp:
+    environment:
+      CUDA_VISIBLE_DEVICES: "2"

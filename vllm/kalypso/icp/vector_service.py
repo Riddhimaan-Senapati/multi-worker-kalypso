@@ -1,7 +1,9 @@
 import argparse
+import importlib.util
 import os
 import re
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 import faiss
@@ -9,8 +11,6 @@ import numpy as np
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
-
-from vllm.kalypso.icp.colbert_wiki import ColbertWiki
 
 
 def _normalize_tuple(values: list[Any] | tuple[Any, ...]) -> tuple[Any, ...]:
@@ -80,7 +80,9 @@ class SentenceTransformersRM:
     def __init__(self, model_name: str):
         from sentence_transformers import SentenceTransformer
 
-        self.model = SentenceTransformer(model_name)
+        self.model = SentenceTransformer(
+            model_name, device=os.environ.get("ICP_EMBEDDING_DEVICE")
+        )
 
     def encode(self, texts: list[str]) -> np.ndarray:
         return self.model.encode(
@@ -259,9 +261,18 @@ class ColBERTVectorDBService:
         experiment: str,
         collection: str,
         colbert_root: str,
+        colbert_wiki_path: str | None = None,
     ):
+        wrapper = (
+            Path(colbert_wiki_path) / "ColbertWiki.py"
+            if colbert_wiki_path is not None
+            else Path(__file__).with_name("colbert_wiki.py")
+        )
+        spec = importlib.util.spec_from_file_location("kalypso_colbert_wrapper", wrapper)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
         self.index_name = index_name
-        self.wiki = ColbertWiki(
+        self.wiki = module.ColbertWiki(
             index_name=index_name,
             experiment_root=experiment_root,
             experiment=experiment,
@@ -339,6 +350,7 @@ async def lifespan(app: FastAPI):
             experiment=app.state.colbert_experiment,
             collection=app.state.colbert_collection,
             colbert_root=app.state.colbert_root,
+            colbert_wiki_path=app.state.colbert_wiki_path,
         )
     else:
         app.state.vector_db = VectorDBService(
@@ -355,6 +367,7 @@ def create_app(
     colbert_experiment: str = "wikipedia",
     colbert_collection: str = "/home/hojaeson_umass/projects/semops-experiments/pipelines/lotus/logs/colbert_indexes/collections/wikipedia.tsv",
     colbert_root: str = "/home/hojaeson_umass/projects/semops-experiments/projects/ColBERT",
+    colbert_wiki_path: str | None = None,
 ) -> FastAPI:
     app = FastAPI(lifespan=lifespan)
     app.state.model_name = model_name
@@ -364,6 +377,7 @@ def create_app(
     app.state.colbert_experiment = colbert_experiment
     app.state.colbert_collection = colbert_collection
     app.state.colbert_root = colbert_root
+    app.state.colbert_wiki_path = colbert_wiki_path
 
     @app.get("/health")
     async def health():
@@ -422,6 +436,10 @@ def main():
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--model-name", default="intfloat/e5-base-v2")
     parser.add_argument("--backend", choices=("faiss", "colbert"), default="faiss")
+    parser.add_argument(
+        "--colbert-wiki-path",
+        help="Directory containing a custom ColbertWiki.py; defaults to the built-in wrapper.",
+    )
     parser.add_argument("--colbert-index-name", default="fever_factool_wikipedia_colbert")
     parser.add_argument(
         "--colbert-experiment-root",
@@ -446,6 +464,7 @@ def main():
         colbert_experiment=args.colbert_experiment,
         colbert_collection=args.colbert_collection,
         colbert_root=args.colbert_root,
+        colbert_wiki_path=args.colbert_wiki_path,
     )
     uvicorn.run(app, host=args.host, port=args.port)
 

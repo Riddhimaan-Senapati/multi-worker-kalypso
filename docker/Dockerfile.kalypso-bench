@@ -1,0 +1,27 @@
+# Kalypso benchmark image. It wraps the repo-built CPU vLLM image (this
+# fork, v0.13.0rc4) for Kalypso benchmark runs on laptop Docker, macOS
+# arm64 or Windows amd64 via WSL2. Build the base image first, per
+# tools/docker_benchmarks.sh.
+ARG BASE_IMAGE=kalypso-bench:base
+FROM ${BASE_IMAGE}
+
+WORKDIR /workspace/vllm
+
+# Benchmark clients, their 10-record sample data, and the scenario code.
+COPY vllm/kalypso/benchmark/ /workspace/vllm/vllm/kalypso/benchmark/
+
+# Server launcher. --chmod keeps it executable.
+COPY --chmod=755 tools/serve_cpu.sh /workspace/vllm/tools/serve_cpu.sh
+
+# Compose cluster leader entrypoint.
+COPY --chmod=755 tools/leader_start.sh /workspace/vllm/tools/leader_start.sh
+
+# Vendored full-dataset archives. The clients extract a zip on the first
+# --full run; extracted trees are not shipped in the image.
+COPY data/full/*.zip /workspace/vllm/data/full/
+
+# Bake in the public benchmark model (no HF token needed). This layer is
+# separate so code-only rebuilds skip the ~1 GB download.
+RUN python -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen2.5-0.5B-Instruct')"
+
+ENTRYPOINT ["bash"]

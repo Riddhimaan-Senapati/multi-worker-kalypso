@@ -8,13 +8,12 @@ from pathlib import Path
 import requests
 
 import scenarios
-from cli_utils import parse_query_args
+from cli_utils import dataset_path, parse_query_args
 
 
-DEFAULT_MEDEC_CSV = (
-    Path(__file__).resolve().parent
-    / "sample_data"
-    / "MEDEC-TrainingSet-1000.csv"
+DEFAULT_MEDEC_CSV = dataset_path(
+    "MEDEC-TrainingSet-1000.csv",
+    "medec/MEDEC-TrainingSet-1000.csv",
 )
 DEFAULT_CASCADE_MODEL = "meta-llama/Llama-3.1-8B-Instruct"
 DEFAULT_CASCADE_API_BASE = "http://localhost:8006/v1"
@@ -170,6 +169,9 @@ def main(*, blocking: bool = False):
     )
 
     result, latency = query.execute(endpoint)
+
+    if result_path := os.environ.get("KALYPSO_RESULT_PATH"):
+        Path(result_path).write_text(json.dumps(result, indent=2), encoding="utf-8")
 
     print("\nResponse Summary:")
     print(json.dumps(_response_summary(result), indent=2))

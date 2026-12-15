@@ -1,0 +1,13 @@
+# BioDEX ICP service (FAISS backend) and benchmark HTTP clients.
+# Install from the repository root:
+# python -m pip install -r requirements/kalypso-icp.txt
+# FEVER's optional ColBERT backend requires a separate ColBERT setup and index.
+faiss-cpu
+numpy
+sentence-transformers
+transformers >= 4.56.0, < 5
+fastapi >= 0.115.0
+pydantic >= 2.12.0
+uvicorn
+requests >= 2.26.0
+litellm >= 1.75.0, < 2  # cascade helper calls

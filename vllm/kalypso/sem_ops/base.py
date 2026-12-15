@@ -1,6 +1,8 @@
 from enum import Enum, auto
 from dataclasses import dataclass, field
 
+from vllm.kalypso.budget import KVMemoryManager
+
 
 class OpName:
     SEM_FILTER = "sem_filter"
@@ -39,6 +41,16 @@ class BaseOp:
         self.position = position
         self.predicate = predicate
 
+    def input_tokens(self, ctx, prompt):
+        """Reuse admission's token count while the rendered prompt is unchanged."""
+        manager = KVMemoryManager.get_instance()
+        prompt_str = manager.apply_chat_template(prompt)
+        cached = ctx.input.prompt_token_cache
+        if cached is None or cached[0] != prompt_str:
+            cached = (prompt_str, manager.token_length(prompt_str))
+            ctx.input.prompt_token_cache = cached
+        return cached[1]
+
     async def __call__(self, ctx):
         raise NotImplementedError
 
@@ -60,7 +72,7 @@ class BaseOp:
                     f"passed={passed} "
                     f"self_unpin={getattr(self, 'unpin', False)}"
                 )
-            await ctx.state.executor.unpin(ctx.state.raw_request, ctx.state.pin_req_id)
+            await ctx.state.coordinator.unpin(ctx.state.raw_request, ctx.state.pin_req_id)
             ctx.state.pin_req_id = None
 
         return passed if self.predicate else ctx

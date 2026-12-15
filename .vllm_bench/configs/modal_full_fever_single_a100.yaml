@@ -1,0 +1,13 @@
+# The A100-40GB:1 cell. The leader and ColBERT share the card, so the
+# leader keeps half of it.
+extends: modal_full_fever.yaml
+name: full_fever_single_a100
+modal:
+  app: vllm-bench-full-single-a100
+  gpu: A100-40GB:1
+global_args:
+  gpu_memory_utilization: 0.5
+services:
+  fever_icp:
+    environment:
+      CUDA_VISIBLE_DEVICES: "0"

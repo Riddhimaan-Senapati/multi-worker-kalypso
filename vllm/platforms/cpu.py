@@ -159,7 +159,7 @@ class CpuPlatform(Platform):
                 f"{kv_cache_space_gib:.2f} GiB for KV cache."
             )
         else:
-            kv_cache_space *= GiB_bytes
+            kv_cache_space = int(kv_cache_space * GiB_bytes)
 
         return kv_cache_space
 

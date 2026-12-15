@@ -1,0 +1,15 @@
+# Smoke test for the tensor-parallel path: 20 claims, one repeat, on the 14B
+# TP=2 L40S:5 layout (worker GPUs 0-1, ColBERT 2, leader 3-4). Run one
+# coordinator scenario; it exercises gpu_devices, TP=2 startup and the
+# leader's GET /v1/kalypso/kv_budget fetch, and leaves the 14B weights in the
+# model-cache volume so the full cells do not download them under the startup
+# timeout. About ten minutes and $2.
+extends: modal_full_fever_14b_tp2_l40s.yaml
+name: full_fever_tp2_smoke
+modal:
+  app: vllm-bench-smoke-tp2
+runs: 1
+benchmarks:
+  fever_no_cascade_model:
+    script_args:
+      dataset_percentage: 0.02

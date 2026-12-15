@@ -1,0 +1,7 @@
+# Baseline for the 14B TP=2 L40S cell: ColBERT on GPU 0, the leader on 1-2.
+extends: modal_full_fever_tp2_baseline_l40s.yaml
+name: full_fever_14b_tp2_baseline_l40s
+modal:
+  app: vllm-bench-full-14b-tp2-baseline-l40s
+global_args:
+  model: Qwen/Qwen2.5-14B-Instruct

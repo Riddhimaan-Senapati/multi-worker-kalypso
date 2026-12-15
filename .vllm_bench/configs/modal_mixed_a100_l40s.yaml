@@ -1,0 +1,12 @@
+# The mixed cell reversed: leader on one A100-40GB, worker on one L40S in its
+# own sandbox. Its baseline is the A100-40GB leader alone. Run through
+# tools/modal_mixed_gpu.py.
+extends: modal_mixed_l40s_a100.yaml
+name: mixed_a100_l40s
+modal:
+  app: vllm-bench-mixed-a100-l40s
+  gpu: A100-40GB:1
+services:
+  worker:
+    service_args:
+      modal_gpu: L40S

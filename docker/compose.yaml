@@ -1,0 +1,32 @@
+name: kalypso-bench
+
+services:
+  worker:
+    image: kalypso-bench:latest
+    command: ["tools/serve_cpu.sh", "--max-model-len", "8192"]
+    environment:
+      SERVER_HOST: "0.0.0.0"
+      OMP_NUM_THREADS: "2"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: "10s"
+      timeout: "5s"
+      retries: 60
+      start_period: "2m"
+    mem_limit: 3g
+    cpus: 2.0
+
+  leader:
+    image: kalypso-bench:latest
+    command: ["tools/leader_start.sh", "--max-model-len", "8192"]
+    environment:
+      SERVER_HOST: "0.0.0.0"
+      WORKER_COUNT: "${WORKER_COUNT:-1}"
+      OMP_NUM_THREADS: "2"
+    ports:
+      - "${PORT:-8000}:8000"
+    depends_on:
+      worker:
+        condition: service_healthy
+    mem_limit: 3g
+    cpus: 2.0

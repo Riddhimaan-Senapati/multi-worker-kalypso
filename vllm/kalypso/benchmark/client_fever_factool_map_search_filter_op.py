@@ -3,12 +3,11 @@ import os
 import threading
 import time
 from contextlib import contextmanager
-from pathlib import Path
 
 import requests
 
 import scenarios
-from cli_utils import parse_query_args
+from cli_utils import dataset_path, parse_query_args
 
 
 DEFAULT_ICP_ADDRESS = "127.0.0.1"
@@ -20,8 +19,10 @@ DEFAULT_CASCADE_API_BASE = "http://localhost:8004/v1"
 DEFAULT_CASCADE_LOW_THRESHOLD = 0.7
 DEFAULT_CASCADE_HIGH_THRESHOLD = 0.9
 
-DATA_ROOT = Path(__file__).resolve().parent / "sample_data"
-DEFAULT_FEVER_CLAIMS_CSV = DATA_ROOT / "fever_claims_sample_1000_data.csv"
+DEFAULT_FEVER_CLAIMS_CSV = dataset_path(
+    "fever_claims_sample_1000_data.csv",
+    "fever/fever_claims_sample_1000_data.csv",
+)
 TIMER_INTERVAL_SECONDS = int(os.environ.get("QLLM_TIMER_INTERVAL_SECONDS", "60"))
 
 
@@ -228,7 +229,11 @@ def main(*, blocking: bool = False):
         "FEVER_CASCADE_HIGH_THRESHOLD",
         str(DEFAULT_CASCADE_HIGH_THRESHOLD),
     ))
-    _check_cascade_server(cascade_api_base)
+    use_cascade = os.environ.get("FEVER_USE_CASCADE", "1") == "1"
+    if use_cascade:
+        _check_cascade_server(
+            os.environ.get("FEVER_CASCADE_CHECK_API_BASE", cascade_api_base)
+        )
 
     query = (
         SemanticQueryBuilder(fever_claims_csv, model_name=model_name, blocking=blocking)
@@ -242,7 +247,7 @@ def main(*, blocking: bool = False):
         
         .sem_filter(
             scenarios.FEVER_FACTOOL_SUPPORT_FILTER,
-            cascade=True,
+            cascade=use_cascade,
             cascade_model=cascade_model,
             cascade_api_base=cascade_api_base,
             cascade_max_tokens=cascade_max_tokens,
@@ -252,6 +257,9 @@ def main(*, blocking: bool = False):
     )
 
     result, latency = query.execute(endpoint)
+    if result_path := os.environ.get("KALYPSO_RESULT_PATH"):
+        with open(result_path, "w", encoding="utf-8") as stream:
+            json.dump(result, stream, indent=2)
 
     print("\nResponse Summary:")
     print(json.dumps(_response_summary(result), indent=2))

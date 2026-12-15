@@ -1,0 +1,5 @@
+# FEVER retrieval runtime. PyTorch and transformers come from the engine
+# environment; keep the engine's transformers >= 4.56.0, < 5 constraint.
+colbert-ai[faiss-cpu] @ git+https://github.com/stanford-futuredata/ColBERT.git@cc4f3dc91c0b45d2d08c251d9d95178285c65f1c
+# FEVER's optional proxy/oracle cascade.
+litellm

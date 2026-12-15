@@ -1,0 +1,127 @@
+# syntax=docker/dockerfile:1
+# Dependency-only image: mount the fork and service code at /workspace/vllm.
+# CPU and CUDA vLLM need separate Python environments in the same image.
+# docker buildx build --platform linux/amd64 -f docker/Dockerfile.kalypso-bench_fast -t viniciuscsreis/kalypso-bench:amd64 --push .
+# docker buildx build --platform linux/arm64 -f docker/Dockerfile.kalypso-bench_fast -t viniciuscsreis/kalypso-bench:arm --push .
+# The entrypoint selects CUDA when available, otherwise CPU.
+# Pass -e VLLM_TARGET_DEVICE=cpu or cuda to select explicitly.
+FROM nvidia/cuda:12.9.1-runtime-ubuntu24.04
+
+ARG TARGETARCH
+RUN case "$TARGETARCH" in amd64|arm64) ;; *) exit 1 ;; esac
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    VIRTUAL_ENV=/opt/venv \
+    PATH=/opt/venv/bin:$PATH \
+    PYTHONUNBUFFERED=1 \
+    HF_HUB_ENABLE_HF_TRANSFER=0 \
+    HF_HOME=/kalypso-cache/huggingface \
+    VLLM_CACHE_ROOT=/kalypso-cache/vllm \
+    XDG_CACHE_HOME=/kalypso-cache \
+    PIP_CACHE_DIR=/root/.cache/pip \
+    HOST=0.0.0.0 \
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        python3.12 python3.12-venv python3.12-dev git curl ca-certificates \
+        libnuma1 libgomp1 libibverbs1 gcc g++ \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3.12 -m venv /opt/venv \
+    && python3.12 -m venv /opt/venv-cpu \
+    && /opt/venv/bin/python -m pip install --upgrade pip \
+    && /opt/venv-cpu/bin/python -m pip install --upgrade pip
+
+COPY requirements/common.txt requirements/cuda.txt requirements/cpu.txt \
+    requirements/kalypso-icp.txt /opt/kalypso/requirements/
+
+# Pin PyTorch in each environment so ICP dependencies cannot replace it.
+RUN printf 'torch==2.9.0+cu129\ntorchvision==0.24.0\ntorchaudio==2.9.0\n' > /opt/kalypso/gpu-constraints.txt \
+    && printf 'torch==2.9.1+cpu\ntorchvision==0.24.1\ntorchaudio==2.9.1\n' > /opt/kalypso/cpu-constraints.txt
+
+RUN --mount=type=cache,target=/root/.cache/pip \
+    python -m pip install -r /opt/kalypso/gpu-constraints.txt \
+        --index-url https://download.pytorch.org/whl/cu129
+
+RUN --mount=type=cache,target=/root/.cache/pip \
+    /opt/venv-cpu/bin/python -m pip install -r /opt/kalypso/cpu-constraints.txt \
+        --index-url https://download.pytorch.org/whl/cpu
+
+# NVIDIA cuSPARSELt 0.7.1 labels its ARM WHEEL metadata as sbsa instead of
+# aarch64. Correct that tag before pip check; the downloaded wheel is ARM64.
+RUN if [ "$TARGETARCH" = arm64 ]; then \
+        sed -i 's/manylinux2014_sbsa/manylinux2014_aarch64/' \
+            /opt/venv/lib/python3.12/site-packages/nvidia_cusparselt_cu12-0.7.1.dist-info/WHEEL; \
+    fi
+
+# Keep wheel downloads in a build cache, outside the final image layers.
+RUN --mount=type=cache,target=/root/.cache/pip \
+    --mount=type=cache,target=/opt/vllm-wheel \
+    set -eu; \
+    case "$TARGETARCH" in \
+        amd64) arch=x86_64; sha=ffbec2000a69bd4612f2cadf7a2866642c95bb776fd5ffec6982617ef7f15be5 ;; \
+        arm64) arch=aarch64; sha=ba6126d343a652cd3195a2c5610629de8c47ad1158759b09404d4d8a2669ee8f ;; \
+    esac; \
+    wheel="/opt/vllm-wheel/vllm-0.13.0rc4-cp38-abi3-manylinux_2_31_${arch}.whl"; \
+    if [ ! -f "$wheel" ]; then \
+        curl --fail --location --retry 5 \
+            "https://wheels.vllm.ai/55f1fc1b1b4044e5b5055c968cf6d956a865476f/$(basename "$wheel")" -o "$wheel"; \
+    fi; \
+    echo "$sha  $wheel" | sha256sum -c -; \
+    python -m pip install -c /opt/kalypso/gpu-constraints.txt \
+        -r /opt/kalypso/requirements/cuda.txt \
+        -r /opt/kalypso/requirements/kalypso-icp.txt "$wheel" datasets; \
+    python -m pip check; \
+    python -c "import torch; from importlib.metadata import version; assert torch.__version__ == '2.9.0+cu129'; assert torch.version.cuda == '12.9'; assert version('vllm') == '0.13.0rc4'"; \
+    python -m pip freeze > /opt/kalypso/gpu-packages.txt
+
+RUN --mount=type=cache,target=/root/.cache/pip \
+    --mount=type=cache,target=/opt/vllm-wheel \
+    set -eu; \
+    case "$TARGETARCH" in \
+        amd64) arch=x86_64; sha=841097a97e785eb7715b74d43b12933a36a3a27e95ddcd363cf73931090e34de ;; \
+        arm64) arch=aarch64; sha=6afc9e39267f700049ab0ce9f3dc5d6068a191c21222efc27f4d48a35c019a1b ;; \
+    esac; \
+    wheel="/opt/vllm-wheel/vllm-0.13.0rc4+cpu-cp38-abi3-manylinux_2_35_${arch}.whl"; \
+    if [ ! -f "$wheel" ]; then \
+        curl --fail --location --retry 5 \
+            "https://wheels.vllm.ai/55f1fc1b1b4044e5b5055c968cf6d956a865476f/vllm-0.13.0rc4%2Bcpu-cp38-abi3-manylinux_2_35_${arch}.whl" -o "$wheel"; \
+    fi; \
+    printf '%s  %s\n' "$sha" "$wheel" | sha256sum -c -; \
+    /opt/venv-cpu/bin/python -m pip install -c /opt/kalypso/cpu-constraints.txt \
+        -r /opt/kalypso/requirements/cpu.txt \
+        -r /opt/kalypso/requirements/kalypso-icp.txt "$wheel" datasets; \
+    /opt/venv-cpu/bin/python -m pip check; \
+    /opt/venv-cpu/bin/python -c "import torch; from importlib.metadata import version; assert torch.__version__ == '2.9.1+cpu'; assert torch.version.cuda is None; assert version('vllm') == '0.13.0rc4+cpu'"; \
+    /opt/venv-cpu/bin/python -m pip freeze > /opt/kalypso/cpu-packages.txt
+
+# FEVER uses the same CPU/CUDA environments as the engines. Keep its runtime
+# dependencies and compiled search extensions in the image, not startup scripts.
+COPY requirements/kalypso-fever.txt /opt/kalypso/requirements/
+COPY docker/prepare-colbert-extensions.py /opt/kalypso/prepare-colbert-extensions.py
+
+# Include T4 through Hopper, with PTX for newer GPUs. An explicit list also
+# allows CUDA extensions to compile on builders without an NVIDIA GPU.
+ENV TORCH_CUDA_ARCH_LIST="7.5;8.0;8.6;8.9;9.0+PTX"
+
+RUN --mount=type=cache,target=/root/.cache/pip \
+    apt-get update && apt-get install -y --no-install-recommends \
+        cuda-nvcc-12-9 cuda-cudart-dev-12-9 \
+    && rm -rf /var/lib/apt/lists/* \
+    && /opt/venv/bin/python -m pip install -c /opt/kalypso/gpu-constraints.txt \
+        -r /opt/kalypso/requirements/kalypso-fever.txt \
+    && /opt/venv-cpu/bin/python -m pip install -c /opt/kalypso/cpu-constraints.txt \
+        -r /opt/kalypso/requirements/kalypso-fever.txt \
+    && /opt/venv/bin/python -m pip check \
+    && /opt/venv-cpu/bin/python -m pip check \
+    && MAX_JOBS=2 TORCH_EXTENSIONS_DIR=/opt/kalypso/colbert_extensions/cpu \
+        /opt/venv-cpu/bin/python /opt/kalypso/prepare-colbert-extensions.py cpu \
+    && MAX_JOBS=2 TORCH_EXTENSIONS_DIR=/opt/kalypso/colbert_extensions/cuda \
+        /opt/venv/bin/python /opt/kalypso/prepare-colbert-extensions.py cuda \
+    && /opt/venv/bin/python -m pip freeze > /opt/kalypso/gpu-packages.txt \
+    && /opt/venv-cpu/bin/python -m pip freeze > /opt/kalypso/cpu-packages.txt
+
+# Application code and benchmark assets stay mounted.
+COPY --chmod=755 docker/kalypso-bench-entrypoint.sh /usr/local/bin/kalypso-bench-entrypoint
+WORKDIR /workspace/vllm
+ENTRYPOINT ["kalypso-bench-entrypoint"]
+CMD ["python3"]

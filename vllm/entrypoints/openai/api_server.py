@@ -531,6 +531,26 @@ async def dummy(raw_request: Request):
     }
 
 
+@router.get("/v1/kalypso/kv_budget")
+async def kalypso_kv_budget(raw_request: Request):
+    """Report this engine's Kalypso KV budget in bytes.
+
+    A leader started with --workers sums these answers into its admission
+    budget, so workers with different budgets are counted as they are.
+    """
+    from vllm.kalypso.startup import engine_kv_budget
+
+    engine_client = raw_request.app.state.engine_client
+    per_gpu = await engine_client.engine_core.call_utility_async(
+        "get_kv_cache_budget"
+    )
+    return {
+        "kv_budget_bytes": engine_kv_budget(
+            per_gpu, engine_client.vllm_config.parallel_config
+        )
+    }
+
+
 @router.get("/v1/semantic/healthz")
 async def semantic_healthz(raw_request: Request):
     return {
@@ -1257,6 +1277,9 @@ async def init_app_state(
     state: State,
     args: Namespace,
 ) -> None:
+    from vllm.kalypso.startup import parse_worker_urls
+
+    worker_urls = parse_worker_urls(getattr(args, "workers", None))
     vllm_config = engine_client.vllm_config
 
     if args.served_model_name is not None:
@@ -1496,21 +1519,47 @@ async def init_app_state(
     per_gpu_budget = await state.engine_client.engine_core.call_utility_async(
         "get_kv_cache_budget"
     )
-    # Each GPU holds the KV cache of its layers (pipeline) and heads (tensor), so the total
-    # budget is the per-GPU budget times the number of GPUs (tensor x pipeline parallel size).
-    pc = state.engine_client.vllm_config.parallel_config
-    tp_size = pc.tensor_parallel_size * pc.pipeline_parallel_size
-    budget = per_gpu_budget * tp_size
+    # The budget is the sum of every engine's own budget: the leader's,
+    # computed here, and each remote worker's, which it reports itself.
+    from vllm.kalypso.startup import engine_kv_budget, fetch_worker_kv_budgets
+
+    leader_budget = engine_kv_budget(
+        per_gpu_budget, state.engine_client.vllm_config.parallel_config
+    )
+    worker_budgets = (
+        await fetch_worker_kv_budgets(worker_urls) if worker_urls is not None else []
+    )
+    budget = leader_budget + sum(worker_budgets)
     gib = 1024**3
     logger.info(
-        "Semantic Query processor KV budget: per_gpu=%.2f GiB tp_size=%s total=%.2f GiB",
-        per_gpu_budget / gib,
-        tp_size,
+        "Semantic Query processor KV budget: leader=%.2f GiB workers=[%s] "
+        "total=%.2f GiB",
+        leader_budget / gib,
+        ", ".join(
+            f"{url.geturl()}={worker_budget / gib:.2f} GiB"
+            for url, worker_budget in zip(worker_urls or [], worker_budgets)
+        ),
         budget / gib,
     )
 
     # Query processor currently doesn't reflect other requests' budget usage
-    state.query_processor = query_processor.QueryProcessor(model_name=model_name, budget=budget)
+    workers = None
+    if worker_urls is not None:
+        from vllm.kalypso.execution.remote_executor import RemoteExecutor
+        from vllm.kalypso.execution.vllm_executor import VLLMExecutor
+        from vllm.kalypso.worker import Worker
+
+        workers = [Worker(VLLMExecutor(model=served_model_names[0]))] + [
+            Worker(RemoteExecutor(model=served_model_names[0], url=url))
+            for url in worker_urls
+        ]
+    state.query_processor = query_processor.QueryProcessor(
+        model_name=model_name,
+        budget=budget,
+        workers=workers,
+        coordinator=getattr(args, "kalypso_coordinator", "round_robin"),
+        served_model=served_model_names[0],
+    )
     state.query_processor.start_stuck_monitor(state.engine_client)
     
 

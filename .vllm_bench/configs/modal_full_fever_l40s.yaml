@@ -1,0 +1,6 @@
+# The L40S:3 cell.
+extends: modal_full_fever.yaml
+name: full_fever_l40s
+modal:
+  app: vllm-bench-full-l40s
+  gpu: L40S:3

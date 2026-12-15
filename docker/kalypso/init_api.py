@@ -1,0 +1,46 @@
+async def init_kalypso(engine_client, state, args):
+    from vllm.kalypso.execution.remote_executor import RemoteExecutor
+    from vllm.kalypso.execution.vllm_executor import VLLMExecutor
+    from vllm.kalypso.startup import (
+        engine_kv_budget,
+        fetch_worker_kv_budgets,
+        parse_worker_urls,
+    )
+    from vllm.kalypso.worker import Worker
+
+    worker_urls = parse_worker_urls(getattr(args, "workers", None))
+    config = engine_client.vllm_config
+    if config.parallel_config.data_parallel_size != 1:
+        raise ValueError("Kalypso currently requires data_parallel_size=1")
+    if getattr(args, "api_server_count", 1) not in (None, 1):
+        raise ValueError("Kalypso currently requires one API server process")
+    if config.kv_transfer_config is not None:
+        raise ValueError("Kalypso does not yet support KV transfer connectors")
+    if config.scheduler_config.async_scheduling:
+        raise ValueError("Kalypso currently requires --no-async-scheduling")
+    if config.speculative_config is not None:
+        raise ValueError("Kalypso speculative decoding has not been validated")
+    if not config.cache_config.enable_prefix_caching:
+        raise ValueError("Kalypso requires --enable-prefix-caching")
+    per_gpu = await engine_client.engine_core.call_utility_async("get_kv_cache_budget")
+    budget = engine_kv_budget(per_gpu, config.parallel_config)
+    if worker_urls is not None:
+        budget += sum(await fetch_worker_kv_budgets(worker_urls))
+    # Tokenization uses the model path; API requests use the name the server
+    # answers to. Take it from the CLI args, as the API does: offline, vLLM
+    # rewrites model_config (and its served_model_name) to the snapshot path.
+    aliases = args.served_model_name or args.model
+    model = aliases[0] if isinstance(aliases, list) else aliases
+    workers = None
+    if worker_urls is not None:
+        workers = [Worker(VLLMExecutor(model=model))] + [
+            Worker(RemoteExecutor(model=model, url=url)) for url in worker_urls
+        ]
+    state.query_processor = query_processor.QueryProcessor(
+        model_name=config.model_config.model,
+        budget=budget,
+        workers=workers,
+        coordinator=getattr(args, "kalypso_coordinator", "round_robin"),
+        served_model=model,
+    )
+    state.query_processor.start_stuck_monitor(engine_client)

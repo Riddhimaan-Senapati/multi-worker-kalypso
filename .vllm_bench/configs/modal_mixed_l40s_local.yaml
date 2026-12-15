@@ -1,0 +1,12 @@
+# In-sandbox control: the same settings with both engines in one L40S:2
+# sandbox, worker GPU 0 and leader GPU 1 over localhost, as plain vllm_bench
+# runs them. Works with vllm_bench or tools/modal_mixed_gpu.py.
+extends: modal_mixed_l40s_a100.yaml
+name: mixed_l40s_local
+modal:
+  app: vllm-bench-mixed-l40s-local
+  gpu: L40S:2
+services:
+  worker:
+    service_args:
+      modal_gpu: null

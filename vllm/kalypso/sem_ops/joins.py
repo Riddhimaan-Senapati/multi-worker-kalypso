@@ -42,7 +42,9 @@ class CartesianProduct(BaseOp):
                 state=ExecutionState(
                     raw_request=ctx.state.raw_request,
                     pin_req_id=None,
-                    executor=ctx.state.executor
+                    coordinator=ctx.state.coordinator,
+                    idx=ctx.state.idx,
+                    affinity_key=ctx.state.affinity_key,
                 ),
                 )
             out.append(new_ctx)
@@ -75,8 +77,11 @@ class IndexedCartesianProduct(BaseOp):
         self.cp_id = cp_id or f"icp:{position}:{id(self)}"
 
     def _post_icp(self, path, payload):
+        base_url = self.service_address
+        if not base_url.startswith(("http://", "https://")):
+            base_url = f"http://{base_url}:{self.service_port}"
         return requests.post(
-            f"http://{self.service_address}:{self.service_port}/{path}",
+            f"{base_url.rstrip('/')}/{path}",
             json=payload,
             timeout=60,
         )
@@ -155,9 +160,10 @@ class IndexedCartesianProduct(BaseOp):
                 state=ExecutionState(
                     raw_request=ctx.state.raw_request,
                     pin_req_id=None,
-                    executor=ctx.state.executor,
+                    coordinator=ctx.state.coordinator,
                     helper_score=score,
                     idx=ctx.state.idx,
+                    affinity_key=ctx.state.affinity_key,
                 ),
             )
             out.append(new_ctx)
@@ -191,8 +197,11 @@ class IndexedSearch(BaseOp):
         self.cp_id = cp_id or f"icp:{position}:{id(self)}"
 
     def _post_icp(self, path, payload):
+        base_url = self.service_address
+        if not base_url.startswith(("http://", "https://")):
+            base_url = f"http://{base_url}:{self.service_port}"
         return requests.post(
-            f"http://{self.service_address}:{self.service_port}/{path}",
+            f"{base_url.rstrip('/')}/{path}",
             json=payload,
             timeout=60,
         )

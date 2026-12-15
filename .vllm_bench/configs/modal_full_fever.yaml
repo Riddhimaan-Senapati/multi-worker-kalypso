@@ -1,0 +1,41 @@
+# Full FEVER corpus and budget: 1,000 claims against the 5.4M-document ColBERT
+# index on the kalypso-fever volume, mounted at /fever. The other
+# modal_full_fever_* configs extend this one. This is the A100-40GB:3 cell:
+# worker GPU 0, ColBERT GPU 1, leader GPU 2.
+runs: 3
+name: full_fever
+provider: modal
+modal:
+  app: vllm-bench-full
+  gpu: A100-40GB:3
+  cpu: 16
+  memory: 65536
+  timeout: 14400
+  cache_volume: vllm-bench-model-cache
+  volumes:
+    /fever: kalypso-fever
+global_args:
+  model: Qwen/Qwen2.5-7B-Instruct
+  max_model_len: 8192
+  max_num_seqs: 8
+  max_num_batched_tokens: 1024
+  gpu_memory_utilization: 0.9
+  dtype: float16
+services:
+  fever_icp:
+    # The leader takes the last GPU, so ColBERT moves to GPU 0 below three.
+    service_args:
+      icl_gpu: true
+    environment:
+      CUDA_VISIBLE_DEVICES: "1"
+      FEVER_COLBERT_WIKI_PATH: /workspace/project/vllm/kalypso/icp/colbert_wiki
+      FEVER_COLBERT_EXPERIMENT_ROOT: /fever/fever_icp/indexes
+      FEVER_COLBERT_COLLECTION: /fever/fever_icp/collections/wikipedia.tsv
+      FEVER_COLBERT_ROOT: /fever/fever_icp
+      FEVER_COLBERT_INDEX_NAME: fever_factool_wikipedia_colbert
+      FEVER_COLBERT_EXPERIMENT: wikipedia
+benchmarks:
+  fever_no_cascade_model:
+    script_args:
+      dataset_percentage: 1
+      cascade: false

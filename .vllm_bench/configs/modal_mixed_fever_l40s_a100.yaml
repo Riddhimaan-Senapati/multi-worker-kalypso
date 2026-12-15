@@ -1,0 +1,31 @@
+# Mixed-GPU FEVER cell: the paper's 3-GPU layout with the worker moved to an
+# A100-40GB sandbox of its own. The main sandbox is L40S:2: ColBERT on GPU 0,
+# the leader on GPU 1 (vllm_bench pins the leader to the last GPU). Run it
+# through tools/modal_mixed_gpu.py. The satellite does not mount the
+# kalypso-fever volume; only ColBERT needs it.
+extends: modal_mixed_l40s_a100.yaml
+name: mixed_fever_l40s_a100
+modal:
+  app: vllm-bench-mixed-fever-l40s-a100
+  gpu: L40S:2
+  cpu: 16
+  memory: 65536
+  volumes:
+    /fever: kalypso-fever
+services:
+  fever_icp:
+    service_args:
+      icl_gpu: true
+    environment:
+      CUDA_VISIBLE_DEVICES: "0"
+      FEVER_COLBERT_WIKI_PATH: /workspace/project/vllm/kalypso/icp/colbert_wiki
+      FEVER_COLBERT_EXPERIMENT_ROOT: /fever/fever_icp/indexes
+      FEVER_COLBERT_COLLECTION: /fever/fever_icp/collections/wikipedia.tsv
+      FEVER_COLBERT_ROOT: /fever/fever_icp
+      FEVER_COLBERT_INDEX_NAME: fever_factool_wikipedia_colbert
+      FEVER_COLBERT_EXPERIMENT: wikipedia
+benchmarks:
+  fever_no_cascade_model:
+    script_args:
+      dataset_percentage: 1
+      cascade: false

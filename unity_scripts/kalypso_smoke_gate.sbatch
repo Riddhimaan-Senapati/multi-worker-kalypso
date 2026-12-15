@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Semantic-query smoke gate. One L40S for the baseline; a coordinator needs two:
+# Semantic-query smoke gate. The 3-GPU layout uses one L40S for the baseline and
+# two for a coordinator; the 4w layout uses four.
 #   sbatch --gres=gpu:l40s:2 kalypso_smoke_gate.sbatch round_robin
+#   LAYOUT=4w sbatch --gres=gpu:l40s:4 --export=ALL kalypso_smoke_gate.sbatch lmetric
 # Set SRC=<tree> to smoke-test a source tree other than src/.
 #SBATCH -J kalypso-smoke-gate
 #SBATCH -p gpu-highvram

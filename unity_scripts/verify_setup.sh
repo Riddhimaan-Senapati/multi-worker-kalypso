@@ -3,7 +3,7 @@
 set -uo pipefail
 
 root=/project/pi_dagarwal_umass_edu/project_4/kalypso
-src="$root/src"
+src="${SRC:-$root/src}"
 venv="$root/venv"
 assets="$root/fever_assets"
 cache=/work/pi_dagarwal_umass_edu/project_4/file_storage/rsenapati_umass_edu/hf_cache
@@ -30,7 +30,7 @@ check "qwen 7b cached" test -d "$cache/models--Qwen--Qwen2.5-7B-Instruct"
 check "fever collection" test -f "$assets/fever/collections/wikipedia.tsv"
 check "fever index" test -d "$assets/fever/indexes/fever_claims_1000_minimal"
 for scenario in baseline round_robin affinity_hash cost_aware lmetric; do
-    for gpu_class in l40s a100-40g; do
+    for gpu_class in l40s a100-40g l40s_4w; do
         check "config slurm_full_${scenario}_${gpu_class}" \
             test -f "$src/.vllm_bench/configs/slurm_full_${scenario}_${gpu_class}.yaml"
     done
@@ -39,6 +39,7 @@ check "config slurm_smoke_baseline" test -f "$src/.vllm_bench/configs/slurm_smok
 check "run script" test -f "$root/run_scenario.sh"
 check "result collector" test -f "$root/collect_results.py"
 check "full sbatch template" test -f "$root/kalypso_full.sbatch"
+check "4w sbatch template" test -f "$root/kalypso_full_4w.sbatch"
 check "full collection" test -f "$root/fever_assets/full/collections/wikipedia.tsv"
 check "full index" test -d "$root/fever_assets/full/indexes/wikipedia/indexes/fever_factool_wikipedia_colbert"
 

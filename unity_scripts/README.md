@@ -114,6 +114,31 @@ and the first worker only. `run_scenario.sh` therefore saves every engine's
 `/metrics` before and after each repeat, plus a `layout.txt` of GPUs, shares
 and ports, in each trial's `engine_metrics/`.
 
+### 4-GPU, 3-worker layout
+
+The 4w layout runs three workers on GPUs 0-2, the leader on GPU 3, and ColBERT
+on CPU. It mirrors PR #73's 7B configuration. `kalypso_full_4w.sbatch` sets
+`LAYOUT=4w`, a preset that changes the `WORKERS` and `LEADER` defaults to
+`"0:0.9 1:0.9 2:0.9"` and `"3:0.9"`; `run_scenario.sh` starts the three workers
+and passes all three to the leader and to vllm_bench. Results land under `src/results/unity_l40s_4w/`, so the 3-GPU
+matrix is untouched. Generate the configs in the selected tree first with
+`SRC=$PWD/src_pr73 bash prep_configs.sh`.
+
+```bash
+SRC=$PWD/src_pr73 sbatch --export=ALL kalypso_full_4w.sbatch baseline
+SRC=$PWD/src_pr73 sbatch --export=ALL kalypso_full_4w.sbatch round_robin
+SRC=$PWD/src_pr73 sbatch --export=ALL kalypso_full_4w.sbatch affinity_hash
+SRC=$PWD/src_pr73 sbatch --export=ALL kalypso_full_4w.sbatch cost_aware
+SRC=$PWD/src_pr73 sbatch --export=ALL kalypso_full_4w.sbatch lmetric
+```
+
+Smoke-test a tree with the 4-GPU gate before the full jobs:
+
+```bash
+SRC=$PWD/src_pr73 LAYOUT=4w sbatch --gres=gpu:l40s:4 --export=ALL \
+  kalypso_smoke_gate.sbatch lmetric
+```
+
 ## Results and figures
 
 `vllm_bench run_only` writes one
@@ -132,6 +157,14 @@ Report and figures, from the combined directory:
 ```bash
 vllm_bench report src/results/unity_l40s
 python fever_figures.py src/results l40s
+```
+
+For the 4w layout, use `src/results/unity_l40s_4w` and pass `l40s_4w` to the
+figure script:
+
+```bash
+vllm_bench report src/results/unity_l40s_4w
+python fever_figures.py src/results l40s_4w
 ```
 
 `fever_figures.py` writes the BioDEX-format two-page PDF, one PNG per page, and

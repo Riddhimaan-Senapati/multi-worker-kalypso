@@ -12,6 +12,8 @@
 # GPUs (two or more run the engine tensor-parallel) and the engine's
 # --gpu-memory-utilization on each of them. LEADER sets the leader the same
 # way. The defaults, WORKERS="0:0.9" and LEADER="2:0.9", are the paper layout.
+# LAYOUT=4w changes those defaults to three workers on GPUs 0-2 and the
+# leader on GPU 3, with ColBERT on the CPU.
 # Engines may share a GPU if their shares sum to at most 1, e.g.
 # WORKERS="0:0.45 0:0.45 3:0.9", or span GPUs, e.g. WORKERS="0,1:0.9"
 # LEADER="3,4:0.9". Engines that share a GPU start one after another so vLLM's
@@ -28,6 +30,7 @@ root=/project/pi_dagarwal_umass_edu/project_4/kalypso
 src="${SRC:-$root/src}"
 venv="$root/venv"
 smoke="${SMOKE:-0}"
+layout="${LAYOUT:-3gpu}"
 hf=/work/pi_dagarwal_umass_edu/project_4/file_storage/rsenapati_umass_edu/hf_cache
 model="${MODEL:-Qwen/Qwen2.5-7B-Instruct}"
 job="${SLURM_JOB_ID:-manual}"
@@ -69,12 +72,28 @@ parse_engine() {
     done
 }
 
+# LAYOUT=4w is a preset: three workers on GPUs 0-2, the leader on GPU 3 and
+# ColBERT on the CPU. Its configs and results carry a _4w class suffix.
+default_workers="0:0.9"
+class_suffix=""
+case "$layout" in
+    3gpu) ;;
+    4w)
+        icp_gpu="" leader_gpu=3
+        default_workers="0:0.9 1:0.9 2:0.9"
+        class_suffix="_4w"
+        ;;
+    *)
+        echo "unknown LAYOUT: $layout (use 3gpu or 4w)" >&2
+        exit 2
+        ;;
+esac
+
 default_leader="$leader_gpu:0.9"
 leader_spec="${LEADER:-$default_leader}"
 parse_engine "$leader_spec" LEADER
 leader_gpus="$parsed_gpus" leader_mem="$parsed_mem"
 
-default_workers="0:0.9"
 read -ra worker_specs <<<"${WORKERS:-$default_workers}"
 worker_gpus=() worker_mems=()
 for spec in "${worker_specs[@]}"; do
@@ -167,8 +186,9 @@ case "$arch" in
     8.0) gpu_class=a100-40g ;;
     *)   gpu_class="sm_${arch//./_}" ;;
 esac
+gpu_class="${gpu_class}${class_suffix}"
 config="slurm_full_${scenario}_${gpu_class}${model_tag:+_$model_tag}"
-[[ "$smoke" == 1 ]] && config="slurm_smoke_$scenario${model_tag:+_$model_tag}"
+[[ "$smoke" == 1 ]] && config="slurm_smoke_$scenario$class_suffix${model_tag:+_$model_tag}"
 if [[ ! -f "$src/.vllm_bench/configs/$config.yaml" ]]; then
     echo "missing config $config.yaml for detected sm_$arch" >&2
     exit 1
@@ -232,6 +252,11 @@ wait_http() {
         fi
         if ! kill -0 "$pid" 2>/dev/null; then
             echo "$name exited before becoming healthy" >&2
+            tail -60 "$log" >&2 || true
+            return 1
+        fi
+        if [[ -f "$log" ]] && grep -qE "EngineCore failed to start|Engine core initialization failed" "$log"; then
+            echo "$name engine core failed" >&2
             tail -60 "$log" >&2 || true
             return 1
         fi
@@ -333,7 +358,13 @@ for repeat in $(seq 1 "$repeats"); do
     leader_port=$(( base_port + repeat * 10 ))
     repeat_urls=("${urls[@]}" "--service-url" "leader=http://127.0.0.1:$leader_port")
     if [[ "$scenario" != "baseline" ]]; then
-        repeat_urls+=("--service-url" "worker=http://127.0.0.1:$(( leader_port + 1 ))")
+        # The 4w configs declare three worker replicas, one URL each; other
+        # layouts declare one worker service and name the first worker.
+        url_count=1
+        [[ -n "$class_suffix" ]] && url_count="${#worker_gpus[@]}"
+        for (( i = 0; i < url_count; i++ )); do
+            repeat_urls+=("--service-url" "worker=http://127.0.0.1:$(( leader_port + 1 + i ))")
+        done
     fi
     start_engines "$repeat"
     for i in "${!engine_names[@]}"; do
